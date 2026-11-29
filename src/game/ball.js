@@ -35,6 +35,8 @@ function hitProps(b, props, walls) {
     const vn = b.vx * nx + b.vy * ny;
     const e = p.bounce != null ? p.bounce : PROP_BOUNCE;
     if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; }
+    // a prop with its own bounce raises no event, so a real knock on it is only noted (chill mode hears tree knocks by it)
+    if (vn < 0 && p.bounce != null) b.propHit = { prop: p, speed: -vn, at: { x: b.x, y: b.y, z: b.z } };
     if (p.bounce == null && !b.event) b.event = { how: 'wall', side: nearestWall(b, walls), touched: b.touched, prop: true, at: { x: b.x, y: b.y, z: b.z } };
     b.touched = true;
   }

@@ -134,6 +134,16 @@ function stepChill(d) {
       d.knocks = (d.knocks || 0) + 1; d.knockProp = !!e.prop;
       b.event = null;
     }
+    // a tree has a bounce of its own, so it raises no event: ball.js notes the knock as b.propHit instead (a round
+    // prop that is not the bin behind the stumps is a trunk)
+    const k = b.propHit, bin = scene().spots.backstop;
+    if (k) {
+      b.propHit = null;
+      if (k.prop.r != null && !(k.prop.x === bin.x && k.prop.y === bin.y)) {
+        if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(k.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * .7); d.knockT = b.t; }
+        d.knocks = (d.knocks || 0) + 1; d.knockProp = true;
+      }
+    }
     const f = gatherer(b);
     if (f) {
       const chance = canCatch(b) && difficulty().ownCatch;
