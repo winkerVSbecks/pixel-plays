@@ -11,6 +11,7 @@ import { nextType, range, rng, walkPose } from './rng.js';
 import { openPicker } from './picker.js';
 import { difficulty, LEVELS, starText } from './difficulty.js';
 import { CHILL, chill } from './mode.js';
+import { track } from '../analytics.js';
 
 /* ---------- the match ----------
    Every ball counts (there are no extras). The chase is won as soon as the runs reach the target; it is lost when
@@ -81,6 +82,7 @@ export function endMatch() {
   sr.textContent = text + ' · ';
   nodes.status.replaceChildren(sr, 'tap to play again');
   renderHud();
+  track('Gully Cricket: Result', { result: m.result, stars: difficulty().stars });
 }
 // after the result, a tap, click or key goes back to the team picker with your team already picked
 export function replay() {

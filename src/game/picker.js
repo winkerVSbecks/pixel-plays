@@ -7,6 +7,7 @@ import { nodes } from './hud.js';
 import { newMatch } from './match.js';
 import { difficulty, LEVELS, setDifficulty } from './difficulty.js';
 import { CHILL, chill, setMode } from './mode.js';
+import { track } from '../analytics.js';
 import { bake } from './scene.js';
 
 /* ---------- welcome screen ----------
@@ -128,6 +129,7 @@ playButton.addEventListener('click', () => {
   save(STORE.mode, chosenChill ? 'chill' : 'match');
   save(STORE.team, chosenTeam.id);
   chooseTeam(chosenTeam.id);
+  track('Gully Cricket: Play', chosenChill ? { mode: 'chill' } : { mode: 'match', stars: chosenLevel });
 });
 export function openPicker() {
   // (not while the deciding ball plays out: the result and celebration are always seen first; see renderHud)
