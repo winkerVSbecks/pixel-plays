@@ -13,7 +13,7 @@ import { scene, setScene } from './scene.js';
    then the next ball comes as usual: nothing ends or pauses the session */
 export const CHILL = {
   id: 'chill', name: 'chill mode', stars: 5, scene: 'park', liveMax: 4,
-  about: 'Bat in the park for as long as you like. No fielders, no score, and out is just the next ball. Plays as 5 stars.',
+  about: 'Endless batting in the park, with no fielders and no score. Out is just the next ball. As 5 stars.',
 };
 export const MODES = ['match', 'chill'];
 

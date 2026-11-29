@@ -67,7 +67,7 @@
   #stars label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
   /* chill mode: its own choice after the stars, in the same radio group; chosen, it is drawn in ink, framed */
   .level-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
-  #chill-choice { position: relative; display: grid; place-items: center; height: 44px; padding: 0 12px; color: var(--muted); border: 1px solid transparent; cursor: pointer; touch-action: manipulation; }
+  #chill-choice { position: relative; display: grid; place-items: center; height: 44px; padding: 0 12px; color: var(--muted); border: 1px solid transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #chill-choice:hover { color: var(--ink); }
   #chill-choice.on { color: var(--ink); border-color: var(--ink); font-weight: 600; }
   #chill-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

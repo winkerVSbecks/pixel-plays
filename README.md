@@ -26,6 +26,17 @@ Before each match the welcome screen asks for your team (nine kits; the fielding
 
 All the values are in `src/game/difficulty.js`.
 
+## Chill mode
+**chill mode**, after the stars on the welcome screen, is endless batting in a park against one bowler, with nothing to win or lose. It is its own choice, not a sixth star, and it is remembered like the stars; picking a star level again goes back to the match in the lane.
+
+- Only the bowler and the batter are on the field: no fielders and no watching kids.
+- Batting is as at 5 stars: no timing cue, no movement wedge, and 25% more movement off the pitch. The bowler alternates fast and spin every over of 6 balls, without end.
+- There is no target, score, overs or wickets. The scoreboard shows only *chill mode*, beside the change team and sound buttons.
+- A hit ball plays out against the park: off a fence or tree it comes back and plays on, and over a fence it is gone onto the road. Nobody fetches it. It ends when it stops, leaves the park, or after 4 seconds, and the bowler starts the next ball with a new one.
+- Bowled, or caught and bowled, shows the bricks going down or the catch and says *out*, then the next ball comes as usual. The session never ends or pauses for it, and there is no result screen.
+
+The settings are `CHILL` in `src/game/mode.js`. For scripted runs, `window.__cricket.setMode('chill')` starts it and `setMode('match')` goes back.
+
 ## Run
 Requires [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
 
@@ -44,9 +55,9 @@ Netlify runs `npm run build` and serves `dist/` (see `netlify.toml`). Old `/cric
 - `index.html` is the page: the canvas, the HUD and the team picker's markup and styles. It loads `src/main.js`.
 - `src/main.js` mounts the page chrome (`src/page.js`, using `src/shell.js`: the Controls, Rules and About popups and the music), then starts the game.
 - `src/engine.js` is the renderer: camera, depth buffer, colour ramps, shadows, edges, figures, trees and wind. `createTarget(canvas)` gives a canvas its own buffers and `useTarget(target)` draws to it, so several canvases can each show a scene.
-- `src/game.js` boots the game: the pause rule, the frame loop and the test controls on `window.__cricket` (freeze, seed, step, advance, swing, setDifficulty, simulate and more).
-- `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the default, and `park`, a stub for chill mode, plus the bake steps they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels) and `simulate` (headless seeded balls that tally what each shot type does).
-- `src/stories/` holds the Storybook stories: Scene/Ground (the empty lane, and the empty park), Batter, Bowler, Fielding, Ball and UI (the HUD and the welcome screen). Each story has time, play, rate, seed and difficulty controls.
+- `src/game.js` boots the game: the pause rule, the frame loop and the test controls on `window.__cricket` (freeze, seed, step, advance, swing, setDifficulty, setMode, simulate and more).
+- `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the default, and `park`, a stub for chill mode, plus the bake steps they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels), `mode` (a match or chill mode) and `simulate` (headless seeded balls that tally what each shot type does).
+- `src/stories/` holds the Storybook stories: Scene/Ground (the empty lane, and the empty park), Batter, Bowler, Fielding, Ball and UI (the HUD and the welcome screen, each also in chill mode). Each story has time, play, rate, seed and difficulty controls.
 - `src/stories/harness/` drives them: `dom` loads the page markup the game modules expect, `scenario` replays a seeded delivery through the real game modules to any time, and `view` is the story frame and its shared controls.
 - `public/cricket.mp3` is the background track, copied into the build as it is.
 - `public/favicon.svg` is the favicon, a 16×16 pixel red cricket ball with a stitched seam, copied into the build as it is.

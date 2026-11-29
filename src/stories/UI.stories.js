@@ -1,6 +1,7 @@
 // The page UI over the game: the HUD (score, overs, difficulty stars, target, this over, the status line and the
 // touch aerial toggle) and the welcome screen (team, difficulty, Play). These are the page's own nodes and styles from
-// index.html, driven by the game's own functions (renderHud, endMatch, openPicker), over a frame of the lane.
+// index.html, driven by the game's own functions (renderHud, endMatch, openPicker), over a frame of the lane (or the
+// park, in chill mode).
 import { TEAMS } from './harness/scenario.js';
 import { pageCss } from './harness/dom.js';
 import { stage, timeArgs, timeArgTypes } from './harness/view.js';
@@ -88,6 +89,35 @@ export const HudWin = {
   args: { ...HUD_DEFAULTS, runs: 62, wkts: 1, balls: 27, thisOver: '1 6 · 4 2 6', result: 'win', time: 3 },
   argTypes: hudArgTypes, render: renderHudStory,
 };
+/* chill mode's scoreboard: only the mode's name, with the status line and the buttons, over the park */
+const chillHudArgTypes = {
+  ...timeArgTypes(6),
+  you: hudArgTypes.you,
+  status: hudArgTypes.status,
+  touch: hudArgTypes.touch,
+};
+function renderChillHud(a) {
+  const sc = { seed: a.seed, mode: 'chill', difficulty: 5, you: a.you, type: 'spin', swing: null };
+  const after = () => {
+    setTouchInput(a.touch);
+    showHint(true);
+    renderHud();
+    if (a.status) setStatus(a.status);
+  };
+  const root = stage(sc, a, { after, label: 'Chill mode with its HUD: only the mode\'s name, the status line and the buttons' });
+  framed(root, a.scale, hud);
+  return root;
+}
+export const HudChill = {
+  name: 'HUD, chill mode',
+  args: { ...timeArgs, time: 0.6, you: TEAMS[0].id, status: 'off the fence', touch: false },
+  argTypes: chillHudArgTypes, render: renderChillHud,
+};
+export const HudChillOut = {
+  name: 'HUD, chill mode, out',
+  args: { ...timeArgs, time: 0.6, you: TEAMS[5].id, status: 'caught and bowled, out', touch: false },
+  argTypes: chillHudArgTypes, render: renderChillHud,
+};
 export const HudLose = {
   name: 'HUD, all out',
   args: { ...HUD_DEFAULTS, runs: 40, wkts: 3, balls: 22, thisOver: '1 W · W', result: 'lose', time: 3 },
@@ -102,23 +132,26 @@ const welcomeArgTypes = {
   difficulty: { control: { type: 'range', min: 1, max: 5, step: 1 }, description: 'The level the screen opens on', table: { category: 'Game' } },
   you: { control: 'select', options: teamIds, description: 'Your team, once one has been picked', table: { category: 'Match' } },
   visit: { control: 'inline-radio', options: ['first', 'after a match', 'mid-match'], table: { category: 'Match' } },
+  chill: { control: 'boolean', description: 'Chill mode chosen (and in play, so the park is behind the screen)', table: { category: 'Game' } },
 };
 function renderWelcome(a) {
   if (picker.open) picker.close();
   // (time and play move the lane behind it: the wind in the trees and the batter's tap)
-  const root = stage({ seed: a.seed, difficulty: a.difficulty, bowl: false, you: a.you }, a, { label: 'The lane behind the welcome screen' });
-  setDifficulty(a.difficulty);
+  const root = stage({ seed: a.seed, difficulty: a.chill ? 5 : a.difficulty, mode: a.chill ? 'chill' : 'match', bowl: false, you: a.you }, a,
+    { label: a.chill ? 'The park behind the welcome screen, chill mode chosen' : 'The lane behind the welcome screen' });
+  if (!a.chill) setDifficulty(a.difficulty);
   setTeams(a.you, TEAMS.find(t => t.id !== a.you).id);
   if (a.visit === 'first') delete picker.dataset.picked;
   else picker.dataset.picked = '1';
   G.phase = a.visit === 'mid-match' ? 'idle' : a.visit === 'first' ? 'pick' : 'over';
-  Object.assign(G.match, { result: a.visit === 'after a match' ? 'win' : null });
+  if (G.match) Object.assign(G.match, { result: a.visit === 'after a match' ? 'win' : null });
   // the dialog goes into the story, so it is drawn (the page markup it came from is hidden)
   framed(root, a.scale, [picker]);
   queueMicrotask(() => { if (root.isConnected) openPicker(); else requestAnimationFrame(() => openPicker()); });
   return root;
 }
-const WELCOME_DEFAULTS = { ...timeArgs, difficulty: 1, you: TEAMS[0].id, visit: 'first' };
+const WELCOME_DEFAULTS = { ...timeArgs, difficulty: 1, you: TEAMS[0].id, visit: 'first', chill: false };
 export const Welcome = { name: 'Welcome screen', args: WELCOME_DEFAULTS, argTypes: welcomeArgTypes, render: renderWelcome };
 export const WelcomeAgain = { name: 'Welcome screen, after a match', args: { ...WELCOME_DEFAULTS, visit: 'after a match', difficulty: 3, you: TEAMS[4].id }, argTypes: welcomeArgTypes, render: renderWelcome };
 export const WelcomeMidMatch = { name: 'Welcome screen, mid-match', args: { ...WELCOME_DEFAULTS, visit: 'mid-match', difficulty: 5, you: TEAMS[2].id }, argTypes: welcomeArgTypes, render: renderWelcome };
+export const WelcomeChill = { name: 'Welcome screen, chill mode', args: { ...WELCOME_DEFAULTS, visit: 'mid-match', chill: true, you: TEAMS[6].id }, argTypes: welcomeArgTypes, render: renderWelcome };
