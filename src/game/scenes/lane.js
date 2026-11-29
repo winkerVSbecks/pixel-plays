@@ -8,9 +8,8 @@ import {
 } from '../../engine.js';
 import {
   BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, BRICK, BRICK_X, BRICKWORK, CHALK_X, CHALK_Y, CREASE_X, EDGE_X, EDGE_Y,
-  HOUSE_D, PARAPET, PATH_W, PITCH_Y, PROPS, STUMPS_X, WALL_H_BACK, WALL_H_LEFT, WALL_X, WALL_Y, wallTop,
+  HAIR, HOUSE_D, PARAPET, PATH_W, PITCH_Y, SKIN, STUMPS_X, STUMPS_Z, WALL_H_BACK, WALL_H_LEFT, WALL_X, WALL_Y,
 } from '../constants.js';
-import { KIDS } from '../state.js';
 
 /* ---------- colours ---------- */
 const ASPHALT = [[118, 112, 112], [124, 118, 117], [130, 124, 122], [136, 130, 127]];
@@ -310,6 +309,36 @@ function bake() {
   bakedZ.set(zb);
 }
 
+/* ---------- bounds and props ---------- */
+// the tops of the house fronts (face plus parapet). The far-right face is three houses of different heights
+const BACK_TOPS = [[WALL_X, -1.4, WALL_H_BACK + PARAPET], [-1.4, 5.4, WALL_H_BACK - .3 + PARAPET], [5.4, 12.8, WALL_H_BACK + .2 + PARAPET]];
+/* what a loose ball can hit besides the walls: upright drums (x, y, r, h) and boxes (x0, y0, x1, y1, h), matching
+   the baked props. A ball above a prop's top lands on it. Plant leaves, the washing and the meter box don't count.
+   Everything standing on the footpath counts as the wall it stands against (house rule: the scooter is the wall),
+   so only the drum, the bricks and the bowler's brick are in play; they take the pace off the ball (bounce). */
+const pot = (x, y, r) => ({ x, y, r: r * .8, h: r * 1.3 });
+const PROPS = [
+  { x: BACKSTOP.x, y: BACKSTOP.y, r: BACKSTOP.r, h: BACKSTOP.h, bounce: .3 },  // the oil drum behind the stumps
+  { x0: STUMPS_X - .16, y0: PITCH_Y - .32, x1: STUMPS_X + .16, y1: PITCH_Y + .32, h: STUMPS_Z, bounce: .25 },
+  { x0: BRICK_X - BRICK.w / 2, y0: PITCH_Y - BRICK.l / 2, x1: BRICK_X + BRICK.w / 2, y1: PITCH_Y + BRICK.l / 2, h: BRICK.h, bounce: .3 },
+  { x: WALL_X + .75, y: WALL_Y + .75, r: .5, h: 1.15 },                     // the blue water drum in the far corner
+  { x0: 1.7, y0: WALL_Y + .4, x1: 3.3, y1: WALL_Y + 1, h: 1.2 },           // scooter
+  { x0: 4.1, y0: WALL_Y + .38, x1: 5.45, y1: WALL_Y + 1.05, h: .45 },      // the sleeping dog
+  { x0: -4.8, y0: WALL_Y, x1: -3.2, y1: WALL_Y + .62, h: .26 },            // door steps
+  { x0: 6.4, y0: WALL_Y, x1: 8, y1: WALL_Y + .62, h: .26 },
+  { x0: WALL_X, y0: 1.8, x1: WALL_X + .62, y1: 3.4, h: .26 },
+  { x: -4.4, y: WALL_Y + .35, r: .28, h: 1.5 },                            // the two kids on the blue door's step
+  { x: -3.5, y: WALL_Y + .38, r: .26, h: 1.6 },
+  { x0: WALL_X, y0: -2.1, x1: WALL_X + .55, y1: -.1, h: 1.2 },             // the bicycle against the wall
+  pot(-10.6, WALL_Y + .45, .38), pot(-9.7, WALL_Y + .42, .32), pot(-2.8, WALL_Y + .95, .3), pot(WALL_X + .45, 4.4, .4), pot(11.6, WALL_Y + .45, .36),
+];
+// the kids on the blue door's step: sitting and standing, and the poses they jump with when a boundary comes
+const KIDS = [
+  { x: -4.4, y: WALL_Y + .35, pose: { z: .26, scale: .66, crouch: .9, lean: .3, stance: .1, armR: .9, armL: .9 }, cheer: { z: .26, scale: .66, stance: .12, armR: -2.8, armL: -2.6 }, palette: { shirt: [232, 200, 72], stripe: [232, 200, 72], legs: [60, 64, 92], skin: SKIN[3], hair: HAIR[1] } },
+  { x: -3.5, y: WALL_Y + .38, pose: { z: .26, scale: .62, stance: .06, armR: .15, armL: .15 }, cheer: { z: .26, scale: .62, stance: .1, armR: -2.6, armL: -2.9 }, palette: { shirt: [214, 96, 132], stripe: [214, 96, 132], legs: [88, 60, 70], skin: SKIN[4], hair: HAIR[0] } },
+];
+for (const k of KIDS) k.yaw = Math.atan2(BATTER.y - k.y, BATTER.x - k.x);
+
 /* ---------- the scene ----------
    The house fronts are the walls: a ball below a front's top (face plus parapet) thumps it and comes back, one clear
    above it is over (out). The chalk along the two open near sides is the boundary, and past EDGE the paving fades
@@ -319,8 +348,8 @@ export const LANE = {
   bake,
   bounds: {
     walls: [
-      { axis: 'x', at: WALL_X, facing: 1, top: a => wallTop('x', a) },
-      { axis: 'y', at: WALL_Y, facing: 1, top: a => wallTop('y', a) },
+      { axis: 'x', at: WALL_X, facing: 1, top: () => WALL_H_LEFT + PARAPET },
+      { axis: 'y', at: WALL_Y, facing: 1, top: a => (BACK_TOPS.find(([a0, a1]) => a < a1) || BACK_TOPS[2])[2] },
     ],
     boundary: { x: CHALK_X, y: CHALK_Y },
     edge: { x: EDGE_X, y: EDGE_Y },

@@ -1,10 +1,11 @@
 // Fielding: who chases a hit ball, catches and gathers, and how a live ball ends.
 import { clamp } from '../engine.js';
 import {
-  BACKSTOP, BOWLED_HALF, CATCH_HOT, CATCH_R,
-  CATCH_Z, DIRS, DONE_T, DROP, GATHER_R, GATHER_Z, GRADES, LIVE_MAX, PHYS_DT, PITCH_Y, REACT, RUN_DIST,
+  BOWLED_HALF, CATCH_HOT, CATCH_R,
+  CATCH_Z, DIRS, DONE_T, DROP, GATHER_R, GATHER_Z, GRADES, LIVE_MAX, PHYS_DT, REACT, RUN_DIST,
   RUN_SPEED,
 } from './constants.js';
+import { scene } from './scene.js';
 import { facing, G } from './state.js';
 import { setAerial, setStatus } from './hud.js';
 import { rng } from './rng.js';
@@ -111,17 +112,17 @@ export function stepLive(d) {
 }
 // the ball reached the bricks without being hit: it either knocks them over or carries on into the drum
 export function passStumps(d) {
-  const b = ballAt(d, d.tStumps);
+  const b = ballAt(d, d.tStumps), { stumps, backstop } = scene().spots;
   // judged on its line at the bricks, after any movement
-  if (Math.abs(b.y - PITCH_Y) <= BOWLED_HALF) {
+  if (Math.abs(b.y - stumps.y) <= BOWLED_HALF) {
     G.stumps = { down: true, t: d.tStumps, seed: d.n };
     sfx('bricks');
-    G.ball = { x: b.x, y: b.y, z: b.z, vx: -1.4, vy: (b.y - PITCH_Y) * 3, vz: 1.2 };
+    G.ball = { x: b.x, y: b.y, z: b.z, vx: -1.4, vy: (b.y - stumps.y) * 3, vz: 1.2 };
     return finish(d, 'bowled');
   }
-  // there is no keeper: it skips on and thuds into the oil drum behind the stumps
-  const ty = clamp(b.y, BACKSTOP.y - BACKSTOP.r * .6, BACKSTOP.y + BACKSTOP.r * .6);
-  const dx = BACKSTOP.x - b.x, dy = ty - b.y, n = Math.hypot(dx, dy), v = d.v2 * .8;
+  // there is no keeper: it skips on and thuds into the backstop behind the stumps (the lane's oil drum)
+  const ty = clamp(b.y, backstop.y - backstop.r * .6, backstop.y + backstop.r * .6);
+  const dx = backstop.x - b.x, dy = ty - b.y, n = Math.hypot(dx, dy), v = d.v2 * .8;
   G.ball = { x: b.x, y: b.y, z: b.z, vx: dx / n * v, vy: dy / n * v, vz: Math.max(b.vz, .8) };
   sfx('wall', .5);
   finish(d, 'backstop');

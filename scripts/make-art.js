@@ -51,7 +51,7 @@ await import('./engine-node.js');
 const { moment, play, render } = await import('../src/stories/harness/scenario.js');
 const { G } = await import('../src/game/state.js');
 const { BAYER, project } = await import('../src/engine.js');
-const { BATTER } = await import('../src/game/constants.js');
+const { scene } = await import('../src/game/scene.js');
 
 const PAPER = '#ffffff';
 const hex = (r, g, b) => '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
@@ -170,7 +170,7 @@ function crop(src, x0, y0, scale) {
 }
 // the batter's box on the output grid, for the safe-area check (his head to his feet, bat included)
 function batterBox(x0, y0, scale) {
-  const a = project(BATTER.x, BATTER.y, 2.3), b = project(BATTER.x, BATTER.y, 0);
+  const at = scene().spots.batter, a = project(at.x, at.y, 2.3), b = project(at.x, at.y, 0);
   return { x0: (a.sx - 9 - x0) * scale, y0: (a.sy - y0) * scale, x1: (a.sx + 9 - x0) * scale, y1: (b.sy + 2 - y0) * scale };
 }
 

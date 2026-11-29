@@ -1,9 +1,10 @@
 // The match: the chase, scoring, the HUD, field placings and fielders walking back clear of the view.
 import { clamp, lerp, project } from '../engine.js';
 import {
-  BACKSTOP, BALL_R, BATTER, BOWLER, BOWLER_YAW, BOWLERS, CONTACT_X, FIELD_BOUNDS, FIELD_NAMES, FIELDS, GRAVITY,
-  JOG, LEG, OVERS, PITCH_Y, REPLAY_T, STUMPS_X, STUMPS_Z, WALL_X, WALL_Y, WICKETS,
+  BALL_R, BATTER, BOWLER, BOWLER_YAW, BOWLERS, CONTACT_X, FIELD_BOUNDS, FIELD_NAMES, FIELDS, GRAVITY,
+  JOG, LEG, OVERS, PITCH_Y, REPLAY_T, STUMPS_X, STUMPS_Z, WICKETS,
 } from './constants.js';
+import { scene } from './scene.js';
 import { facing, G, POSE_BOWLER, POSE_FIELDER } from './state.js';
 import { nodes, setStatus, showHint } from './hud.js';
 import { nextType, range, rng, walkPose } from './rng.js';
@@ -113,13 +114,19 @@ export function stepLoose(b, dt) {
       if (sp > 0) { b.vx *= next / sp; b.vy *= next / sp; }
     }
   }
-  const dx = b.x - BACKSTOP.x, dy = b.y - BACKSTOP.y, dist = Math.hypot(dx, dy), reach = BACKSTOP.r + BALL_R;
-  if (dist < reach && b.z < BACKSTOP.h + BALL_R) {
-    b.x = BACKSTOP.x + dx / dist * reach; b.y = BACKSTOP.y + dy / dist * reach;
+  const { spots: { backstop }, bounds: { walls } } = scene();
+  const dx = b.x - backstop.x, dy = b.y - backstop.y, dist = Math.hypot(dx, dy), reach = backstop.r + BALL_R;
+  if (dist < reach && b.z < backstop.h + BALL_R) {
+    b.x = backstop.x + dx / dist * reach; b.y = backstop.y + dy / dist * reach;
     b.vx = dx / dist * .5; b.vy = dy / dist * .5; b.vz = Math.min(b.vz, 0);
   }
-  if (b.x < WALL_X + BALL_R) { b.x = WALL_X + BALL_R; b.vx = Math.abs(b.vx) * .3; }
-  if (b.y < WALL_Y + BALL_R) { b.y = WALL_Y + BALL_R; b.vy = Math.abs(b.vy) * .3; }
+  // it never goes over a wall: whatever its height, a wall turns it back
+  for (const w of walls) {
+    const x = w.axis === 'x', pos = x ? b.x : b.y;
+    if (!(w.facing > 0 ? pos < w.at + BALL_R : pos > w.at - BALL_R)) continue;
+    if (x) { b.x = w.at + w.facing * BALL_R; b.vx = w.facing * Math.abs(b.vx) * .3; }
+    else { b.y = w.at + w.facing * BALL_R; b.vy = w.facing * Math.abs(b.vy) * .3; }
+  }
   if (b.life != null) b.life -= dt;
 }
 function resetDelivery() {
