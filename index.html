@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // Asset paths are relative, so /gully-cricket (no trailing slash) would load them from the wrong folder.
+  // Netlify can't redirect it (it ignores trailing slashes in rules), so add the slash here before anything loads.
+  (function (l) { var p = l.pathname; if (!/\/$/.test(p) && !/\.[^/]*$/.test(p)) l.replace(p + '/' + l.search + l.hash); })(location);
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gully Cricket</title>
 <meta name="description" content="Street cricket in a lane. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
