@@ -1,5 +1,4 @@
-// The lane's layout, bowling and batting, the hit, teams, field placings, props and colours.
-import { rgb } from '../engine.js';
+// The lane's layout, bowling and batting, the hit, teams, field placings and props. The lane's art and colours are in scenes/lane.js.
 
 /* ---------- constants ----------
    Everything is laid out on the engine's world axes (x runs screen down-right, y runs screen down-left).
@@ -119,9 +118,6 @@ export const BOUNCE = .45, SKID = .8, BOUNCE_MIN = 1.2;   // paving: vertical re
 export const ROLL = 3.2, VERGE_ROLL = 14;                 // rolling slow-down on the paving, and in the weeds past the chalk
 export const WALL_BOUNCE = .4, PROP_BOUNCE = .45;
 export const LIVE_MAX = 8;                                // backstop: no ball stays live longer than this after the hit
-// the tops of the house fronts (face plus parapet). The far-right face is three houses of different heights
-const BACK_TOPS = [[WALL_X, -1.4, WALL_H_BACK + PARAPET], [-1.4, 5.4, WALL_H_BACK - .3 + PARAPET], [5.4, 12.8, WALL_H_BACK + .2 + PARAPET]];
-export const wallTop = (side, a) => side === 'x' ? WALL_H_LEFT + PARAPET : (BACK_TOPS.find(([a0, a1]) => a < a1) || BACK_TOPS[2])[2];
 
 export const SKIN = [[222, 170, 132], [196, 146, 110], [170, 120, 88], [128, 88, 64], [150, 104, 74], [214, 164, 128]];
 export const HAIR = [[38, 28, 24], [30, 26, 24], [60, 44, 34], [24, 22, 22], [52, 40, 32], [36, 30, 28]];
@@ -206,33 +202,5 @@ export const BOWLER_CATCH_R = .4, BOWLER_CATCH_Z = 1.1;
 export const BOWLER_HOT = 7;                              // a ball still going faster than this is past him before he can get down to it
 export const OWN_CATCH_R = .5, OWN_CATCH_Z = 1.6, OWN_CATCH_HOT = 15;
 export const RUN_DIST = [4, 6, 8.5];
-/* what a loose ball can hit besides the walls: upright drums (x, y, r, h) and boxes (x0, y0, x1, y1, h), matching
-   the baked props. A ball above a prop's top lands on it. Plant leaves, the washing and the meter box don't count.
-   Everything standing on the footpath counts as the wall it stands against (house rule: the scooter is the wall),
-   so only the drum, the bricks and the bowler's brick are in play; they take the pace off the ball (bounce). */
-const pot = (x, y, r) => ({ x, y, r: r * .8, h: r * 1.3 });
-export const PROPS = [
-  { x: BACKSTOP.x, y: BACKSTOP.y, r: BACKSTOP.r, h: BACKSTOP.h, bounce: .3 },  // the oil drum behind the stumps
-  { x0: STUMPS_X - .16, y0: PITCH_Y - .32, x1: STUMPS_X + .16, y1: PITCH_Y + .32, h: STUMPS_Z, bounce: .25 },
-  { x0: BRICK_X - BRICK.w / 2, y0: PITCH_Y - BRICK.l / 2, x1: BRICK_X + BRICK.w / 2, y1: PITCH_Y + BRICK.l / 2, h: BRICK.h, bounce: .3 },
-  { x: WALL_X + .75, y: WALL_Y + .75, r: .5, h: 1.15 },                     // the blue water drum in the far corner
-  { x0: 1.7, y0: WALL_Y + .4, x1: 3.3, y1: WALL_Y + 1, h: 1.2 },           // scooter
-  { x0: 4.1, y0: WALL_Y + .38, x1: 5.45, y1: WALL_Y + 1.05, h: .45 },      // the sleeping dog
-  { x0: -4.8, y0: WALL_Y, x1: -3.2, y1: WALL_Y + .62, h: .26 },            // door steps
-  { x0: 6.4, y0: WALL_Y, x1: 8, y1: WALL_Y + .62, h: .26 },
-  { x0: WALL_X, y0: 1.8, x1: WALL_X + .62, y1: 3.4, h: .26 },
-  { x: -4.4, y: WALL_Y + .35, r: .28, h: 1.5 },                            // the two kids on the blue door's step
-  { x: -3.5, y: WALL_Y + .38, r: .26, h: 1.6 },
-  { x0: WALL_X, y0: -2.1, x1: WALL_X + .55, y1: -.1, h: 1.2 },             // the bicycle against the wall
-  pot(-10.6, WALL_Y + .45, .38), pot(-9.7, WALL_Y + .42, .32), pot(-2.8, WALL_Y + .95, .3), pot(WALL_X + .45, 4.4, .4), pot(11.6, WALL_Y + .45, .36),
-];
-
-export const ASPHALT = [[118, 112, 112], [124, 118, 117], [130, 124, 122], [136, 130, 127]];
-export const PATCH = [[102, 98, 102], [107, 103, 106], [112, 108, 110], [117, 113, 114]];
-export const SLAB = [[168, 158, 142], [175, 165, 148], [182, 172, 154], [189, 179, 160]];
-export const EARTH = [138, 112, 84], CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(214, 210, 204);
-export const PLASTER_A = [226, 196, 140], PLASTER_C = [222, 178, 170], PLASTER_D = [176, 204, 186], BRICKWORK = [166, 82, 60], MORTAR = [196, 178, 156];
-export const SHUTTER = [62, 116, 104], DOOR_BLUE = [58, 96, 150], DOOR_WOOD = [130, 84, 52], GLASS = [44, 42, 56], STONE = [196, 186, 166];
-export const ROOF = [178, 170, 158], RIM = [222, 214, 198];
-export const POT = [176, 92, 62], POT_LEAF = [[64, 108, 60], [92, 132, 70], [124, 156, 82]];
-export const KIND_ROAD = 1, KIND_PATH = 2;
+// the bricks the stumps are stacked from (and the bowler's brick in the lane)
+export const BRICKWORK = [166, 82, 60];

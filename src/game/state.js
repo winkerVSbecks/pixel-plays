@@ -1,5 +1,5 @@
 // The game state G, the idle poses, the kids on the step and the teams' kits.
-import { BATTER, BOWLER, BOWLER_YAW, FIELD_NAMES, FIELDERS, HAIR, kitClash, SKIN, TEAMS, WALL_Y } from './constants.js';
+import { BATTER, BOWLER, BOWLER_YAW, FIELD_NAMES, FIELDERS, HAIR, kitClash, SKIN, TEAMS } from './constants.js';
 
 /* ---------- game state ---------- */
 // idle poses
@@ -9,12 +9,6 @@ export const POSE_FIELDER = { crouch: .2, lean: .18, stance: .18, armR: .45, arm
 export const POSE_HOLD = { stance: .14, lean: .05, armR: -1.2, armL: .2 };   // ball in hand, held up to show it
 export const POSE_CATCH = { stance: .1, lean: -.05, armR: -2.9, armL: -2.6 }; // caught: both hands up over the head
 export const POSE_CHEER = { stance: .14, lean: -.04, armR: -2.7, armL: -2.9 }; // a wicket: the fielding side's arms go up
-// the kids on the blue door's step: sitting and standing, and the poses they jump with when a boundary comes
-export const KIDS = [
-  { x: -4.4, y: WALL_Y + .35, pose: { z: .26, scale: .66, crouch: .9, lean: .3, stance: .1, armR: .9, armL: .9 }, cheer: { z: .26, scale: .66, stance: .12, armR: -2.8, armL: -2.6 }, palette: { shirt: [232, 200, 72], stripe: [232, 200, 72], legs: [60, 64, 92], skin: SKIN[3], hair: HAIR[1] } },
-  { x: -3.5, y: WALL_Y + .38, pose: { z: .26, scale: .62, stance: .06, armR: .15, armL: .15 }, cheer: { z: .26, scale: .62, stance: .1, armR: -2.6, armL: -2.9 }, palette: { shirt: [214, 96, 132], stripe: [214, 96, 132], legs: [88, 60, 70], skin: SKIN[4], hair: HAIR[0] } },
-];
-for (const k of KIDS) k.yaw = Math.atan2(BATTER.y - k.y, BATTER.x - k.x);
 export const CHEER_T = 1.2;                               // how long a reaction to a wicket or boundary lasts
 // a figure palette for one team: a solid shirt, and trousers a shade darker so the figure keeps its waist
 const kitPalette = team => ({ shirt: team.body, stripe: team.body, legs: team.legs });

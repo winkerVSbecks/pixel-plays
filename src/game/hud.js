@@ -1,5 +1,6 @@
 // The HUD's DOM nodes, the status line and the how-to-play hint.
 import { G } from './state.js';
+import { chill } from './mode.js';
 
 export const nodes = {
   runs: document.getElementById('runs'),
@@ -13,6 +14,8 @@ export const nodes = {
   team: document.getElementById('team'),
   loft: document.getElementById('loft'),
   level: document.getElementById('level-hud'),
+  scores: document.getElementById('scores'),
+  mode: document.getElementById('mode-hud'),
 };
 export function setStatus(text) {
   if (text === G.status) return;
@@ -41,7 +44,7 @@ export function setAerial(on) {
 nodes.loft.hidden = !touchInput;
 nodes.loft.addEventListener('click', () => setAerial(!aerial));
 export function showHint(refresh) {
-  if (swungYet || !G.match) return;
+  if (swungYet || !G.match && !chill()) return;
   if (refresh && !Object.values(SWING_HINT).includes(G.status)) return;
   setStatus(touchInput ? SWING_HINT.touch : SWING_HINT.keys);
 }

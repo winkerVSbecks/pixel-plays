@@ -9,6 +9,7 @@ mount({
     ['Ground shot:', 'Space, Enter, or click.'],
     ['Aerial shot:', 'hold Shift as you hit.'],
     ['Touch:', 'tap around the batter to aim and hit along the ground. Tap aerial first to hit the next ball in the air.'],
+    ['Chill mode:', 'the same controls. To leave it, tap change team and pick a star level on the welcome screen.'],
   ],
   // the Rules popup, numbered: text, or { text, items } for a rule with a list under it
   rules: [
@@ -25,6 +26,15 @@ mount({
         '3 stars: quicker fielders, bowler can catch, hitting across the movement costs more',
         '4 stars: no ticks, so you judge timing yourself',
         '5 stars: no wedge (the ring stays), and the ball moves more',
+      ],
+    },
+    {
+      text: 'Chill mode, chosen instead of the stars: bat in the park for as long as you like.',
+      items: [
+        'Just you and the bowler: no fielders, no target, no score, no overs or wickets. He still alternates fast and spin each over.',
+        'Batting is as at 5 stars: no ticks, no wedge, and the ball moves more.',
+        'A ball off a fence or tree comes back and rolls on; one over the fence is gone onto the road. Either way the bowler starts the next ball with a new one.',
+        'Bowled, or caught and bowled, is out, but the next ball comes as usual.',
       ],
     },
   ],

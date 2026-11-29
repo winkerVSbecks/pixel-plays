@@ -5,11 +5,11 @@ import {
   BACKSTOP, BALL_R, BATTER, BOWL_LINE_X, BOWLED_HALF, BOWLER, BOWLER_CATCH_R, BOWLER_CATCH_Z, BOWLER_HOT,
   BOWLER_YAW, BOWLERS, BRICK_X, CATCH_R, CATCH_REACT, CATCH_RUN, CATCH_Z, CHALK_X, CHALK_Y, CONTACT_X, CREASE_X,
   DIR_WORLD, DIRS, DONE_T, EDGE_X, EDGE_Y, FIELD_NAMES, FIELDERS, FIELDS, GATHER_R, GATHER_Z, GRADES, GRAVITY,
-  LEG_SIDE, LINES, LIVE_MAX, OFF_SIDE, OVERS, OWN_CATCH_HOT, OWN_CATCH_R, OWN_CATCH_Z, PARAPET, PITCH_Y, PROPS, REACT,
+  LEG_SIDE, LINES, LIVE_MAX, OFF_SIDE, OVERS, OWN_CATCH_HOT, OWN_CATCH_R, OWN_CATCH_Z, PARAPET, PITCH_Y, REACT,
   RELEASE_X, REPLAY_T, RUN_DIST, RUN_SPEED, SHOT_TYPES, SHOTS, STRAIGHT, STUMPS_FACE, STUMPS_X, STUMPS_Z, TARGET, TEAMS, WALL_H_BACK, WALL_H_LEFT, WALL_X,
   WALL_Y, WICKETS,
 } from './game/constants.js';
-import { bake } from './game/scene.js';
+import { bake, scene, SCENES, setScene } from './game/scene.js';
 import { G, last, POSE_BOWLER, setLast, setTeams } from './game/state.js';
 import { aerial, setAerial, setStatus } from './game/hud.js';
 import { reseed, rng } from './game/rng.js';
@@ -22,6 +22,7 @@ import { audio, ensureAudio, muted, sfx } from './game/sound.js';
 import { chooseTeam, openPicker } from './game/picker.js';
 import { simulate } from './game/simulate.js';
 import { difficulty, LEVELS, setDifficulty } from './game/difficulty.js';
+import { CHILL, mode, setMode } from './game/mode.js';
 
 /* ---------- boot ---------- */
 addEventListener('resize', fit);
@@ -74,7 +75,7 @@ const LANE = {
   WALL_X, WALL_Y, WALL_H_LEFT, WALL_H_BACK, PARAPET, CHALK_X, CHALK_Y, EDGE_X, EDGE_Y, PITCH_Y,
   CREASE_X, STUMPS_X, STUMPS_Z, BOWL_LINE_X, BRICK_X, BACKSTOP, BATTER, BOWLER, FIELDERS,
 };
-const FIELDING = { FIELDS, FIELD_NAMES, REACT, RUN_SPEED, CATCH_REACT, CATCH_RUN, GATHER_R, GATHER_Z, CATCH_R, CATCH_Z, BOWLER_CATCH_R, BOWLER_CATCH_Z, BOWLER_HOT, OWN_CATCH_R, OWN_CATCH_Z, OWN_CATCH_HOT, RUN_DIST, SHOTS, LIVE_MAX, PROPS };
+const FIELDING = { FIELDS, FIELD_NAMES, REACT, RUN_SPEED, CATCH_REACT, CATCH_RUN, GATHER_R, GATHER_Z, CATCH_R, CATCH_Z, BOWLER_CATCH_R, BOWLER_CATCH_Z, BOWLER_HOT, OWN_CATCH_R, OWN_CATCH_Z, OWN_CATCH_HOT, RUN_DIST, SHOTS, LIVE_MAX, get PROPS() { return scene().props; } };
 const BOWLING = { BALL_R, GRAVITY, RELEASE_X, CONTACT_X, STUMPS_FACE, BOWLED_HALF, BOWLERS, LINES, GRADES, DIRS, DIR_WORLD, LEG_SIDE, OFF_SIDE, STRAIGHT, DONE_T, SHOT_TYPES };
 const dirIndex = dir => typeof dir === 'number' ? dir : DIRS.indexOf(dir);
 // test controls. freeze() stops the frame loop advancing time so only step()/advance() move the game
@@ -129,6 +130,20 @@ window.__cricket = {
   // difficulty, 1 to 5 stars (see game/difficulty.js): setDifficulty(n) sets it for the next ball and the next
   // match's target (it is not saved; the welcome screen saves its own choice); difficulty() is the level in play
   setDifficulty(stars) { const lv = setDifficulty(stars); renderHud(); return lv; }, difficulty, LEVELS,
+  // the scene: setScene(id) plays on in that scene (a SCENES id, 'lane' or 'park'), baked and drawn now; scene() is
+  // the id in play. It changes the place only, not the match or the rules
+  setScene(id) { setScene(id); bake(); draw(); return scene().id; },
+  scene: () => scene().id, SCENES: Object.keys(SCENES),
+  // the mode: setMode('chill') starts chill mode now (the park, 5 stars, no fielders, no score; see game/mode.js), and
+  // setMode('match') a new match in the lane at the stars in play before it (teams unchanged; on the welcome screen it
+  // only sets the mode, for Play). mode() is the mode in play; CHILL is chill mode's settings
+  setMode(id) {
+    if (setMode(id)) bake();
+    if (G.phase !== 'pick') newMatch();
+    renderHud(); draw();
+    return mode();
+  },
+  mode, CHILL,
   // sound: play one effect now (starts the audio context if the page allows it); audio() is its state, or null
   sound(kind, amount) { ensureAudio(); sfx(kind, amount); return audio && audio.state; },
   audio: () => audio && { state: audio.state, muted },

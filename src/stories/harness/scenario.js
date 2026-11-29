@@ -4,12 +4,13 @@
 import './dom.js';
 import '../../game/screen.js';
 import { createTarget, project, useTarget } from '../../engine.js';
-import { BATTER, BOWLER, BOWLER_YAW, BOWLERS, DIRS, FIELD_NAMES, GRADES, TEAMS } from '../../game/constants.js';
-import { bake } from '../../game/scene.js';
+import { BOWLER_YAW, BOWLERS, DIRS, FIELD_NAMES, GRADES, TEAMS } from '../../game/constants.js';
+import { bake, scene, setScene } from '../../game/scene.js';
 import { G, POSE_BOWLER, setTeams } from '../../game/state.js';
 import '../../game/hud.js';
 import { reseed } from '../../game/rng.js';
 import { LEVELS, setDifficulty } from '../../game/difficulty.js';
+import { setMode } from '../../game/mode.js';
 import { bowl, swingAt } from '../../game/delivery.js';
 import { fieldSet, newMatch, setField } from '../../game/match.js';
 import { update } from '../../game/update.js';
@@ -22,15 +23,14 @@ export { DIRS, FIELD_NAMES, GRADES, LEVELS, TEAMS };
 export const TIMINGS = ['perfect', 'good', 'mistimed', 'miss'];
 const STEP = 1 / 120;
 
-/* every story draws into this one offscreen target (the lane is baked once) and copies the frame to its own canvas */
-let shared = null;
+/* every story draws into this one offscreen target and copies the frame to its own canvas. The scene in play is
+   baked into it once, and again only when the scene changes */
+let shared = null, baked = null;
 export function target() {
-  if (!shared) {
-    shared = createTarget(document.createElement('canvas'));
-    useTarget(shared);
-    bake();
-  }
-  return useTarget(shared);
+  if (!shared) shared = createTarget(document.createElement('canvas'));
+  useTarget(shared);
+  if (baked !== scene()) { bake(); baked = scene(); }
+  return shared;
 }
 
 /* the press time for a timing grade: inside that grade's band of the bowler's window (see BOWLERS.window), early
@@ -44,9 +44,13 @@ export function pressOffset(type, timing, side = 'late') {
 }
 
 /* a fresh match in a known state: seeded, the kits and the field fixed, nobody moving, no delivery yet.
-   sc = { seed, difficulty (1 to 5 stars), you, rival, field, type } */
+   sc = { seed, mode ('match' by default, or 'chill': no fielders, no match, the park at 5 stars), difficulty (1 to 5
+   stars), scene ('lane' by default, the park in chill mode), you, rival, field, type } */
 function reset(sc) {
-  setDifficulty(sc.difficulty || 1);
+  const isChill = sc.mode === 'chill';
+  setMode(isChill ? 'chill' : 'match');
+  setScene(sc.scene || (isChill ? 'park' : 'lane'));
+  setDifficulty(sc.difficulty || (isChill ? 5 : 1));
   reseed(sc.seed >>> 0);
   G.time = 0; G.auto = false; G.frozen = true; G.force = { ...sc.force };
   G.history = []; G.last = null; G.timeouts = 0;
@@ -56,14 +60,14 @@ function reset(sc) {
   setField(sc.field || G.fieldOrder[0], true);
   const type = sc.type || 'fast';
   G.overType = type;
-  Object.assign(G.bowler, { x: BOWLERS[type].mark, y: BOWLER.y, yaw: BOWLER_YAW, pose: POSE_BOWLER, body: null, drawn: null, fade: null, walk: 0, cele: null });
+  Object.assign(G.bowler, { x: BOWLERS[type].mark, y: scene().spots.bowler.y, yaw: BOWLER_YAW, pose: POSE_BOWLER, body: null, drawn: null, fade: null, walk: 0, cele: null });
   G.batter.fit = null;
   G.del = { stage: 'wait', timer: Infinity };
-  if (sc.match) Object.assign(G.match, sc.match);
+  if (sc.match && G.match) Object.assign(G.match, sc.match);
 }
 
 /* play scenario sc from its start to time t (seconds from the start of the run-up) and leave G there.
-   sc: { seed, you, rival, field, type, line, move, amount, offset, length, force,
+   sc: { seed, scene, you, rival, field, type, line, move, amount, offset, length, force,
          bowl (default true), swing: { dir (index or DIRS name), shot ('ground' | 'air'), timing, side } | null }
    Returns what happened on the way: the delivery, when the swing and the result came, and the result */
 export function play(sc, t) {
@@ -148,14 +152,15 @@ export function render() {
 }
 
 // screen points to frame a story on (canvas pixels)
+const batter = () => scene().spots.batter;
 export const FOCUS = {
   lane: () => null,
-  batter: () => project(BATTER.x, BATTER.y, 1),
+  batter: () => project(batter().x, batter().y, 1),
   bowler: () => project(G.bowler.x, G.bowler.y, 1),
   ball: () => (G.ball ? project(G.ball.x, G.ball.y, G.ball.z) : project(G.del.P ? G.del.P.x : 0, G.del.P ? G.del.P.y : 0, 0)),
   fielder: () => {
     const f = G.del.chase && G.del.chase.f;
-    return f ? project(f.x, f.y, 1) : project(BATTER.x, BATTER.y, 1);
+    return f ? project(f.x, f.y, 1) : project(batter().x, batter().y, 1);
   },
-  pitch: () => (G.del.P ? project((G.del.P.x + BATTER.x) / 2, G.del.P.y, 0) : project(4, BATTER.y, 0)),
+  pitch: () => (G.del.P ? project((G.del.P.x + batter().x) / 2, G.del.P.y, 0) : project(4, batter().y, 0)),
 };

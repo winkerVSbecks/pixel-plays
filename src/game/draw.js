@@ -1,14 +1,15 @@
-// draw(): the frame over the baked lane, with the figures, the ball, the kids and the aiming guides.
+// draw(): the frame over the baked scene, with the figures, the ball, the scene's spectators and the aiming guides.
 import {
   applyShadows, bakedPix, bakedZ, box, castShadow, clamp, ctx, drawDots, drawLeaves, drawTufts, dynamicAdd, ease,
   figure, flushShadows, H, hash, image, INK, lerp, pendingShadows, pix, project, rgb, shadeEdges, SIGNAL, sphere,
   STILL, W, WIND_FPS, zb,
 } from '../engine.js';
 import {
-  BALL_COLOR, BALL_R, BATTER, BRICK, BRICKWORK, CONTACT_X, CUE_GAP, CUE_NOW, CUE_T, CUE_TICK, FIG_SCALE, PITCH_Y,
-  ROSE_IN, ROSE_OUT, STUMP_BRICKS, STUMPS_X,
+  BALL_COLOR, BALL_R, BRICK, BRICKWORK, CONTACT_X, CUE_GAP, CUE_NOW, CUE_T, CUE_TICK, FIG_SCALE, ROSE_IN, ROSE_OUT,
+  STUMP_BRICKS,
 } from './constants.js';
-import { CHEER_T, G, KIDS } from './state.js';
+import { CHEER_T, G } from './state.js';
+import { scene } from './scene.js';
 import { drawBody, mixBody, poseBody, vLen, vSub } from './figures.js';
 import { ballAt } from './delivery.js';
 import { actorBody, CELE_KIDS } from './celebration.js';
@@ -26,9 +27,10 @@ function lerpPose(a, b, u) {
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) out[key] = lerp(a[key] ?? POSE_DEFAULT[key], b[key] ?? POSE_DEFAULT[key], u);
   return out;
 }
+// the scene's spectators (the lane's kids on the step): they jump at a boundary and at a win
 function drawKids() {
   const r = G.react, cheer = r && r.kind === 'boundary' && G.time - r.t0 < CHEER_T, C = G.cele;
-  KIDS.forEach((k, i) => {
+  scene().spectators.forEach((k, i) => {
     let pose = cheer ? { ...k.cheer, z: k.cheer.z + hop(G.time - r.t0, i) * 1.6 } : k.pose;
     // a win: up off the step and jumping about for CELE_KIDS, then standing with their arms up
     if (C && C.kind === 'win') {
@@ -61,10 +63,10 @@ function drawFigure(p, pose) {
   return figure(p.x, p.y, p.yaw, { scale: FIG_SCALE, ...pose }, p.palette, dynamicAdd);
 }
 function drawStumps() {
-  const st = G.stumps, u = st.down ? ease(clamp((G.time - st.t) / .35, 0, 1)) : 0;
+  const st = G.stumps, u = st.down ? ease(clamp((G.time - st.t) / .35, 0, 1)) : 0, at = scene().spots.stumps;
   for (let k = 0; k < STUMP_BRICKS; k++) {
     const off = k % 2 ? .05 : -.04;
-    let x = STUMPS_X + off * .4, y = PITCH_Y + off, z = k * BRICK.h;
+    let x = at.x + off * .4, y = at.y + off, z = k * BRICK.h;
     if (u) {
       x += (.12 + k * .3) * u;
       y += (hash(k, st.seed) - .5) * .7 * u;
@@ -148,7 +150,7 @@ function drawCue(d) {
   drawSignal(c ? fill.filter(([px, py]) => Math.hypot(px - c.sx, py - c.sy) > r) : fill);
 }
 // the direction guide: one faint dotted spoke from the batter, the way you aim (aimDir()); the other seven are not drawn
-export const roseCenter = () => project(BATTER.x, BATTER.y, 1.05);
+export const roseCenter = () => { const b = scene().spots.batter; return project(b.x, b.y, 1.05); };
 export const dirFromScreen = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
 function drawRose() {
   const c = roseCenter(), cx = Math.round(c.sx), cy = Math.round(c.sy), k = aimDir();

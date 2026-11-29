@@ -1,10 +1,11 @@
 // Fielding: who chases a hit ball, catches and gathers, and how a live ball ends.
 import { clamp } from '../engine.js';
 import {
-  BACKSTOP, BOWLED_HALF, CATCH_HOT, CATCH_R,
-  CATCH_Z, DIRS, DONE_T, DROP, GATHER_R, GATHER_Z, GRADES, LIVE_MAX, PHYS_DT, PITCH_Y, REACT, RUN_DIST,
+  BOWLED_HALF, CATCH_HOT, CATCH_R,
+  CATCH_Z, DIRS, DONE_T, DROP, GATHER_R, GATHER_Z, GRADES, LIVE_MAX, PHYS_DT, REACT, RUN_DIST,
   RUN_SPEED,
 } from './constants.js';
+import { scene } from './scene.js';
 import { facing, G } from './state.js';
 import { setAerial, setStatus } from './hud.js';
 import { rng } from './rng.js';
@@ -15,6 +16,7 @@ import { startCelebration } from './celebration.js';
 import { burst, DUST } from './fx.js';
 import { sfx } from './sound.js';
 import { difficulty } from './difficulty.js';
+import { CHILL, chill } from './mode.js';
 
 /* ---------- fielding ----------
    At the hit the ball's whole path is replayed ahead of time (same fixed steps, so it is exact) to find the first
@@ -72,6 +74,7 @@ function gatherer(b) {
 const runsFor = dist => RUN_DIST.findIndex(r => dist < r) < 0 ? 3 : RUN_DIST.findIndex(r => dist < r);
 // step the live ball and the chase up to the delivery's clock, and settle the ball as soon as something ends it
 export function stepLive(d) {
+  if (chill()) return stepChill(d);
   const b = G.ball, due = G.time - d.tHit;
   if (!d.stand) d.stand = { x: G.bowler.x, y: G.bowler.y };  // where he stood when it was hit (see standing)
   while (b.t + PHYS_DT <= due + 1e-9) {
@@ -109,19 +112,64 @@ export function stepLive(d) {
     finish(d, 'hit', { runs: runsFor(dist), out: false, how: 'fielded', by: null, dist, timeout: true });
   }
 }
+/* chill mode's live ball (see ./mode.js): nobody chases it. A fence, tree or gate sends it back and it plays on;
+   clear over a fence it is gone onto the road. Only the bowler can end it early, by catching or stopping one that
+   comes to him where he stands. Otherwise it ends when it stops, leaves the park, or after CHILL.liveMax seconds.
+   Nothing is scored either way */
+function stepChill(d) {
+  const b = G.ball, bw = G.bowler, due = G.time - d.tHit;
+  if (!d.stand) d.stand = { x: bw.x, y: bw.y };
+  while (b.t + PHYS_DT <= due + 1e-9) {
+    const bounces = b.bounces, vz = b.vz, speed = Math.hypot(b.vx, b.vy);
+    stepBall(b, PHYS_DT);
+    if (b.bounces > bounces) sfx('bounce', -vz / 7);
+    // after his follow-through he turns to watch it
+    if (b.t > .3) bw.yaw = facing(bw, b);
+    const e = b.event;
+    if (b.over) return finish(d, 'hit', { runs: 0, out: false, how: 'over the fence' });
+    if (e && e.how === 'wall') {
+      // a thump for each knock that has some pace (a ball resting against a fence makes no sound), then play on: the
+      // event is cleared so the next knock is heard too
+      if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * (e.prop ? .7 : 1)); d.knockT = b.t; }
+      d.knocks = (d.knocks || 0) + 1; d.knockProp = !!e.prop;
+      b.event = null;
+    }
+    // a tree has a bounce of its own, so it raises no event: ball.js notes the knock as b.propHit instead (a round
+    // prop that is not the bin behind the stumps is a trunk)
+    const k = b.propHit, bin = scene().spots.backstop;
+    if (k) {
+      b.propHit = null;
+      if (k.prop.r != null && !(k.prop.x === bin.x && k.prop.y === bin.y)) {
+        if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(k.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * .7); d.knockT = b.t; }
+        d.knocks = (d.knocks || 0) + 1; d.knockProp = true;
+      }
+    }
+    const f = gatherer(b);
+    if (f) {
+      const chance = canCatch(b) && difficulty().ownCatch;
+      const dropped = chance && Math.hypot(b.vx, b.vy, b.vz) > CATCH_HOT && rng() < DROP, caught = chance && !dropped;
+      b.held = f; b.vx = b.vy = b.vz = 0; b.caught = caught;
+      return finish(d, 'hit', caught ? { runs: 0, out: true, how: 'caught', by: 'bowler' } : { runs: 0, out: false, how: 'fielded', by: 'bowler', dropped });
+    }
+    // (settled in the weeds where the grass fades out counts as gone)
+    const { edge } = scene().bounds, out = b.x > edge.x - .4 || b.y > edge.y - .4;
+    if (b.gone || b.still && out) return finish(d, 'hit', { runs: 0, out: false, how: 'lost' });
+    if (b.still || b.t >= CHILL.liveMax) return finish(d, 'hit', { runs: 0, out: false, how: 'played', knocks: d.knocks || 0, prop: d.knockProp });
+  }
+}
 // the ball reached the bricks without being hit: it either knocks them over or carries on into the drum
 export function passStumps(d) {
-  const b = ballAt(d, d.tStumps);
+  const b = ballAt(d, d.tStumps), { stumps, backstop } = scene().spots;
   // judged on its line at the bricks, after any movement
-  if (Math.abs(b.y - PITCH_Y) <= BOWLED_HALF) {
+  if (Math.abs(b.y - stumps.y) <= BOWLED_HALF) {
     G.stumps = { down: true, t: d.tStumps, seed: d.n };
     sfx('bricks');
-    G.ball = { x: b.x, y: b.y, z: b.z, vx: -1.4, vy: (b.y - PITCH_Y) * 3, vz: 1.2 };
+    G.ball = { x: b.x, y: b.y, z: b.z, vx: -1.4, vy: (b.y - stumps.y) * 3, vz: 1.2 };
     return finish(d, 'bowled');
   }
-  // there is no keeper: it skips on and thuds into the oil drum behind the stumps
-  const ty = clamp(b.y, BACKSTOP.y - BACKSTOP.r * .6, BACKSTOP.y + BACKSTOP.r * .6);
-  const dx = BACKSTOP.x - b.x, dy = ty - b.y, n = Math.hypot(dx, dy), v = d.v2 * .8;
+  // there is no keeper: it skips on and thuds into the backstop behind the stumps (the lane's oil drum)
+  const ty = clamp(b.y, backstop.y - backstop.r * .6, backstop.y + backstop.r * .6);
+  const dx = backstop.x - b.x, dy = ty - b.y, n = Math.hypot(dx, dy), v = d.v2 * .8;
   G.ball = { x: b.x, y: b.y, z: b.z, vx: dx / n * v, vy: dy / n * v, vz: Math.max(b.vz, .8) };
   sfx('wall', .5);
   finish(d, 'backstop');
@@ -130,6 +178,10 @@ export function passStumps(d) {
    by and dist), 'caught' (out, with by; by 'bowler' reads "caught and bowled"), 'over the wall' (out), 'bowled'
    (out), or 'beaten' (missed or left, into the drum, no run) */
 const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : o.how === 'over the wall' ? 'over the wall, out' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
+// chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)
+const CHILL_TEXT = o => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
+  : o.how === 'over the fence' ? 'over the fence, onto the road' : o.how === 'lost' ? 'away across the grass' : o.how === 'fielded' ? 'stopped by the bowler'
+  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? 'off a tree' : 'off the fence') : 'played';
 function finish(d, result, outcome) {
   d.stage = 'done';
   d.timer = DONE_T;
@@ -147,7 +199,7 @@ function finish(d, result, outcome) {
   G.history.push(G.last);
   G.react = o.out ? { kind: 'wicket', t0: G.time } : o.runs >= 4 ? { kind: 'boundary', t0: G.time } : null;
   if (G.react) sfx(o.out ? 'groan' : 'cheer');
-  setStatus((result === 'hit' && d.edge ? 'edged! ' : '') + OUTCOME_TEXT(o));
+  setStatus((result === 'hit' && d.edge ? 'edged! ' : '') + (chill() ? CHILL_TEXT : OUTCOME_TEXT)(o));
   scoreBall(o);
   // the ball that decides the match: the winners start celebrating now, as the result goes up
   if (G.match && G.match.result && !G.cele) startCelebration();
