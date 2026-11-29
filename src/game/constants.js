@@ -1,5 +1,4 @@
-// The lane's layout, bowling and batting, the hit, teams, field placings, props and colours.
-import { rgb } from '../engine.js';
+// The lane's layout, bowling and batting, the hit, teams, field placings and props. The lane's art and colours are in scenes/lane.js.
 
 /* ---------- constants ----------
    Everything is laid out on the engine's world axes (x runs screen down-right, y runs screen down-left).
@@ -226,13 +225,5 @@ export const PROPS = [
   { x0: WALL_X, y0: -2.1, x1: WALL_X + .55, y1: -.1, h: 1.2 },             // the bicycle against the wall
   pot(-10.6, WALL_Y + .45, .38), pot(-9.7, WALL_Y + .42, .32), pot(-2.8, WALL_Y + .95, .3), pot(WALL_X + .45, 4.4, .4), pot(11.6, WALL_Y + .45, .36),
 ];
-
-export const ASPHALT = [[118, 112, 112], [124, 118, 117], [130, 124, 122], [136, 130, 127]];
-export const PATCH = [[102, 98, 102], [107, 103, 106], [112, 108, 110], [117, 113, 114]];
-export const SLAB = [[168, 158, 142], [175, 165, 148], [182, 172, 154], [189, 179, 160]];
-export const EARTH = [138, 112, 84], CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(214, 210, 204);
-export const PLASTER_A = [226, 196, 140], PLASTER_C = [222, 178, 170], PLASTER_D = [176, 204, 186], BRICKWORK = [166, 82, 60], MORTAR = [196, 178, 156];
-export const SHUTTER = [62, 116, 104], DOOR_BLUE = [58, 96, 150], DOOR_WOOD = [130, 84, 52], GLASS = [44, 42, 56], STONE = [196, 186, 166];
-export const ROOF = [178, 170, 158], RIM = [222, 214, 198];
-export const POT = [176, 92, 62], POT_LEAF = [[64, 108, 60], [92, 132, 70], [124, 156, 82]];
-export const KIND_ROAD = 1, KIND_PATH = 2;
+// the bricks the stumps are stacked from (and the bowler's brick in the lane)
+export const BRICKWORK = [166, 82, 60];
