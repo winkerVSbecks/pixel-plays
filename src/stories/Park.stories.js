@@ -43,12 +43,14 @@ export const Empty = {
   render: empty,
 };
 
-/* a ball played in the park: the batter takes a fast ball on the stumps and plays it the way set */
-const DEFAULTS = { ...timeArgs, scale: 2 };
-const shot = (a, swing) => ({ seed: a.seed, difficulty: a.difficulty, scene: 'park', type: 'fast', line: 'stumps', move: 'none', length: 3.6, swing });
+/* a ball played in the park, in chill mode as the game plays it there (5 stars, no fielders, nothing scored): the
+   batter takes a fast ball on the stumps and plays it the way set */
+const DEFAULTS = { ...timeArgs, scale: 2, difficulty: 5 };
+const shot = (a, swing) => ({ seed: a.seed, mode: 'chill', difficulty: 5, scene: 'park', type: 'fast', line: 'stumps', move: 'none', length: 3.6, swing });
 const story = (name, swing, plus, label) => ({
   name,
-  argTypes: timeArgTypes(8),
+  // chill mode is always 5 stars, so the stars control is left out
+  argTypes: { ...timeArgTypes(8), difficulty: { table: { disable: true } } },
   args: { ...DEFAULTS, time: +moment(shot(DEFAULTS, swing), 'contact', plus).toFixed(2) },
   render: a => stage(shot(a, swing), a, { label }),
 });
