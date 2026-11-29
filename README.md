@@ -2,7 +2,7 @@
 
 Street cricket in a lane, shown as an isometric pixel diorama. Chase a target in 5 overs with 3 wickets and hit into the gaps between the fielders. It is plain JavaScript modules with their own software rasteriser, bundled by Vite, with no runtime dependencies. The scene uses no sprites or image assets. The only images are the favicon, the touch icon and the link preview, all made by a script (`npm run art`).
 
-**Play: https://play-gully-cricket.netlify.app/**
+**Play: https://varun.ca/gully-cricket/**
 
 Gully Cricket by [Varun](https://varun.ca), based on the original concept by [abhi](https://x.com/awwbhi2) and games by [AmirMushich](https://x.com/AmirMushich): [Pixel Plays on GitHub](https://github.com/amirmushichge/pixel-plays). Visual reference for the style: shawn.'s [Small plays](https://x.com/zzzzshawn/status/2111546123546661289); no assets or subjects were copied.
 
@@ -43,17 +43,18 @@ Requires [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
 ```bash
 npm install
 npm run dev              # the game, with reload on save
-npm run build            # bundle the game into dist/
+npm run build            # bundle the game into dist/, with relative paths
 npm run preview          # serve dist/ as it will be deployed
 npm run storybook        # parts of the game in Storybook, at http://localhost:6006/
 npm run build-storybook  # a static Storybook in storybook-static/
 ```
 
-Netlify runs `npm run build` and serves `dist/` (see `netlify.toml`). Old `/cricket/` links redirect to `/`.
+Netlify runs `npm run build` and serves `dist/` at https://play-gully-cricket.netlify.app/ (see `netlify.toml`). Old `/cricket/` links redirect to `/`. varun.ca serves the same deploy at https://varun.ca/gully-cricket/, which is the canonical address: the build uses relative asset paths (`vite build --base=./`), so it works at the root and under that prefix alike, and the canonical link and sharing tags in `index.html` point at varun.ca.
 
 ## Files
 - `index.html` is the page: the canvas, the HUD and the team picker's markup and styles. It loads `src/main.js`.
-- `src/main.js` mounts the page chrome (`src/page.js`, using `src/shell.js`: the Controls, Rules and About popups and the music), then starts the game.
+- `src/main.js` mounts the page chrome (`src/page.js`, using `src/shell.js`: the Controls, Rules and About popups and the music), starts the game, then loads analytics.
+- `src/analytics.js` loads Plausible (reporting to varun.ca's site) only when the page is served from varun.ca, never on localhost, the netlify.app address, Storybook or `npm run art`. `track()` sends two events and does nothing when Plausible isn't loaded: `Gully Cricket: Play` (`mode`: match or chill, and `stars` for a match) when Play is pressed, and `Gully Cricket: Result` (`result`: win, lose or tie, and `stars`) when a match ends. A blocked script changes nothing in the game.
 - `src/engine.js` is the renderer: camera, depth buffer, colour ramps, shadows, edges, figures, trees and wind. `createTarget(canvas)` gives a canvas its own buffers and `useTarget(target)` draws to it, so several canvases can each show a scene.
 - `src/game.js` boots the game: the pause rule, the frame loop and the test controls on `window.__cricket` (freeze, seed, step, advance, swing, setDifficulty, setMode, simulate and more).
 - `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the default, and `park`, the chill-mode park with its railings, gate, trees, road and houses, plus `common`, the bake steps they share, and `houses`, the house builders they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels), `mode` (a match or chill mode) and `simulate` (headless seeded balls that tally what each shot type does).
