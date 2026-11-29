@@ -32,7 +32,7 @@ const ASPHALT = [[112, 108, 110], [118, 114, 115], [124, 120, 120], [130, 126, 1
 const SLAB = [[168, 158, 142], [175, 165, 148], [182, 172, 154], [189, 179, 160]];
 const KERB_C = [196, 190, 178], PAINT = rgb(232, 226, 200);
 const RAIL = [58, 96, 72], BIN = [70, 112, 84], TIMBER = [170, 98, 74];
-const SHRUB = [[98, 120, 66], [132, 148, 78], [170, 174, 98]];
+const SHRUB = [[104, 124, 66], [142, 156, 82], [182, 184, 104]];
 const PLASTER_B = [178, 190, 200], PLASTER_E = [232, 214, 170];
 
 /* ---------- ground ---------- */
@@ -140,10 +140,10 @@ function tree(x, y, scale, count, seed) {
 }
 // a low, scrubby shrub inside the railing behind the batter, a little over its top, kept off the pitch's line: a few leaf clusters that sway in the wind
 function shrub(x, y, r, seed) {
-  for (let n = 0; n < 16; n++) {
-    const a = hash(n, seed) * 6.283, d = Math.sqrt(hash(n, seed + 1)) * r, z = .18 + hash(n, seed + 2) * (.75 - d * .6);
+  for (let n = 0; n < 22; n++) {
+    const a = hash(n, seed) * 6.283, d = Math.sqrt(hash(n, seed + 1)) * r, z = .2 + hash(n, seed + 2) * (.85 - d * .7);
     setCapture([]);
-    sphere(x + Math.cos(a) * d, y + Math.sin(a) * d * .7, z, .13 + hash(n, seed + 3) * .09, SHRUB[(hash(n, seed + 4) * 3) | 0], 'rough');
+    sphere(x + Math.cos(a) * d * .7, y + Math.sin(a) * d, z, .15 + hash(n, seed + 3) * .1, SHRUB[(hash(n, seed + 4) * 3) | 0], 'rough');
     leaves.push({ x, y, z: 3.3, k: 2 * n + 1, r: .15, pixels: capture });
     setCapture(null);
   }
@@ -202,7 +202,7 @@ function bake() {
   railing('y', RIGHT, GATE_X + GATE_HW + .12, BACK, FENCE_H);
   gate();
   railing('x', BACK, RIGHT, END, BACK_H);
-  for (const [y, r, seed] of [[-6.4, .5, 1], [-4.9, .38, 2], [-3.6, .32, 3], [2.8, .36, 4], [4.2, .46, 5], [5.6, .34, 6]]) shrub(BACK - .5, y, r, seed);
+  for (const [y, r, seed] of [[-6.3, .6, 1], [-4.8, .45, 2], [-3.5, .38, 3], [2.8, .42, 4], [4.2, .55, 5], [5.6, .4, 6]]) shrub(BACK - .5, y, r, seed);
   bin(BACKSTOP);
   finishBake();
 }
