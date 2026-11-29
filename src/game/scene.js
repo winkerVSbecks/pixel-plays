@@ -1,16 +1,17 @@
-// The scene the game is played in (the lane, or the park), and the bake and ground passes every scene shares.
+// The scene the game is played in (the lane, or the park): which one is in play, and baking and drawing it.
 import {
   applyShadows, bakedPix, bakedZ, ctx, drawLeaves, drawTufts, flushShadows, ground, image, kinds, leaves,
   pendingShadows, pix, shadeEdges, shadowMask, staticShadow, STILL, tufts, WIND_FPS, zb,
 } from '../engine.js';
 import { LANE } from './scenes/lane.js';
+import { PARK } from './scenes/park.js';
 
 /* ---------- scenes ----------
    A scene is one module under scenes/ that exports an object with:
-   - id: its name ('lane').
-   - bake(): draws its ground and art into the current target's background buffers, once. It must end with the
-     same passes as the lane's bake (flushShadows, bakeOcclusion, staticShadow, applyShadows, then bakedPix and
-     bakedZ are set). Grass tufts (KIND_GRASS) and leaves (growTree) sway with the wind by themselves.
+   - id: its name, its key in SCENES ('lane', 'park').
+   - bake(): draws its ground and art into the current target's background buffers, once: bakeGround(colorAt), then
+     its art, then finishBake() (both in scenes/common.js). Grass tufts (kinds[i] = KIND_GRASS) and leaves
+     (growTree) sway with the wind by themselves.
    - bounds, for the loose ball (ball.js) and the ball after the stumps (match.js):
      - walls: [{ axis, at, facing, top(a) }]. A wall stands on the line axis = at ('x': x = at, 'y': y = at), and
        the field lies on its facing side (1: towards +axis, -1: towards -axis). top(a) is its height at a, the
@@ -30,9 +31,16 @@ import { LANE } from './scenes/lane.js';
      drawKids). [] for none.
    The game reads the scene in play through scene(), at the moment it needs it: never keep scene() or anything in it
    in a module-level constant, since the scene can change after the modules load. */
-export const SCENES = { lane: LANE };
+export const SCENES = { lane: LANE, park: PARK };
 let current = LANE;
 export const scene = () => current;
+/* change the scene in play (an id in SCENES). It does not draw anything: bake() it into each target that shows it
+   (the game's screen; the stories' harness does its own when it sees the scene has changed) */
+export function setScene(id) {
+  if (!SCENES[id]) throw new Error('no scene ' + id);
+  current = SCENES[id];
+  return current;
+}
 
 /* bake the scene in play into the current target, from clean buffers, so a target can be baked again with
    another scene. (On a new target the buffers are already clear and this changes nothing) */

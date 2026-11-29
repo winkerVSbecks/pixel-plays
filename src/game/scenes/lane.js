@@ -1,15 +1,14 @@
 // The lane, the first scene (see ../scene.js): its art baked once into the target's background buffers (ground,
 // houses, props, trees and grass), its walls and chalk for the loose ball, its props, and where everyone stands.
 import {
-  applyShadows, bakedPix, bakedZ, bakeOcclusion, bayerAt, box, capsule, capture, castShadow, clamp, COS,
-  flushShadows, GRASS, ground, groundZ, growGrass, growTree, H, hash, KIND_GRASS,
-  kinds, leaves, lerp, noise, pendingShadows, pix, plot, R2, rampOf, rgb, setCapture, shadowMask,
-  sphere, staticShadow, unproject, W, zb,
+  bayerAt, box, capsule, capture, castShadow, clamp, GRASS, growTree, hash, KIND_GRASS, kinds, leaves, lerp, noise,
+  plot, rampOf, rgb, setCapture, sphere,
 } from '../../engine.js';
 import {
   BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, BRICK, BRICK_X, BRICKWORK, CHALK_X, CHALK_Y, CREASE_X, EDGE_X, EDGE_Y,
   HAIR, HOUSE_D, PARAPET, PATH_W, PITCH_Y, SKIN, STUMPS_X, STUMPS_Z, WALL_H_BACK, WALL_H_LEFT, WALL_X, WALL_Y,
 } from '../constants.js';
+import { bakeGround, finishBake } from './common.js';
 
 /* ---------- colours ---------- */
 const ASPHALT = [[118, 112, 112], [124, 118, 117], [130, 124, 122], [136, 130, 127]];
@@ -269,18 +268,10 @@ function washingLine() {
   }
 }
 function bake() {
-  zb.fill(-1e9);
-  pix.fill(rgb(255, 255, 255));
-  for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
-    const g = unproject(ix + .5, iy + .5), i = iy * W + ix;
-    let c = groundColor(g.x, g.y, ix, iy, i);
-    if (c === null) c = chalky(i, hash(ix, iy)) || rgb(...ASPHALT[1]);
-    if (!c) continue;
-    pix[i] = c; ground[i] = 1;
-    zb[i] = (g.x + g.y) / R2 * COS;
-  }
-  growGrass();
-  groundZ.set(zb);
+  bakeGround((x, y, ix, iy, i) => {
+    const c = groundColor(x, y, ix, iy, i);
+    return c === null ? chalky(i, hash(ix, iy)) || rgb(...ASPHALT[1]) : c;
+  });
 
   growTree(-5.6, -10.7, 1.1, 320);
   growTree(-14.9, 3.8, .95, 260, 500);
@@ -299,14 +290,7 @@ function bake() {
   box(BRICK_X - BRICK.w / 2, PITCH_Y - BRICK.l / 2, 0, BRICK_X + BRICK.w / 2, PITCH_Y + BRICK.l / 2, BRICK.h, BRICKWORK, 40);
   castShadow(BRICK_X, PITCH_Y, .08, .3);
   // the two kids watching from the blue door's step are drawn per frame (they cheer boundaries), see drawKids()
-  pendingShadows.length = 0;
-  flushShadows();
-  bakeOcclusion();
-  staticShadow.set(shadowMask);
-  applyShadows(groundZ);
-
-  bakedPix.set(pix);
-  bakedZ.set(zb);
+  finishBake();
 }
 
 /* ---------- bounds and props ---------- */

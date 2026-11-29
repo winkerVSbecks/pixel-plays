@@ -5,7 +5,7 @@ import './dom.js';
 import '../../game/screen.js';
 import { createTarget, project, useTarget } from '../../engine.js';
 import { BOWLER_YAW, BOWLERS, DIRS, FIELD_NAMES, GRADES, TEAMS } from '../../game/constants.js';
-import { bake, scene } from '../../game/scene.js';
+import { bake, scene, setScene } from '../../game/scene.js';
 import { G, POSE_BOWLER, setTeams } from '../../game/state.js';
 import '../../game/hud.js';
 import { reseed } from '../../game/rng.js';
@@ -43,8 +43,9 @@ export function pressOffset(type, timing, side = 'late') {
 }
 
 /* a fresh match in a known state: seeded, the kits and the field fixed, nobody moving, no delivery yet.
-   sc = { seed, difficulty (1 to 5 stars), you, rival, field, type } */
+   sc = { seed, difficulty (1 to 5 stars), scene ('lane' by default, or 'park'), you, rival, field, type } */
 function reset(sc) {
+  setScene(sc.scene || 'lane');
   setDifficulty(sc.difficulty || 1);
   reseed(sc.seed >>> 0);
   G.time = 0; G.auto = false; G.frozen = true; G.force = { ...sc.force };
@@ -62,7 +63,7 @@ function reset(sc) {
 }
 
 /* play scenario sc from its start to time t (seconds from the start of the run-up) and leave G there.
-   sc: { seed, you, rival, field, type, line, move, amount, offset, length, force,
+   sc: { seed, scene, you, rival, field, type, line, move, amount, offset, length, force,
          bowl (default true), swing: { dir (index or DIRS name), shot ('ground' | 'air'), timing, side } | null }
    Returns what happened on the way: the delivery, when the swing and the result came, and the result */
 export function play(sc, t) {

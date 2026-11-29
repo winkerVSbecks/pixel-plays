@@ -9,7 +9,7 @@ import {
   RELEASE_X, REPLAY_T, RUN_DIST, RUN_SPEED, SHOT_TYPES, SHOTS, STRAIGHT, STUMPS_FACE, STUMPS_X, STUMPS_Z, TARGET, TEAMS, WALL_H_BACK, WALL_H_LEFT, WALL_X,
   WALL_Y, WICKETS,
 } from './game/constants.js';
-import { bake, scene } from './game/scene.js';
+import { bake, scene, SCENES, setScene } from './game/scene.js';
 import { G, last, POSE_BOWLER, setLast, setTeams } from './game/state.js';
 import { aerial, setAerial, setStatus } from './game/hud.js';
 import { reseed, rng } from './game/rng.js';
@@ -129,6 +129,10 @@ window.__cricket = {
   // difficulty, 1 to 5 stars (see game/difficulty.js): setDifficulty(n) sets it for the next ball and the next
   // match's target (it is not saved; the welcome screen saves its own choice); difficulty() is the level in play
   setDifficulty(stars) { const lv = setDifficulty(stars); renderHud(); return lv; }, difficulty, LEVELS,
+  // the scene: setScene(id) plays on in that scene (a SCENES id, 'lane' or 'park'), baked and drawn now; scene() is
+  // the id in play. It changes the place only, not the match or the rules
+  setScene(id) { setScene(id); bake(); draw(); return scene().id; },
+  scene: () => scene().id, SCENES: Object.keys(SCENES),
   // sound: play one effect now (starts the audio context if the page allows it); audio() is its state, or null
   sound(kind, amount) { ensureAudio(); sfx(kind, amount); return audio && audio.state; },
   audio: () => audio && { state: audio.state, muted },
