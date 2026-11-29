@@ -43,12 +43,17 @@ function hitProps(b, props, walls) {
 function nearestWall(b, walls) {
   let side = null, gap = Infinity;
   for (const w of walls) {
+    if (!spans(w, b)) continue;
     const d = ((w.axis === 'x' ? b.x : b.y) - w.at) * w.facing;
     if (d <= gap) { gap = d; side = w.axis; }
   }
   return side;
 }
 const along = (w, b) => w.axis === 'x' ? b.y : b.x;
+// whether the ball is level with a wall (a wall with no span runs the whole length of its line)
+const spans = (w, b) => !w.span || along(w, b) >= w.span[0] && along(w, b) <= w.span[1];
+// how far the ball is past a wall, on the side away from the field
+const pastWall = (w, b) => ((w.axis === 'x' ? b.x : b.y) - w.at) * -w.facing;
 /* one fixed step of the loose ball. It notes the first thing that ends the ball as b.event: 'wall' (a wall, below its
    top), 'over' (clear over a wall), or 'chalk' (over the boundary line on an open side), each with
    b.touched telling whether it had bounced (or hit something) on the way */
@@ -76,20 +81,33 @@ export function stepBall(b, dt) {
   if (!b.over) for (const w of walls) {
     const x = w.axis === 'x', pos = x ? b.x : b.y;
     if (w.facing > 0 ? pos > w.at + BALL_R : pos < w.at - BALL_R) continue;
+    if (!spans(w, b)) continue;
     if (b.z - BALL_R > w.top(along(w, b))) {
       b.over = w;
-      if (!b.event) b.event = { how: 'over', side: w.axis, touched: b.touched, at: { x: b.x, y: b.y, z: b.z } };
+      if (!b.event) { b.event = { how: 'over', side: w.axis, touched: b.touched, at: { x: b.x, y: b.y, z: b.z } }; if (w.id) b.event.wall = w.id; }
       break;
     }
-    if (!b.event) b.event = { how: 'wall', side: w.axis, touched: b.touched, at: { x: b.x, y: b.y, z: b.z } };
+    if (!b.event) { b.event = { how: 'wall', side: w.axis, touched: b.touched, at: { x: b.x, y: b.y, z: b.z } }; if (w.id) b.event.wall = w.id; }
     b.touched = true;
     if (x) { b.x = w.at + w.facing * BALL_R; b.vx = w.facing * Math.abs(b.vx) * WALL_BOUNCE; }
     else { b.y = w.at + w.facing * BALL_R; b.vy = w.facing * Math.abs(b.vy) * WALL_BOUNCE; }
     b.vx *= .7; b.vy *= .7;
   }
   if (past && !b.event) b.event = { how: 'chalk', touched: b.touched, at: { x: b.x, y: b.y, z: b.z } };
-  // out of sight: dropped behind a wall, or off the edge of the ground into the white
-  if (b.over && b.z < b.over.top(along(b.over, b)) - .3) b.gone = true;
+  // out of sight: dropped behind a wall, or off the edge of the ground into the white. A wall you can see past (a
+  // railing, with far set) lets the ball drop to the ground on the far side, where it stays between the wall and
+  // whatever stands far.at past it (the house fronts across the road), bouncing off either; one that clears far.top
+  // is gone over the roofs
+  const o = b.over;
+  if (o && !o.far) { if (b.z < o.top(along(o, b)) - .3) b.gone = true; }
+  else if (o) {
+    const d = pastWall(o, b), back = d > o.far.at;
+    if (back && b.z - BALL_R > o.far.top) b.gone = true;
+    else if (back || d < BALL_R) {
+      const at = o.at - o.facing * (back ? o.far.at : BALL_R), out = back ? o.facing : -o.facing;
+      if (o.axis === 'x') { b.x = at; b.vx = out * Math.abs(b.vx) * WALL_BOUNCE; } else { b.y = at; b.vy = out * Math.abs(b.vy) * WALL_BOUNCE; }
+    }
+  }
   if (b.x > edge.x - .4 || b.y > edge.y - .4) {
     if (b.z <= BALL_R + .01) { b.vx = b.vy = 0; } // settles in the weeds
     if (b.x > edge.x + 3 || b.y > edge.y + 3) b.gone = true;

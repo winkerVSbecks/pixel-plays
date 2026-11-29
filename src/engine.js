@@ -163,6 +163,10 @@ export const KIND_NONE = 0, KIND_GRASS = 3;
 export const WIND_FPS = 8; // stepped on purpose: the sway should feel hand-animated, not simulated
 export const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const tuftLit = GRASS.map(c => rgb(...c)), tuftDark = GRASS.map(c => rgb(c[0] * .54, c[1] * .52, c[2] * .72));
+// the tufts' colours, lit and in shade, from a five-step ramp of grass colours (the scene sets its own when it bakes)
+export function tuftColors(ramp) {
+  ramp.forEach((c, k) => { tuftLit[k] = rgb(...c); tuftDark[k] = rgb(c[0] * .54, c[1] * .52, c[2] * .72); });
+}
 export function growGrass() {
   for (let iy = 3; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
     const i = iy * W + ix;
