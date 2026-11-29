@@ -8,7 +8,8 @@ import {
 import { BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, CREASE_X, EDGE_Y, HOUSE_D, PITCH_Y, STUMPS_X, STUMPS_Z } from '../constants.js';
 import { bakeGround, finishBake } from './common.js';
 import {
-  brickwork, DOOR_BLUE, DOOR_WOOD, doorAt, house, PLASTER_A, PLASTER_C, PLASTER_D, plaster, STONE, wallShadow, windowAt,
+  brickwork, DOOR_BLUE, DOOR_WOOD, doorAt, house, paint, PLASTER_A, PLASTER_C, PLASTER_D, plaster, STONE, wallShadow,
+  windowAt,
 } from './houses.js';
 
 /* ---------- layout ----------
@@ -16,11 +17,17 @@ import {
    three sides: FAR behind the bowler (x = FAR, screen upper left), RIGHT on the screen's upper right (y = RIGHT) with
    the gate in its middle, and BACK behind the batter (x = BACK, screen lower right). BACK is lower, so it never hides
    the batter, the bricks or the ball. The near side (+y) is open: the grass fades into the white page past EDGE_Y.
-   Outside the railings, measured outwards from them: a verge, the kerb, the road, the footpath, then house fronts. */
+   Outside the railings, measured outwards from them: a verge, the kerb, the road, the footpath, then house fronts,
+   except behind the batter, where the footpath ends at low front-garden walls so the road on that side stays in view. */
 const FAR = -12.6, RIGHT = -7.6, BACK = 12.2, END = 6.4;       // END: where the side railings stop on the open side
 const FENCE_H = 1.2, BACK_H = .9, GATE_X = -.2, GATE_HW = .7, GATE_H = .95, POST_GAP = 2.4;
 const KERB = .5, ROAD = .65, PAVE = 2.6, FACE = 3.6;            // outward distances from the railing line
 const ROW_END = 5.8;                                           // the house rows stop short of the open side
+/* the garden walls behind the batter: their road face stands FACE past BACK, GW thick, GW_H to the top of the coping,
+   in three runs (one per garden) split by piers, with a small gate into two of the gardens */
+const GW_X = BACK + FACE, GW = .28, GW_H = 1.1, COPE = .09, GARDEN = 1.6;
+const GARDENS = [[RIGHT - FACE, -4.2], [-4.2, 1], [1, ROW_END]];
+const GATES = [[-6.6, .45], [3.4, .45]];                       // [centre, half width] of each garden gate
 
 /* ---------- colours ---------- */
 const STRAW = [[150, 140, 84], [166, 154, 92], [180, 166, 100], [194, 180, 112], [206, 192, 124]];
@@ -33,7 +40,11 @@ const SLAB = [[168, 158, 142], [175, 165, 148], [182, 172, 154], [189, 179, 160]
 const KERB_C = [196, 190, 178], PAINT = rgb(232, 226, 200);
 const RAIL = [58, 96, 72], BIN = [70, 112, 84], TIMBER = [170, 98, 74];
 const SHRUB = [[104, 124, 66], [142, 156, 82], [182, 184, 104]];
-const PLASTER_B = [178, 190, 200], PLASTER_E = [232, 214, 170];
+const PLASTER_B = [178, 190, 200], PLASTER_E = [232, 214, 170], PLASTER_W = [226, 222, 208];
+const LAWN = [[108, 128, 70], [122, 140, 76], [136, 150, 82], [150, 160, 90]];
+const SOIL = [[104, 82, 62], [118, 94, 70], [132, 106, 78]];
+const BLOOM = [[196, 92, 88], [226, 190, 96], [214, 150, 190], [236, 232, 214]];
+const IRON = [44, 50, 48];
 
 /* ---------- ground ---------- */
 // how far (x, y) is outside the railings, measured outwards (negative inside)
@@ -82,14 +93,23 @@ function road(x, y, d, ix, iy, i, fine) {
   if (joint) return rgb(...SLAB[0]);
   return ramp(SLAB, .5 + (hash(Math.floor((a + 40) / 1.2), Math.floor(d)) - .5) * .5 + (fine - .5) * .2, ix, iy);
 }
+// the front gardens behind the garden walls: a bed of soil along the wall, then a scrap of lawn, fading into the page
+function garden(x, y, ix, iy, i, fine) {
+  const g = x - GW_X - GW, out = g - GARDEN + (noise(x * 1.2, y * 1.2) - .5) * .9;
+  if (out > .4 || out > -.4 && fine < (out + .4) / 1) return 0;
+  if (g < .45 + (noise(y * 1.7, 4) - .5) * .25) return ramp(SOIL, .5 + (noise(x * 3, y * 3) - .5) * .8 + (fine - .5) * .3, ix, iy);
+  kinds[i] = KIND_GRASS;
+  return ramp(LAWN, .5 + (noise(x * .9 + 7, y * .9) - .5) * .7 + (fine - .5) * .2, ix, iy);
+}
 function groundColor(x, y, ix, iy, i) {
   const d = outside(x, y);
   if (d > FACE + HOUSE_D + .05) return 0;
+  const back = x - BACK === d && d > FACE + GW;                   // a front garden, behind the batter
   // the open near side dissolves into the white page with a ragged, dithered edge, as the lane's does
   const out = y - EDGE_Y + (noise(x * 1.1, y * 1.1) - .5) * 1.3, fine = hash(ix, iy);
   if (out > .9 || out > -.5 && fine < (out + .5) / 1.4) return 0;
   if (out > -1.1 && d < 0) kinds[i] = KIND_GRASS;
-  return d < 0 ? inside(x, y, ix, iy, i, fine) : road(x, y, d, ix, iy, i, fine);
+  return d < 0 ? inside(x, y, ix, iy, i, fine) : back ? garden(x, y, ix, iy, i, fine) : road(x, y, d, ix, iy, i, fine);
 }
 
 /* ---------- railings and the gate ---------- */
@@ -182,18 +202,65 @@ function houses() {
   windowAt('y', right, -3.6, 1.5, 2.6, false); doorAt('y', right, -1.2, DOOR_WOOD, STONE);
   windowAt('y', right, 2.6, 1.35, 2.75, true); doorAt('y', right, 5, DOOR_WOOD, STONE);
   windowAt('y', right, 9.4, 1.35, 2.75, true); windowAt('y', right, 12.2, 1.35, 2.75, false);
-  // behind the batter (screen lower right): low houses whose backs face the camera across the road, kept low so they
-  // never rise into the play
-  const back = BACK + FACE + HOUSE_D;
-  house('x', back, RIGHT - FACE, -4.2, 2.7, plaster(PLASTER_E, 5), 41);
-  house('x', back, -4.2, 1, 2.4, brickwork, 43);
-  house('x', back, 1, ROW_END, 2.8, plaster(PLASTER_C, 8), 45, true);
-  for (const c of [-7.4, -2.4, 3.2]) windowAt('x', back, c, 1.1, 2, false);
+}
+
+/* ---------- the garden walls behind the batter ----------
+   Seen from the camera's side, so it is the garden face that shows: brick or plaster, a stone coping, piers between
+   the gardens and at the gates, and a few plants in the bed behind showing over the top */
+function wallRun(a0, a1, colorAt, seed) {
+  box(GW_X, a0, 0, GW_X + GW, a1, GW_H - COPE, STONE, seed);
+  paint('x', GW_X + GW + .01, a0, a1, 0, GW_H - COPE, colorAt, 2);
+  paint('y', a1 + .01, GW_X, GW_X + GW, 0, GW_H - COPE, colorAt, 3);
+  box(GW_X - .05, a0, GW_H - COPE, GW_X + GW + .05, a1, GW_H, STONE, seed + 1);
+  for (let a = a0; a <= a1; a += .45) castShadow(GW_X + GW / 2, a, GW_H * .5, .25, .7, .9);
+}
+function pier(a, colorAt, h = GW_H + .16) {
+  box(GW_X - .04, a - .2, 0, GW_X + GW + .04, a + .2, h - .08, STONE, a * 5 | 0);
+  paint('x', GW_X + GW + .05, a - .2, a + .2, 0, h - .08, colorAt, 2);
+  paint('y', a + .21, GW_X - .04, GW_X + GW + .04, 0, h - .08, colorAt, 3);
+  box(GW_X - .08, a - .24, h - .08, GW_X + GW + .08, a + .24, h, STONE, a * 3 | 0);
+}
+// a low iron gate between two piers, its bars ending in points
+function gardenGate(c, hw) {
+  const x = GW_X + GW / 2, top = GW_H - .14, tone = rampOf(IRON);
+  for (let a = c - hw; a <= c + hw; a += .02) for (let z = .06; z <= top + .06; z += .03) {
+    const bar = (a - c + hw + .04) % .13 < .035, rail = Math.abs(z - .2) < .03 || Math.abs(z - (top - .1)) < .03;
+    if (rail && z <= top || bar && z <= top + .06 - Math.abs((a - c + hw + .04) % .13 - .017) * 2) plot(x, a, z, tone[rail ? 3 : 2]);
+  }
+}
+// a garden plant in the bed behind the wall, its top just over the coping, with a few flowers on some
+function plant(y, r, h, seed, bloom) {
+  const x = GW_X + GW + .25 + hash(seed, 9) * .15;
+  for (let n = 0; n < 18; n++) {
+    const a = hash(n, seed) * 6.283, d = Math.sqrt(hash(n, seed + 1)) * r, z = .3 + hash(n, seed + 2) * (h - .3) * (1 - d / r * .4);
+    setCapture([]);
+    sphere(x + Math.cos(a) * d * .5, y + Math.sin(a) * d, z, .13 + hash(n, seed + 3) * .09, SHRUB[(hash(n, seed + 4) * 3) | 0], 'rough');
+    if (bloom != null && hash(n, seed + 5) > .55) plot(x + Math.cos(a) * d * .5 + .1, y + Math.sin(a) * d, z + .12, rgb(...BLOOM[bloom]));
+    leaves.push({ x, y, z: 3.3, k: 2 * n + 1, r: .12, pixels: capture });
+    setCapture(null);
+  }
+  castShadow(x, y, h * .4, r * .6, .7, .9);
+}
+function gardenWalls() {
+  const looks = [plaster(PLASTER_E, 5), brickwork, plaster(PLASTER_W, 8)];
+  const cuts = GATES.map(([c, hw]) => [c - hw - .2, c + hw + .2]);
+  GARDENS.forEach(([a0, a1], k) => {
+    // the run between the piers, broken where a gate is
+    let from = a0 + .2;
+    for (const [g0, g1] of cuts) if (g0 > a0 && g1 < a1) { wallRun(from, g0, looks[k], 50 + k); from = g1; }
+    wallRun(from, Math.min(a1, ROW_END) - (a1 >= ROW_END ? 0 : .2), looks[k], 60 + k);
+    pier(a0, looks[k]);
+    for (const [c, hw] of GATES) if (c > a0 && c < a1) { gardenGate(c, hw); pier(c - hw - .2, looks[k]); pier(c + hw + .2, looks[k]); }
+  });
+  pier(ROW_END - .2, looks[2]);
+  for (const [y, r, h, seed, b] of [[-9.4, .5, 1.35, 11, 0], [-5.4, .4, 1.2, 12, null], [-2.8, .55, 1.45, 13, 1],
+    [-.6, .35, 1.2, 14, null], [2.2, .45, 1.3, 15, 2], [4.8, .5, 1.4, 16, 3]]) plant(y, r, h, seed, b);
 }
 
 function bake() {
   bakeGround(groundColor);
   houses();
+  gardenWalls();
   tree(5.8, RIGHT + 1.2, .95, 300, 700);
   tree(FAR + 1.3, -4.6, 1.3, 440, 100);
   tree(FAR + 1.5, 3.6, 1.2, 400, 300);
@@ -222,7 +289,8 @@ export const PARK = {
       { id: 'right', axis: 'y', at: RIGHT, facing: 1, span: [FAR - .5, GATE_X - GATE_HW], top: () => FENCE_H, far: far(3.6) },
       { id: 'gate', axis: 'y', at: RIGHT, facing: 1, span: [GATE_X - GATE_HW, GATE_X + GATE_HW], top: () => GATE_H, far: far(3.6) },
       { id: 'right', axis: 'y', at: RIGHT, facing: 1, span: [GATE_X + GATE_HW, BACK + .5], top: () => FENCE_H, far: far(3.6) },
-      { id: 'back', axis: 'x', at: BACK, facing: -1, span: [RIGHT - .5, END], top: () => BACK_H, far: far(2.7) },
+      // behind the batter, the low garden walls across the road: a ball that clears them too is gone into the gardens
+      { id: 'back', axis: 'x', at: BACK, facing: -1, span: [RIGHT - .5, END], top: () => BACK_H, far: far(GW_H) },
     ],
     boundary: { x: Infinity, y: Infinity },   // no chalk: there is no score in chill mode
     edge: { x: Infinity, y: EDGE_Y },
