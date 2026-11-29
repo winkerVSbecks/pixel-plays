@@ -22,6 +22,7 @@ import { audio, ensureAudio, muted, sfx } from './game/sound.js';
 import { chooseTeam, openPicker } from './game/picker.js';
 import { simulate } from './game/simulate.js';
 import { difficulty, LEVELS, setDifficulty } from './game/difficulty.js';
+import { CHILL, mode, setMode } from './game/mode.js';
 
 /* ---------- boot ---------- */
 addEventListener('resize', fit);
@@ -133,6 +134,16 @@ window.__cricket = {
   // the id in play. It changes the place only, not the match or the rules
   setScene(id) { setScene(id); bake(); draw(); return scene().id; },
   scene: () => scene().id, SCENES: Object.keys(SCENES),
+  // the mode: setMode('chill') starts chill mode now (the park, 5 stars, no fielders, no score; see game/mode.js), and
+  // setMode('match') a new match in the lane at the stars in play before it (teams unchanged; on the welcome screen it
+  // only sets the mode, for Play). mode() is the mode in play; CHILL is chill mode's settings
+  setMode(id) {
+    if (setMode(id)) bake();
+    if (G.phase !== 'pick') newMatch();
+    renderHud(); draw();
+    return mode();
+  },
+  mode, CHILL,
   // sound: play one effect now (starts the audio context if the page allows it); audio() is its state, or null
   sound(kind, amount) { ensureAudio(); sfx(kind, amount); return audio && audio.state; },
   audio: () => audio && { state: audio.state, muted },

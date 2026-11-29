@@ -10,12 +10,14 @@ import { nodes, setStatus, showHint } from './hud.js';
 import { nextType, range, rng, walkPose } from './rng.js';
 import { openPicker } from './picker.js';
 import { difficulty, LEVELS, starText } from './difficulty.js';
+import { CHILL, chill } from './mode.js';
 
 /* ---------- the match ----------
    Every ball counts (there are no extras). The chase is won as soon as the runs reach the target; it is lost when
    the wickets or the balls run out first, and tied if it stops exactly one short. The ball that decides it still
    plays out; the result goes up when its DONE_T is over (see update) */
 export function newMatch(target) {
+  if (chill()) return newChill();
   G.match = { target: target || Math.round(range(difficulty().target)), runs: 0, wkts: 0, balls: 0, thisOver: [], result: null, how: null, endT: null };
   G.phase = 'idle';
   const celebrated = !!G.cele;
@@ -29,6 +31,18 @@ export function newMatch(target) {
     G.batter.fit = null;
   }
   setStatus(G.you.name + ' need ' + G.match.target + ' to win');
+  showHint();
+  renderHud();
+}
+/* chill mode has no match (G.match stays null, so nothing is scored or decided): the same fresh start, with the
+   mode's name where the chase would be (see ./mode.js) */
+function newChill() {
+  G.match = null;
+  G.phase = 'idle';
+  G.cele = null;
+  for (const p of [G.batter, G.bowler]) p.cele = null;
+  resetDelivery();
+  setStatus(CHILL.name + ': bat as long as you like');
   showHint();
   renderHud();
 }
@@ -78,6 +92,9 @@ export function replay() {
 const oversText = balls => Math.floor(balls / 6) + '.' + balls % 6;
 export function renderHud() {
   const m = G.match;
+  // chill mode: only the mode's name (and the buttons at the foot)
+  nodes.scores.classList.toggle('chill', chill());
+  if (chill()) { nodes.mode.textContent = CHILL.name; nodes.team.disabled = false; return; }
   if (!m) return;
   nodes.runs.textContent = m.runs + '/' + m.wkts;
   nodes.overs.textContent = oversText(m.balls) + ' ov';
@@ -149,6 +166,7 @@ export function setField(name, snap) {
   G.field = name;
   FIELDS[name].forEach((s, k) => {
     const f = G.fielders[k];
+    if (!f) return;  // chill mode has no fielders
     f.name = s.name; f.home = { x: s.x, y: s.y };
     if (snap) { f.x = s.x; f.y = s.y; f.yaw = facing(f, BATTER); f.pose = POSE_FIELDER; f.running = false; f.via = null; f.routeFor = f.home; }
   });

@@ -10,6 +10,7 @@ import { G, POSE_BOWLER, setTeams } from '../../game/state.js';
 import '../../game/hud.js';
 import { reseed } from '../../game/rng.js';
 import { LEVELS, setDifficulty } from '../../game/difficulty.js';
+import { setMode } from '../../game/mode.js';
 import { bowl, swingAt } from '../../game/delivery.js';
 import { fieldSet, newMatch, setField } from '../../game/match.js';
 import { update } from '../../game/update.js';
@@ -43,10 +44,13 @@ export function pressOffset(type, timing, side = 'late') {
 }
 
 /* a fresh match in a known state: seeded, the kits and the field fixed, nobody moving, no delivery yet.
-   sc = { seed, difficulty (1 to 5 stars), scene ('lane' by default, or 'park'), you, rival, field, type } */
+   sc = { seed, mode ('match' by default, or 'chill': no fielders, no match, the park at 5 stars), difficulty (1 to 5
+   stars), scene ('lane' by default, the park in chill mode), you, rival, field, type } */
 function reset(sc) {
-  setScene(sc.scene || 'lane');
-  setDifficulty(sc.difficulty || 1);
+  const isChill = sc.mode === 'chill';
+  setMode(isChill ? 'chill' : 'match');
+  setScene(sc.scene || (isChill ? 'park' : 'lane'));
+  setDifficulty(sc.difficulty || (isChill ? 5 : 1));
   reseed(sc.seed >>> 0);
   G.time = 0; G.auto = false; G.frozen = true; G.force = { ...sc.force };
   G.history = []; G.last = null; G.timeouts = 0;
@@ -59,7 +63,7 @@ function reset(sc) {
   Object.assign(G.bowler, { x: BOWLERS[type].mark, y: scene().spots.bowler.y, yaw: BOWLER_YAW, pose: POSE_BOWLER, body: null, drawn: null, fade: null, walk: 0, cele: null });
   G.batter.fit = null;
   G.del = { stage: 'wait', timer: Infinity };
-  if (sc.match) Object.assign(G.match, sc.match);
+  if (sc.match && G.match) Object.assign(G.match, sc.match);
 }
 
 /* play scenario sc from its start to time t (seconds from the start of the run-up) and leave G there.

@@ -65,6 +65,13 @@
   #stars label:hover { color: var(--ink); }
   #stars input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   #stars label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+  /* chill mode: its own choice after the stars, in the same radio group; chosen, it is drawn in ink, framed */
+  .level-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+  #chill-choice { position: relative; display: grid; place-items: center; height: 44px; padding: 0 12px; color: var(--muted); border: 1px solid transparent; cursor: pointer; touch-action: manipulation; }
+  #chill-choice:hover { color: var(--ink); }
+  #chill-choice.on { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+  #chill-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  #chill-choice:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
   /* Play across the content width, and mid-match the way back to the match without a key (like the rules popup's Close) above it */
   .welcome-actions { display: grid; gap: 8px; margin-top: 12px; }
   #picker-back { justify-self: center; margin: 0; color: var(--ink); touch-action: manipulation; }
@@ -72,6 +79,10 @@
   #play { width: 100%; min-height: 48px; margin: 0; padding: 12px 16px; color: var(--paper); background: var(--ink); border: 1px solid var(--ink); font-weight: 600; touch-action: manipulation; }
   #play:hover { color: var(--paper); background: #000; }
   #play:focus-visible { color: var(--paper); outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* chill mode: the scoreboard shows only the mode's name */
+  #mode-hud { display: none; font-weight: 600; }
+  #scores.chill > * { display: none; }
+  #scores.chill > #mode-hud { display: block; }
   /* the difficulty in play, beside the score */
   #level-hud { color: var(--muted); letter-spacing: .05em; }
   #teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -93,6 +104,7 @@
 <body>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="Gully cricket in a lane with houses along both sides. You bat at the near end; the bowler runs in from the far end. Hold the arrow keys to aim, then press Space to hit along the ground or Shift+Space to hit in the air; or point and click, with Shift to hit in the air. On a touch screen, tap around the batter, and press aerial first to hit in the air."></canvas></div>
 <div id="scores">
+  <div id="mode-hud"></div>
   <div class="team" id="you"><b id="runs" aria-label="runs for wickets"></b><span id="overs"></span><span id="level-hud"></span></div>
   <div class="team" id="rival"><span class="name" id="match"></span><span id="target"></span></div>
   <div id="need"></div>
@@ -110,7 +122,10 @@
   <div id="teams" role="group" aria-labelledby="teams-title"></div>
   <fieldset id="level" aria-describedby="level-about">
     <legend>Difficulty</legend>
-    <div id="stars"></div>
+    <div class="level-row">
+      <div id="stars"></div>
+      <label id="chill-choice"><input type="radio" name="difficulty" value="chill" id="chill" aria-label="chill mode, no score"><span aria-hidden="true">chill mode</span></label>
+    </div>
     <p id="level-about" aria-live="polite"></p>
   </fieldset>
   <div class="welcome-actions">

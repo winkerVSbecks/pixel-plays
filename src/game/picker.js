@@ -1,29 +1,35 @@
-// The welcome screen: the title, your team (nine kits in a 3 x 3 grid), the difficulty (1 to 5 stars) and Play.
+// The welcome screen: the title, your team (nine kits in a 3 x 3 grid), the difficulty (1 to 5 stars, or chill mode)
+// and Play.
 import { canvas } from '../engine.js';
 import { TEAMS } from './constants.js';
 import { G, setTeams } from './state.js';
 import { nodes } from './hud.js';
 import { newMatch } from './match.js';
 import { difficulty, LEVELS, setDifficulty } from './difficulty.js';
+import { CHILL, chill, setMode } from './mode.js';
+import { bake } from './scene.js';
 
 /* ---------- welcome screen ----------
    Shown before every match. Pick a team: click or tap one, or move with the arrow keys and press Enter or Space.
-   Pick a difficulty from the stars (a radio group: arrow keys, or a tap). Play starts the match with both. The rival
-   is drawn at random from the other eight, less any kit too close to yours (KIT_CLASH). The team and the difficulty
-   are remembered in localStorage; both take effect only on Play, so looking mid-match changes nothing */
-const STORE = { level: 'gully-cricket.difficulty', team: 'gully-cricket.team' };
+   Pick a difficulty from the stars, or chill mode after them (one radio group: arrow keys, or a tap). Play starts the
+   match with both, or chill mode in the park. The rival is drawn at random from the other eight, less any kit too
+   close to yours (KIT_CLASH). The team, the stars and chill mode are remembered in localStorage; all take effect only
+   on Play, so looking mid-match changes nothing */
+const STORE = { level: 'gully-cricket.difficulty', team: 'gully-cricket.team', mode: 'gully-cricket.mode' };
 const load = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(key, String(value)); } catch { /* private mode: not kept */ } };
 
 const picker = document.getElementById('picker'), teamGrid = document.getElementById('teams');
-const starRow = document.getElementById('stars'), levelAbout = document.getElementById('level-about');
+const starRow = document.getElementById('stars'), chillInput = document.getElementById('chill'), levelAbout = document.getElementById('level-about');
 const playButton = document.getElementById('play');
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-// what the screen shows as chosen; it becomes the match's on Play
-let chosenTeam = TEAMS.find(t => t.id === load(STORE.team)) || TEAMS[0], chosenLevel = difficulty().stars;
-// the saved difficulty is in play from the first match
+// what the screen shows as chosen; it becomes the match's on Play. chosenChill: chill mode is chosen (chosenLevel is
+// then the stars last chosen, kept for when you go back to them)
+let chosenTeam = TEAMS.find(t => t.id === load(STORE.team)) || TEAMS[0], chosenLevel = difficulty().stars, chosenChill = false;
+// the saved difficulty is in play from the first match, and so is a saved chill mode (its park is behind the screen)
 const savedLevel = Number(load(STORE.level));
 if (LEVELS[savedLevel - 1]) chosenLevel = setDifficulty(savedLevel).stars;
+if (load(STORE.mode) === 'chill') { chosenChill = true; setMode('chill'); }
 
 const teamButtons = TEAMS.map(t => {
   const b = document.createElement('button');
@@ -72,16 +78,23 @@ const starInputs = LEVELS.map(lv => {
   starRow.append(label);
   return input;
 });
-function showLevel(stars) {
-  chosenLevel = stars;
+// show stars (1 to 5) as chosen, or chill mode (with no stars filled)
+function showLevel(stars, isChill = false) {
+  if (!isChill) chosenLevel = stars;
+  chosenChill = isChill;
   starInputs.forEach((input, i) => {
-    input.checked = i + 1 === stars;
-    input.parentElement.classList.toggle('on', i < stars);
-    input.nextSibling.textContent = i < stars ? '★' : '☆';
+    const on = !isChill && i < stars;
+    input.checked = !isChill && i + 1 === stars;
+    input.parentElement.classList.toggle('on', on);
+    input.nextSibling.textContent = on ? '★' : '☆';
   });
+  chillInput.checked = isChill;
+  chillInput.parentElement.classList.toggle('on', isChill);
+  if (isChill) { levelAbout.textContent = 'Chill mode: ' + CHILL.about; return; }
   const lv = LEVELS[stars - 1];
   levelAbout.textContent = lv.stars + (lv.stars === 1 ? ' star' : ' stars') + ', ' + lv.name + ': ' + lv.about;
 }
+chillInput.addEventListener('change', () => showLevel(chosenLevel, true));
 
 // before the first match there is nothing to go back to, so Escape cannot close the screen
 picker.addEventListener('cancel', e => { if (!picker.dataset.picked) e.preventDefault(); });
@@ -108,23 +121,29 @@ picker.addEventListener('close', () => {
   canvas.focus({ preventScroll: true });
 });
 playButton.addEventListener('click', () => {
-  setDifficulty(chosenLevel);
+  // the mode first (it brings the fielders back for a match, or takes them off), then the stars for a match
+  if (setMode(chosenChill ? 'chill' : 'match')) bake();
+  if (!chosenChill) setDifficulty(chosenLevel);
   save(STORE.level, chosenLevel);
+  save(STORE.mode, chosenChill ? 'chill' : 'match');
   save(STORE.team, chosenTeam.id);
   chooseTeam(chosenTeam.id);
 });
 export function openPicker() {
   // (not while the deciding ball plays out: the result and celebration are always seen first; see renderHud)
   if (G.match && G.match.result && G.phase !== 'over' && G.phase !== 'pick') return;
-  // mid-match, Play throws the score away, so say so, and offer the way back to the match as it was
+  // mid-match, Play throws the score away, so say so, and offer the way back to the match as it was. In chill mode
+  // there is no score to lose, but there is still the way back
   const mid = !!(G.match && !G.match.result && G.phase !== 'pick');
+  const midChill = chill() && !!picker.dataset.picked && G.phase !== 'pick';
   picker.dataset.from = G.phase;
   document.getElementById('picker-new').hidden = !mid;
-  pickerBack.hidden = !mid;
+  pickerBack.hidden = !mid && !midChill;
+  pickerBack.textContent = midChill ? 'back to chill mode' : 'back to the match';
   G.phase = 'pick';
   // it opens on what is in play (or, the first time, what was saved), not on a choice left unplayed last time
   showTeam(picker.dataset.picked ? G.you : chosenTeam);
-  showLevel(difficulty().stars);
+  showLevel(chill() ? chosenLevel : difficulty().stars, chill());
   picker.showModal();
   // the first time, focus starts on the teams; after a match it starts on Play, so Enter plays again as you were
   const k = TEAMS.indexOf(chosenTeam);

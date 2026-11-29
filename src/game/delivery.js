@@ -15,6 +15,7 @@ import { burst, DUST, SPARK } from './fx.js';
 import { BAT_SWING, batterAt, planSwing } from './batter.js';
 import { sfx } from './sound.js';
 import { difficulty } from './difficulty.js';
+import { chill } from './mode.js';
 
 // start a delivery now. opts (and G.force) may fix: type 'fast'|'spin', line 'stumps'|'off'|'leg', move 'in'|'away'|'none',
 // amount (sideways movement at the stumps), offset (aim at the stumps relative to PITCH_Y), length (pitching x)
@@ -104,7 +105,7 @@ export function swingAt(dir, t = G.time, shotType = DEFAULT_SHOT) {
   const meet = grade < 3 ? hitAt : d.tContact, cp = ballAt(d, meet), from = batterAt(t);
   G.batter.swing = { t0: t, dir, shotType, lineY, grade, from, tc: Math.max(grade < 3 ? hitAt : t + BAT_SWING, t + .035), C: { x: cp.x, y: cp.y, z: cp.z } };
   planSwing(G.batter.swing, d);
-  if (!swungYet) { setSwungYet(); setStatus(G.you.name + ' need ' + (G.match ? G.match.target - G.match.runs : '') + ' to win'); }
+  if (!swungYet) { setSwungYet(); setStatus(chill() ? '' : G.you.name + ' need ' + (G.match ? G.match.target - G.match.runs : '') + ' to win'); }
   return d.swing;
 }
 /* the swing met the ball: it leaves the bat in the chosen direction, give or take the grade's scatter, at a speed
