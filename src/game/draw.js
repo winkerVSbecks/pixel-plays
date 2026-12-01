@@ -10,6 +10,7 @@ import {
 } from './constants.js';
 import { CHEER_T, G } from './state.js';
 import { scene } from './scene.js';
+import { chill } from './mode.js';
 import { drawBody, mixBody, poseBody, vLen, vSub } from './figures.js';
 import { ballAt } from './delivery.js';
 import { actorBody, CELE_KIDS } from './celebration.js';
@@ -27,8 +28,10 @@ function lerpPose(a, b, u) {
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) out[key] = lerp(a[key] ?? POSE_DEFAULT[key], b[key] ?? POSE_DEFAULT[key], u);
   return out;
 }
-// the scene's spectators (the lane's kids on the step): they jump at a boundary and at a win
+// the scene's spectators (the lane's kids on the step): they jump at a boundary and at a win. Chill mode has nobody
+// watching
 function drawKids() {
+  if (chill()) return;
   const r = G.react, cheer = r && r.kind === 'boundary' && G.time - r.t0 < CHEER_T, C = G.cele;
   scene().spectators.forEach((k, i) => {
     let pose = cheer ? { ...k.cheer, z: k.cheer.z + hop(G.time - r.t0, i) * 1.6 } : k.pose;
@@ -167,6 +170,8 @@ export function draw() {
   zb.set(bakedZ);
   pendingShadows.length = 0;
   const d = G.del;
+  // what a scene marks for a match only (the park's rope), on the ground under everyone
+  if (!chill() && scene().matchMarks) scene().matchMarks();
   const hand = drawBowler(), held = G.ball && G.ball.held;
   if (held === G.bowler) Object.assign(G.ball, { x: hand[0], y: hand[1], z: hand[2] });
   for (const f of G.fielders) {

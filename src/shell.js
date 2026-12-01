@@ -67,9 +67,13 @@ export function mount({ controls, rules: ruleList, music }) {
     + '<circle cx="8" cy="8" r="7"/><path d="M6.1 6.2a1.9 1.9 0 1 1 2.7 1.7c-.5.25-.8.6-.8 1.15v.55" stroke-linecap="round" stroke-linejoin="round"/>'
     + '<circle cx="8" cy="11.6" r=".55" fill="currentColor" stroke="none"/></svg>';
 
+  // the rules may change with the game's state (the house rules where you play): a function is asked again each time
+  // the popup opens
   const rules = popup('pp-rules', 'Rules');
-  rules.body.append(list('ol', ruleList.map(rule => typeof rule === 'string' ? [rule] : [rule.text, list('ul', rule.items.map(item => [item]))])));
-  const rulesOpen = opener('pp-rules-open', rules.dialog);
+  const showRules = () => rules.body.replaceChildren(list('ol', (typeof ruleList === 'function' ? ruleList() : ruleList)
+    .map(rule => typeof rule === 'string' ? [rule] : [rule.text, list('ul', rule.items.map(item => [item]))])));
+  showRules();
+  const rulesOpen = opener('pp-rules-open', rules.dialog, showRules);
   rulesOpen.textContent = 'Rules';
 
   const about = popup('pp-about', 'About');
@@ -123,12 +127,12 @@ function popup(id, heading) {
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   return { dialog, body };
 }
-function opener(id, dialog) {
+function opener(id, dialog, before) {
   const button = document.createElement('button');
   button.type = 'button';
   button.id = id;
   button.className = 'pp-link';
-  button.addEventListener('click', () => dialog.showModal());
+  button.addEventListener('click', () => { if (before) before(); dialog.showModal(); });
   return button;
 }
 // a link that opens in a new tab

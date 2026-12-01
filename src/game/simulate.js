@@ -5,6 +5,7 @@ import { reseed } from './rng.js';
 import { bowl, swingAt } from './delivery.js';
 import { newMatch } from './match.js';
 import { update } from './update.js';
+import { LOST_OUT } from './fielding.js';
 
 const STEP = 1 / 120;
 // a small seeded generator for the press timings, apart from the game's rng so both shot types get the same presses
@@ -16,7 +17,7 @@ function presses(seed) {
    very same balls. Ball i is aimed at DIRS[i % 8] (or always at `dir`) and pressed at the ball's arrival plus an
    offset: timing 'perfect' (0), 'good' (anywhere inside the bowler's good window), 'any' (anywhere inside the
    mistimed window) or a number of seconds. Returns the shares of sixes, fours and outs (and how: cab counts caught
-   and bowled), runs per ball and the grades. The match on screen is thrown away: a fresh one starts afterwards. Teams must be chosen first */
+   and bowled, overWall a ball lost over the houses or walls), runs per ball and the grades. The match on screen is thrown away: a fresh one starts afterwards. Teams must be chosen first */
 export function simulate({ shot = 'ground', balls = 1000, seed = 1000, timing = 'perfect', dir = null } = {}) {
   if (!SHOT_TYPES.includes(shot)) throw new Error('no shot type ' + shot);
   const frozen = G.frozen, press = presses(seed * 7 + 1);
@@ -38,7 +39,7 @@ export function simulate({ shot = 'ground', balls = 1000, seed = 1000, timing = 
     if (o.out) t.out++;
     if (o.how === 'caught') t.caught++;
     if (o.how === 'caught' && o.by === 'bowler') t.cab++;
-    if (o.how === 'over the wall') t.overWall++;
+    if (LOST_OUT.includes(o.how)) t.overWall++;
     if (o.how === 'bowled') t.bowled++;
     if (o.dropped) t.dropped++;
     if (o.edge) t.edged++;

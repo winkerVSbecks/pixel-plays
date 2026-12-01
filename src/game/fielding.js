@@ -17,6 +17,7 @@ import { burst, DUST } from './fx.js';
 import { sfx } from './sound.js';
 import { difficulty } from './difficulty.js';
 import { CHILL, chill } from './mode.js';
+import { location } from './location.js';
 
 /* ---------- fielding ----------
    At the hit the ball's whole path is replayed ahead of time (same fixed steps, so it is exact) to find the first
@@ -72,6 +73,16 @@ function gatherer(b) {
   return null;
 }
 const runsFor = dist => RUN_DIST.findIndex(r => dist < r) < 0 ? 3 : RUN_DIST.findIndex(r => dist < r);
+/* the Compound's house rules: clean over a house front is lost in the neighbour's, and the batter is out (a ground
+   shot never climbs that high; if one did, it would count as reaching the wall). The wall or the chalk is 6 on the
+   full, 4 if it bounced first or was a ground shot */
+function compoundRules(e, b) {
+  const capped = b.shotType === 'ground';
+  if (e.how === 'over' && !capped) return { runs: 0, out: true, how: 'over the wall' };
+  return { runs: e.touched || capped ? 4 : 6, out: false, how: e.how === 'over' ? 'wall' : e.how };
+}
+// a round prop with a bounce of its own that is not the backstop behind the stumps is a tree trunk
+const isTrunk = p => { const bin = scene().spots.backstop; return p.r != null && !(p.x === bin.x && p.y === bin.y); };
 // step the live ball and the chase up to the delivery's clock, and settle the ball as soon as something ends it
 export function stepLive(d) {
   if (chill()) return stepChill(d);
@@ -82,15 +93,16 @@ export function stepLive(d) {
     stepBall(b, PHYS_DT);
     if (b.bounces > bounces) sfx('bounce', -vz / 7);
     stepFielders(d, PHYS_DT);
+    // (noted for the result: a ball off a tree trunk, which the park's rules leave in play but uncatchable)
+    if (b.propHit && isTrunk(b.propHit.prop)) d.tree = true;
     const e = b.event;
-    if (e && e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); }
+    if (e && e !== d.event) { d.event = e; if (e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); } }
     if (e) {
-      // clean over a house front: lost in the neighbour's, and the batter is out (a ground shot never climbs that
-      // high; if one did, it would count as reaching the wall)
-      const capped = b.shotType === 'ground';
-      if (e.how === 'over' && !capped) return finish(d, 'hit', { runs: 0, out: true, how: 'over the wall' });
-      // the wall or the chalk: 6 on the full, 4 if it bounced first or was a ground shot
-      return finish(d, 'hit', { runs: e.touched || capped ? 4 : 6, out: false, how: e.how === 'over' ? 'wall' : e.how });
+      // the location's house rules score it (see ./location.js). The park's may wait to see where a ball over its
+      // railings comes down: until then it plays on out of every fielder's reach
+      const o = (location().rules || compoundRules)(e, b);
+      if (o) return finish(d, 'hit', o);
+      continue;
     }
     const f = gatherer(b);
     if (f) {
@@ -126,6 +138,11 @@ function stepChill(d) {
     // after his follow-through he turns to watch it
     if (b.t > .3) bw.yaw = facing(bw, b);
     const e = b.event;
+    // the Compound's chalk means nothing in chill mode: the ball plays on, and a wall it reaches after is still heard
+    // (ball.js notes only the first event, so the chalk's must be cleared or it would hide the knock)
+    if (e && e.how === 'chalk') b.event = null;
+    // clear over a wall or fence (a house front, the park's railings): gone, never out. 'over the fence' is chill mode's
+    // name for it at every location; the status says it in the location's words
     if (b.over) return finish(d, 'hit', { runs: 0, out: false, how: 'over the fence' });
     if (e && e.how === 'wall') {
       // a thump for each knock that has some pace (a ball resting against a fence makes no sound), then play on: the
@@ -136,10 +153,10 @@ function stepChill(d) {
     }
     // a tree has a bounce of its own, so it raises no event: ball.js notes the knock as b.propHit instead (a round
     // prop that is not the bin behind the stumps is a trunk)
-    const k = b.propHit, bin = scene().spots.backstop;
+    const k = b.propHit;
     if (k) {
       b.propHit = null;
-      if (k.prop.r != null && !(k.prop.x === bin.x && k.prop.y === bin.y)) {
+      if (isTrunk(k.prop)) {
         if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(k.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * .7); d.knockT = b.t; }
         d.knocks = (d.knocks || 0) + 1; d.knockProp = true;
       }
@@ -176,12 +193,15 @@ export function passStumps(d) {
 }
 /* settle the ball. outcome = { runs, out, how } where how is 'wall' or 'chalk' (4 or 6), 'fielded' (0 to 3, with
    by and dist), 'caught' (out, with by; by 'bowler' reads "caught and bowled"), 'over the wall' (out), 'bowled'
-   (out), or 'beaten' (missed or left, into the drum, no run) */
-const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : o.how === 'over the wall' ? 'over the wall, out' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
+   (out), or 'beaten' (missed or left, into the drum, no run). The park adds 'road' and 'gardens' (6: over a railing
+   on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost) */
+export const LOST_OUT = ['over the wall', 'over the houses'];
+const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
 // chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)
-const CHILL_TEXT = o => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
-  : o.how === 'over the fence' ? 'over the fence, onto the road' : o.how === 'lost' ? 'away across the grass' : o.how === 'fielded' ? 'stopped by the bowler'
-  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? 'off a tree' : 'off the fence') : 'played';
+// (the places it went are said in the location's words: see ./location.js)
+const CHILL_TEXT = (o, w = location().chill) => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
+  : o.how === 'over the fence' ? w.over : o.how === 'lost' ? w.lost : o.how === 'fielded' ? 'stopped by the bowler'
+  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? w.offProp : w.off) : 'played';
 function finish(d, result, outcome) {
   d.stage = 'done';
   d.timer = DONE_T;
@@ -193,7 +213,7 @@ function finish(d, result, outcome) {
     dt: sw ? sw.dt : null, against: sw ? sw.against : false, result,
   };
   const b = G.ball;
-  if (result === 'hit') Object.assign(G.last, { shot: d.shot, cross: d.cross, edge: d.edge, touched: b.event ? b.event.touched : b.touched, grounded: !!b.grounded, bounces: b.bounces, at: { x: b.x, y: b.y, z: b.z }, t: b.t });
+  if (result === 'hit') Object.assign(G.last, { shot: d.shot, cross: d.cross, edge: d.edge, touched: b.event ? b.event.touched : b.touched, grounded: !!b.grounded, bounces: b.bounces, at: { x: b.x, y: b.y, z: b.z }, t: b.t, tree: !!d.tree });
   const o = outcome || (result === 'bowled' ? { runs: 0, out: true, how: 'bowled' } : { runs: 0, out: false, how: 'beaten' });
   Object.assign(G.last, o, { field: G.field });
   G.history.push(G.last);

@@ -11,15 +11,20 @@ import { nextType, range, rng, walkPose } from './rng.js';
 import { openPicker } from './picker.js';
 import { difficulty, LEVELS, starText } from './difficulty.js';
 import { CHILL, chill } from './mode.js';
+import { location, LOCATIONS } from './location.js';
 import { track } from '../analytics.js';
 
 /* ---------- the match ----------
    Every ball counts (there are no extras). The chase is won as soon as the runs reach the target; it is lost when
    the wickets or the balls run out first, and tied if it stops exactly one short. The ball that decides it still
    plays out; the result goes up when its DONE_T is over (see update) */
+// the range a chase target is drawn from at the level in play: the location's own, or the level's (see ./location.js)
+const targetRange = () => location().target ? location().target(difficulty()) : difficulty().target;
+// the field placings at the location in play: its own, or the lane's (see ./location.js)
+export const placings = () => location().fields || { FIELDS, FIELD_NAMES };
 export function newMatch(target) {
   if (chill()) return newChill();
-  G.match = { target: target || Math.round(range(difficulty().target)), runs: 0, wkts: 0, balls: 0, thisOver: [], result: null, how: null, endT: null };
+  G.match = { target: target || Math.round(range(targetRange())), runs: 0, wkts: 0, balls: 0, thisOver: [], result: null, how: null, endT: null };
   G.phase = 'idle';
   const celebrated = !!G.cele;
   G.cele = null;
@@ -82,7 +87,7 @@ export function endMatch() {
   sr.textContent = text + ' · ';
   nodes.status.replaceChildren(sr, 'tap to play again');
   renderHud();
-  track('Gully Cricket: Result', { result: m.result, stars: difficulty().stars });
+  track('Gully Cricket: Result', { result: m.result, stars: difficulty().stars, location: location().id });
 }
 // after the result, a tap, click or key goes back to the team picker with your team already picked
 export function replay() {
@@ -155,7 +160,7 @@ function resetDelivery() {
   G.balls = 0; G.over = 0; G.ballInOver = 0;
   G.overType = rng() < .5 ? 'fast' : 'spin';
   // a new order of field placings, never the same one two overs running
-  const order = FIELD_NAMES.slice();
+  const order = placings().FIELD_NAMES.slice();
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   G.fieldOrder = order;
   setField(fieldFor(0), true);
@@ -166,7 +171,7 @@ export const nextField = () => fieldFor(G.ballInOver >= 6 ? G.over + 1 : G.over)
 // send the fielders to a placing (snap puts them straight there)
 export function setField(name, snap) {
   G.field = name;
-  FIELDS[name].forEach((s, k) => {
+  placings().FIELDS[name].forEach((s, k) => {
     const f = G.fielders[k];
     if (!f) return;  // chill mode has no fielders
     f.name = s.name; f.home = { x: s.x, y: s.y };
@@ -193,18 +198,22 @@ export function hidesView(x, y) {
 }
 // clear with room to spare, so a fielder can walk off his spot without stepping into the view
 export const clearAround = (x, y) => !hidesView(x, y) && [0, 1, 2, 3, 4, 5, 6, 7].every(k => !hidesView(x + Math.cos(k * .785) * .4, y + Math.sin(k * .785) * .4));
-// move any placing that would hide the view to the nearest clear spot inside the lane (it matters for HAND = 'left')
-for (const list of Object.values(FIELDS)) for (const s of list) {
-  // keep every spot off the footpaths and inside the chalk (mirroring for HAND can push one out)
-  const B = FIELD_BOUNDS;
-  s.x = clamp(s.x, B.x0, B.x1); s.y = clamp(s.y, B.y0, B.y1);
-  if (clearAround(s.x, s.y)) continue;
-  let best = null;
-  for (let r = .2; r < 4 && !best; r += .2) for (let a = 0; a < 6.283; a += .2) {
-    const x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
-    if (x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1 && clearAround(x, y)) { best = { x: +x.toFixed(2), y: +y.toFixed(2) }; break; }
+/* move any placing that would hide the view to the nearest clear spot inside the lane (it matters for HAND = 'left'),
+   at every location: a location's placings may also say where a fielder can stand (fields.stand: the park keeps them
+   off its tree trunks) */
+for (const { FIELDS: fields, stand = () => true } of [{ FIELDS }, ...Object.values(LOCATIONS).filter(l => l.fields).map(l => l.fields)]) {
+  for (const list of Object.values(fields)) for (const s of list) {
+    // keep every spot off the footpaths and inside the chalk (mirroring for HAND can push one out)
+    const B = FIELD_BOUNDS;
+    s.x = clamp(s.x, B.x0, B.x1); s.y = clamp(s.y, B.y0, B.y1);
+    if (clearAround(s.x, s.y) && stand(s.x, s.y)) continue;
+    let best = null;
+    for (let r = .2; r < 4 && !best; r += .2) for (let a = 0; a < 6.283; a += .2) {
+      const x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
+      if (x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1 && clearAround(x, y) && stand(x, y)) { best = { x: +x.toFixed(2), y: +y.toFixed(2) }; break; }
+    }
+    if (best) Object.assign(s, best);
   }
-  if (best) Object.assign(s, best);
 }
 /* a walk from a to b keeps out of the view, if need be by way of turning points round the far end of the pitch or
    behind the bricks. A walk that starts inside the view (after a chase) may cross it only to get out, never back in */

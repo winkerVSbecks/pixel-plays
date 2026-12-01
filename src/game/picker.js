@@ -1,5 +1,5 @@
-// The welcome screen: the title, your team (nine kits in a 3 x 3 grid), the difficulty (1 to 5 stars, or chill mode)
-// and Play.
+// The welcome screen: the title, your team (nine kits in a 3 x 3 grid), the location (the Compound or the Park), the
+// difficulty (1 to 5 stars, or chill mode) and Play.
 import { canvas } from '../engine.js';
 import { TEAMS } from './constants.js';
 import { G, setTeams } from './state.js';
@@ -7,30 +7,40 @@ import { nodes } from './hud.js';
 import { newMatch } from './match.js';
 import { difficulty, LEVELS, setDifficulty } from './difficulty.js';
 import { CHILL, chill, setMode } from './mode.js';
+import { location, LOCATIONS, locationId, setLocation } from './location.js';
 import { track } from '../analytics.js';
 import { bake } from './scene.js';
 
 /* ---------- welcome screen ----------
    Shown before every match. Pick a team: click or tap one, or move with the arrow keys and press Enter or Space.
-   Pick a difficulty from the stars, or chill mode after them (one radio group: arrow keys, or a tap). Play starts the
-   match with both, or chill mode in the park. The rival is drawn at random from the other eight, less any kit too
-   close to yours (KIT_CLASH). The team, the stars and chill mode are remembered in localStorage; all take effect only
-   on Play, so looking mid-match changes nothing */
-const STORE = { level: 'gully-cricket.difficulty', team: 'gully-cricket.team', mode: 'gully-cricket.mode' };
+   Pick a location, the Compound or the Park (a radio group: arrow keys, or a tap); its scene shows behind the screen
+   at once. Pick a difficulty from the stars, or chill mode after them (one radio group too). Play starts the match,
+   or chill mode, at that location. The rival is drawn at random from the other eight, less any kit too close to
+   yours (KIT_CLASH). The team, the location, the stars and chill mode are remembered in localStorage; all take effect
+   only on Play, so looking mid-match changes nothing: closed without Play, the screen puts back the location in play */
+const STORE = { level: 'gully-cricket.difficulty', team: 'gully-cricket.team', mode: 'gully-cricket.mode', location: 'gully-cricket.location' };
 const load = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(key, String(value)); } catch { /* private mode: not kept */ } };
 
 const picker = document.getElementById('picker'), teamGrid = document.getElementById('teams');
+const locationRow = document.getElementById('locations');
 const starRow = document.getElementById('stars'), chillInput = document.getElementById('chill'), levelAbout = document.getElementById('level-about');
 const playButton = document.getElementById('play');
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 // what the screen shows as chosen; it becomes the match's on Play. chosenChill: chill mode is chosen (chosenLevel is
 // then the stars last chosen, kept for when you go back to them)
 let chosenTeam = TEAMS.find(t => t.id === load(STORE.team)) || TEAMS[0], chosenLevel = difficulty().stars, chosenChill = false;
-// the saved difficulty is in play from the first match, and so is a saved chill mode (its park is behind the screen)
+// the saved difficulty is in play from the first match, and so is a saved chill mode
 const savedLevel = Number(load(STORE.level));
 if (LEVELS[savedLevel - 1]) chosenLevel = setDifficulty(savedLevel).stars;
 if (load(STORE.mode) === 'chill') { chosenChill = true; setMode('chill'); }
+/* and the saved location, behind the screen from the start (game.js bakes it). The Compound on a first visit; a
+   visit from before there was a choice of location keeps the park if it last played chill mode, which was only ever
+   played there. ('lane', the Compound's scene, is read as the Compound) */
+let chosenLocation = locationId(load(STORE.location)) || (chosenChill ? 'park' : 'compound');
+setLocation(chosenLocation);
+// the location in play when the screen opened, put back if it closes without Play
+let locationBefore = chosenLocation;
 
 const teamButtons = TEAMS.map(t => {
   const b = document.createElement('button');
@@ -62,6 +72,36 @@ teamGrid.addEventListener('keydown', e => {
   e.preventDefault();
   focusTeam(next);
 });
+
+// the locations: native radios, so the arrow keys and a screen reader treat them as one choice of two. Each is a
+// name, with a mark that fills when chosen, and a line about it
+const locationInputs = Object.values(LOCATIONS).map(loc => {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = 'location';
+  input.value = loc.id;
+  input.setAttribute('aria-label', loc.name + ': ' + loc.about);
+  input.addEventListener('change', () => { showLocation(loc.id); preview(loc.id); });
+  const name = document.createElement('span'), about = document.createElement('span');
+  name.className = 'name'; about.className = 'about';
+  name.setAttribute('aria-hidden', 'true'); about.setAttribute('aria-hidden', 'true');
+  about.textContent = loc.about;
+  label.append(input, name, about);
+  locationRow.append(label);
+  return input;
+});
+function showLocation(id) {
+  chosenLocation = id;
+  locationInputs.forEach(input => {
+    const on = input.value === id;
+    input.checked = on;
+    input.parentElement.classList.toggle('on', on);
+    input.nextSibling.textContent = (on ? '● ' : '○ ') + LOCATIONS[input.value].name;
+  });
+}
+// the chosen location's scene behind the screen now (the game's frame loop draws it, paused)
+function preview(id) { if (setLocation(id)) bake(); }
 
 // the stars: native radios, so the arrow keys and a screen reader treat them as one choice of five
 const starInputs = LEVELS.map(lv => {
@@ -118,18 +158,25 @@ picker.addEventListener('close', () => {
   // closed without Play: go back to where it was opened from. After the result is up that starts the next match in
   // the same shirts and at the same difficulty; before then (the deciding ball still playing out) the match carries
   // on and shows its result
-  if (G.phase === 'pick') { if (picker.dataset.from === 'over') newMatch(); else G.phase = 'idle'; }
+  if (G.phase === 'pick') {
+    preview(locationBefore);
+    if (picker.dataset.from === 'over') newMatch(); else G.phase = 'idle';
+  }
   canvas.focus({ preventScroll: true });
 });
 playButton.addEventListener('click', () => {
-  // the mode first (it brings the fielders back for a match, or takes them off), then the stars for a match
-  if (setMode(chosenChill ? 'chill' : 'match')) bake();
+  // the mode first (it brings the fielders back for a match, or takes them off), the location, then the stars for a
+  // match
+  setMode(chosenChill ? 'chill' : 'match');
+  preview(chosenLocation);
+  locationBefore = chosenLocation;
   if (!chosenChill) setDifficulty(chosenLevel);
   save(STORE.level, chosenLevel);
   save(STORE.mode, chosenChill ? 'chill' : 'match');
+  save(STORE.location, chosenLocation);
   save(STORE.team, chosenTeam.id);
   chooseTeam(chosenTeam.id);
-  track('Gully Cricket: Play', chosenChill ? { mode: 'chill' } : { mode: 'match', stars: chosenLevel });
+  track('Gully Cricket: Play', chosenChill ? { mode: 'chill', location: chosenLocation } : { mode: 'match', stars: chosenLevel, location: chosenLocation });
 });
 export function openPicker() {
   // (not while the deciding ball plays out: the result and celebration are always seen first; see renderHud)
@@ -145,6 +192,8 @@ export function openPicker() {
   G.phase = 'pick';
   // it opens on what is in play (or, the first time, what was saved), not on a choice left unplayed last time
   showTeam(picker.dataset.picked ? G.you : chosenTeam);
+  locationBefore = location().id;
+  showLocation(locationBefore);
   showLevel(chill() ? chosenLevel : difficulty().stars, chill());
   picker.showModal();
   // the first time, focus starts on the teams; after a match it starts on Play, so Enter plays again as you were

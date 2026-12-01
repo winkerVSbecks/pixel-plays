@@ -241,8 +241,8 @@ const PROPS = [
   { x0: -4.8, y0: WALL_Y, x1: -3.2, y1: WALL_Y + .62, h: .26 },            // door steps
   { x0: 6.4, y0: WALL_Y, x1: 8, y1: WALL_Y + .62, h: .26 },
   { x0: WALL_X, y0: 1.8, x1: WALL_X + .62, y1: 3.4, h: .26 },
-  { x: -4.4, y: WALL_Y + .35, r: .28, h: 1.5 },                            // the two kids on the blue door's step
-  { x: -3.5, y: WALL_Y + .38, r: .26, h: 1.6 },
+  { x: -4.4, y: WALL_Y + .35, r: .28, h: 1.5, spectator: true },          // the two kids on the blue door's step
+  { x: -3.5, y: WALL_Y + .38, r: .26, h: 1.6, spectator: true },
   { x0: WALL_X, y0: -2.1, x1: WALL_X + .55, y1: -.1, h: 1.2 },             // the bicycle against the wall
   pot(-10.6, WALL_Y + .45, .38), pot(-9.7, WALL_Y + .42, .32), pot(-2.8, WALL_Y + .95, .3), pot(WALL_X + .45, 4.4, .4), pot(11.6, WALL_Y + .45, .36),
 ];
