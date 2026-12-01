@@ -37,8 +37,10 @@ export const STAND = { x0: FAR + .9, x1: BACK - .6, y0: RIGHT + .9, y1: ROPE_Y -
 export const clearOfTrees = (x, y) => TREES.every(([tx, ty, s]) => Math.hypot(x - (tx + .1 * s), y - ty) > .34 * s + .7);
 
 /* ---------- targets ----------
-   The range each level's chase target is drawn from in the Park (for now the Compound's: difficulty.js) */
-const TARGETS = [[50, 85], [60, 95], [60, 95], [60, 95], [60, 95]];
+   The range each level's chase target is drawn from in the Park, tuned by simulation (scripts/tune-targets.js, `npm
+   run tune`) so the same bots win about as often here as in the Compound at each level: a few runs higher than the
+   Compound's (difficulty.js), mostly because a lofted hit over a railing is 6 here where over a house front is out */
+const TARGETS = [[53, 88], [62, 97], [64, 99], [64, 99], [66, 101]];
 export const target = level => TARGETS[level.stars - 1];
 
 /* ---------- house rules ----------
