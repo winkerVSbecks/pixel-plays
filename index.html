@@ -62,6 +62,18 @@
   #picker p { margin: 0 0 12px; color: var(--muted); }
   #picker #picker-new { color: var(--ink); }
   #picker #level-about { min-height: 4.05em; margin: 6px 0 0; }
+  /* location: two native radios (arrow keys move and choose), each a name and a line about it; the chosen one is
+     framed in ink with its mark filled */
+  #where { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+  #where legend { padding: 0; margin: 0 0 4px; font-weight: 600; }
+  #locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  #locations label { position: relative; display: grid; align-content: start; gap: 2px; min-height: 44px; padding: 8px; color: var(--ink); border: 1px solid transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #locations label:hover { border-color: var(--ink); }
+  #locations label.on { border-color: var(--ink); }
+  #locations label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #locations input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  #locations .name { font-weight: 600; }
+  #locations .about { color: var(--muted); }
   /* difficulty: five stars as one radio group (arrow keys move and choose); the stars up to the choice are filled */
   #level { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
   #level legend { padding: 0; margin: 0 0 4px; font-weight: 600; }
@@ -126,6 +138,10 @@
   <p id="picker-new" hidden>Play starts a new match.</p>
   <h2 id="teams-title">Pick a team</h2>
   <div id="teams" role="group" aria-labelledby="teams-title"></div>
+  <fieldset id="where">
+    <legend>Location</legend>
+    <div id="locations"></div>
+  </fieldset>
   <fieldset id="level" aria-describedby="level-about">
     <legend>Difficulty</legend>
     <div class="level-row">

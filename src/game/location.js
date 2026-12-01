@@ -5,7 +5,8 @@ import { scene, setScene } from './scene.js';
 
 /* each location is shown in a scene (../scene.js), and carries what differs from place to place:
    - id: its name ('compound' or 'park'): the key in LOCATIONS, what is saved and what analytics reports.
-   - name, about: its label and one-line description on the welcome screen.
+   - name, about: its label and its line on the welcome screen (a few words: it fits on one line in a 320px wide
+     screen's half). The house rules for each are in the Rules dialog (shell.js).
    - scene: the SCENES id it is played in. The Compound's scene keeps its old code id, 'lane'.
    - chill: chill mode's words for a ball there (see fielding.js's CHILL_TEXT): over (clear over a wall or fence:
      gone, never out), off (off a wall or fence), offProp (off a prop with a bounce of its own: a tree), lost (away
@@ -20,13 +21,13 @@ import { scene, setScene } from './scene.js';
 export const LOCATIONS = {
   compound: {
     id: 'compound', name: 'Compound', scene: 'lane',
-    about: 'A lane between houses. A house is 4 or 6, and over a roof is out.',
+    about: 'Between the houses',
     chill: { over: 'over the roofs, gone', off: 'off the wall', offProp: 'off the wall', lost: 'away down the lane' },
     fields: null, target: null, rules: null,
   },
   park: {
     id: 'park', name: 'Park', scene: 'park',
-    about: 'Grass and trees inside railings, with the road beyond.',
+    about: 'Trees and railings',
     chill: { over: 'over the fence, onto the road', off: 'off the fence', offProp: 'off a tree', lost: 'away across the grass' },
     fields: null, target: null, rules: null,
   },
