@@ -11,7 +11,7 @@ import { nextType, range, rng, walkPose } from './rng.js';
 import { openPicker } from './picker.js';
 import { difficulty, LEVELS, starText } from './difficulty.js';
 import { CHILL, chill } from './mode.js';
-import { location } from './location.js';
+import { location, LOCATIONS } from './location.js';
 import { track } from '../analytics.js';
 
 /* ---------- the match ----------
@@ -198,18 +198,22 @@ export function hidesView(x, y) {
 }
 // clear with room to spare, so a fielder can walk off his spot without stepping into the view
 export const clearAround = (x, y) => !hidesView(x, y) && [0, 1, 2, 3, 4, 5, 6, 7].every(k => !hidesView(x + Math.cos(k * .785) * .4, y + Math.sin(k * .785) * .4));
-// move any placing that would hide the view to the nearest clear spot inside the lane (it matters for HAND = 'left')
-for (const list of Object.values(FIELDS)) for (const s of list) {
-  // keep every spot off the footpaths and inside the chalk (mirroring for HAND can push one out)
-  const B = FIELD_BOUNDS;
-  s.x = clamp(s.x, B.x0, B.x1); s.y = clamp(s.y, B.y0, B.y1);
-  if (clearAround(s.x, s.y)) continue;
-  let best = null;
-  for (let r = .2; r < 4 && !best; r += .2) for (let a = 0; a < 6.283; a += .2) {
-    const x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
-    if (x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1 && clearAround(x, y)) { best = { x: +x.toFixed(2), y: +y.toFixed(2) }; break; }
+/* move any placing that would hide the view to the nearest clear spot inside the lane (it matters for HAND = 'left'),
+   at every location: a location's placings may also say where a fielder can stand (fields.stand: the park keeps them
+   off its tree trunks) */
+for (const { FIELDS: fields, stand = () => true } of [{ FIELDS }, ...Object.values(LOCATIONS).filter(l => l.fields).map(l => l.fields)]) {
+  for (const list of Object.values(fields)) for (const s of list) {
+    // keep every spot off the footpaths and inside the chalk (mirroring for HAND can push one out)
+    const B = FIELD_BOUNDS;
+    s.x = clamp(s.x, B.x0, B.x1); s.y = clamp(s.y, B.y0, B.y1);
+    if (clearAround(s.x, s.y) && stand(s.x, s.y)) continue;
+    let best = null;
+    for (let r = .2; r < 4 && !best; r += .2) for (let a = 0; a < 6.283; a += .2) {
+      const x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
+      if (x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1 && clearAround(x, y) && stand(x, y)) { best = { x: +x.toFixed(2), y: +y.toFixed(2) }; break; }
+    }
+    if (best) Object.assign(s, best);
   }
-  if (best) Object.assign(s, best);
 }
 /* a walk from a to b keeps out of the view, if need be by way of turning points round the far end of the pitch or
    behind the bricks. A walk that starts inside the view (after a chase) may cross it only to get out, never back in */

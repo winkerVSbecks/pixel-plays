@@ -5,7 +5,7 @@ import {
   bayerAt, box, capture, castShadow, clamp, growTree, hash, KIND_GRASS, kinds, leaves, noise, plot, rampOf, rgb,
   setCapture, sphere,
 } from '../../engine.js';
-import { BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, CREASE_X, EDGE_Y, HOUSE_D, PARAPET, PITCH_Y, STUMPS_X, STUMPS_Z } from '../constants.js';
+import { BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, CHALK_Y, CREASE_X, EDGE_Y, HOUSE_D, PARAPET, PITCH_Y, STUMPS_X, STUMPS_Z } from '../constants.js';
 import { bakeGround, finishBake } from './common.js';
 import { brickwork, GLASS, paint, plaster, STONE, wallShadow } from './houses.js';
 
@@ -16,7 +16,9 @@ import { brickwork, GLASS, paint, plaster, STONE, wallShadow } from './houses.js
    the batter, the bricks or the ball. The near side (+y) is open: the grass fades into the white page past EDGE_Y.
    Outside the railings, measured outwards from them: a verge, the kerb, the road, the footpath, then house fronts,
    except behind the batter, where the footpath ends at low front-garden walls so the road on that side stays in view. */
-const FAR = -12.6, RIGHT = -7.6, BACK = 12.2, END = 6.4;       // END: where the side railings stop on the open side
+export const FAR = -12.6, RIGHT = -7.6, BACK = 12.2, END = 6.4; // END: where the side railings stop on the open side
+// the open side's boundary in a match, as far out as the Compound's chalk
+export const ROPE_Y = CHALK_Y;
 const FENCE_H = 1.2, BACK_H = .9, GATE_X = -.2, GATE_HW = .7, GATE_H = .95, POST_GAP = 2.4;
 const KERB = .5, ROAD = .65, PAVE = 2.6, FACE = 3.6;            // outward distances from the railing line
 const ROW_END = 5.8;                                           // the house rows stop short of the open side
@@ -429,7 +431,7 @@ function bake() {
 }
 
 /* ---------- bounds and props ---------- */
-const TREES = [[5.8, RIGHT + 1.2, .95], [FAR + 1.3, -4.6, 1.3], [FAR + 1.5, 3.6, 1.2]];
+export const TREES = [[5.8, RIGHT + 1.2, .95], [FAR + 1.3, -4.6, 1.3], [FAR + 1.5, 3.6, 1.2]];
 /* the railings and the gate are walls (see ../scene.js), each with its span along the line. A ball clear over one
    stays in sight: it drops onto the road and comes back off the house fronts, unless it clears their roofs (far) */
 const far = top => ({ at: FACE, top });
