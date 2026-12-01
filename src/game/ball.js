@@ -12,6 +12,8 @@ function propsInPlay(props) {
   return noSpectators;
 }
 
+// the boundary on the open sides: a scene may mark one for a match only (the park's rope; chill mode plays without it)
+const boundaryInPlay = bounds => !chill() && bounds.matchBoundary || bounds.boundary;
 // where the loose ball is resting or bouncing: the paving, or the top of a prop it is above
 function floorUnder(b, props) {
   let floor = 0;
@@ -72,7 +74,7 @@ export function stepBall(b, dt) {
   b.t += dt;
   if (b.gone) return;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= GRAVITY * dt;
-  const { bounds: { walls, boundary, edge } } = scene(), props = propsInPlay(scene().props);
+  const { bounds: { walls, edge } } = scene(), props = propsInPlay(scene().props), boundary = boundaryInPlay(scene().bounds);
   const floor = floorUnder(b, props), past = b.x > boundary.x || b.y > boundary.y;
   if (b.z < floor + BALL_R) {
     b.z = floor + BALL_R;
@@ -116,6 +118,9 @@ export function stepBall(b, dt) {
     if (back && b.z - BALL_R > o.far.top) b.gone = true;
     else if (back || d < BALL_R) {
       const at = o.at - o.facing * (back ? o.far.at : BALL_R), out = back ? o.facing : -o.facing;
+      // (a real knock, off the house fronts or the back of the railing, touches it: the park's house rules score a ball
+      // that came down short of the roofs as over onto the road)
+      if ((o.axis === 'x' ? b.vx : b.vy) * out < 0) b.touched = true;
       if (o.axis === 'x') { b.x = at; b.vx = out * Math.abs(b.vx) * WALL_BOUNCE; } else { b.y = at; b.vy = out * Math.abs(b.vy) * WALL_BOUNCE; }
     }
   }

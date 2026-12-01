@@ -170,6 +170,8 @@ export function draw() {
   zb.set(bakedZ);
   pendingShadows.length = 0;
   const d = G.del;
+  // what a scene marks for a match only (the park's rope), on the ground under everyone
+  if (!chill() && scene().matchMarks) scene().matchMarks();
   const hand = drawBowler(), held = G.ball && G.ball.held;
   if (held === G.bowler) Object.assign(G.ball, { x: hand[0], y: hand[1], z: hand[2] });
   for (const f of G.fielders) {

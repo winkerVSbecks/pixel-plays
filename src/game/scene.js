@@ -23,6 +23,8 @@ import { PARK } from './scenes/park.js';
        it drops behind it.
      - boundary: { x, y }. A ball past x or past y has reached the boundary on an open side (4 or 6), and rolls to
        a stop quickly there. Infinity for none.
+     - matchBoundary (optional): { x, y }, the boundary in a match when it differs from boundary (the park's rope
+       along its open side: chill mode plays with none there).
      - edge: { x, y }. Where the ground fades into the white page on the open sides: a ball settles there, and is
        gone 3 units past it.
    - props: what a loose ball hits besides the walls: upright drums { x, y, r, h } and boxes { x0, y0, x1, y1, h },
@@ -36,6 +38,8 @@ import { PARK } from './scenes/park.js';
    - tufts (optional): the five-step ramp of colours its grass tufts are drawn in; the engine's GRASS if left out.
    - spectators: figures drawn every frame that react to the play ({ x, y, yaw, pose, cheer, palette }, see draw.js's
      drawKids). [] for none. Chill mode has nobody watching: they are not drawn, and their props are left out.
+   - matchMarks (optional): draws what is only there in a match into each frame, on the ground before the figures
+     (the park's boundary rope); left out in chill mode, so it is not baked.
    The game reads the scene in play through scene(), at the moment it needs it: never keep scene() or anything in it
    in a module-level constant, since the scene can change after the modules load. */
 export const SCENES = { lane: LANE, park: PARK };

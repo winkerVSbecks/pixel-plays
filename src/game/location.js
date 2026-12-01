@@ -13,12 +13,12 @@ import { PARK_MATCH } from './scenes/park-match.js';
      gone, never out), off (off a wall or fence), offProp (off a prop with a bounce of its own: a tree), lost (away
      off the open side).
    - fields, target, rules: what a scored match there plays to. null is the Compound's: the lane's field placings
-     (constants.js FIELDS), the level's target range (difficulty.js) and the lane's house rules (fielding.js stepLive:
-     a wall is 4 or 6, clear over a house is out). The Park's are in scenes/park-match.js (its target and rules are
-     still the Compound's for now). Read where noted:
+     (constants.js FIELDS), the level's target range (difficulty.js) and the lane's house rules (fielding.js
+     compoundRules: a wall is 4 or 6, clear over a house is out). The Park's are in scenes/park-match.js:
      - fields: { FIELDS, FIELD_NAMES } in constants.js's shape (read by match.js placings())
      - target(level): the [lo, hi] range the chase target is drawn from at a level (read by match.js newMatch)
-     - rules: how an end-of-ball event scores (to be read in fielding.js stepLive, where 'over' is decided) */
+     - rules(e, b): how the event that ends a hit ball scores, as an outcome { runs, out, how }, or null to play on
+       until it can be told (read by fielding.js stepLive) */
 export const LOCATIONS = {
   compound: {
     id: 'compound', name: 'Compound', scene: 'lane',
@@ -30,7 +30,7 @@ export const LOCATIONS = {
     id: 'park', name: 'Park', scene: 'park',
     about: 'Inside railings',
     chill: { over: 'over the fence, onto the road', off: 'off the fence', offProp: 'off a tree', lost: 'away across the grass' },
-    target: null, rules: null, ...PARK_MATCH,
+    ...PARK_MATCH,
   },
 };
 export const LOCATION_IDS = Object.keys(LOCATIONS);

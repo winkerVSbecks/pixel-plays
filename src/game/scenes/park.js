@@ -2,10 +2,10 @@
 // three trees and a few shrubs, then a road and a ring of houses outside. The side nearest the camera is open and
 // fades into the white page.
 import {
-  bayerAt, box, capture, castShadow, clamp, growTree, hash, KIND_GRASS, kinds, leaves, noise, plot, rampOf, rgb,
-  setCapture, sphere,
+  bayerAt, box, capture, castShadow, clamp, growTree, H, hash, KIND_GRASS, kinds, leaves, noise, pix, plot, project, rampOf,
+  rgb, setCapture, sphere, W, zb,
 } from '../../engine.js';
-import { BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, CHALK_Y, CREASE_X, EDGE_Y, HOUSE_D, PARAPET, PITCH_Y, STUMPS_X, STUMPS_Z } from '../constants.js';
+import { BACKSTOP, BATTER, BOWL_LINE_X, BOWLER, CHALK_Y, CREASE_X, EDGE_Y, HAIR, HOUSE_D, PARAPET, PITCH_Y, SKIN, STUMPS_X, STUMPS_Z } from '../constants.js';
 import { bakeGround, finishBake } from './common.js';
 import { brickwork, GLASS, paint, plaster, STONE, wallShadow } from './houses.js';
 
@@ -17,8 +17,9 @@ import { brickwork, GLASS, paint, plaster, STONE, wallShadow } from './houses.js
    Outside the railings, measured outwards from them: a verge, the kerb, the road, the footpath, then house fronts,
    except behind the batter, where the footpath ends at low front-garden walls so the road on that side stays in view. */
 export const FAR = -12.6, RIGHT = -7.6, BACK = 12.2, END = 6.4; // END: where the side railings stop on the open side
-// the open side's boundary in a match, as far out as the Compound's chalk
-export const ROPE_Y = CHALK_Y;
+/* the rope along the open side: the boundary in a match, as far out as the Compound's chalk (chill mode has none, so
+   it is not drawn then). It is laid on the grass from the far railing to the back one, pegged every ROPE_PEG */
+export const ROPE_Y = CHALK_Y, ROPE_PEG = 2.2;
 const FENCE_H = 1.2, BACK_H = .9, GATE_X = -.2, GATE_HW = .7, GATE_H = .95, POST_GAP = 2.4;
 const KERB = .5, ROAD = .65, PAVE = 2.6, FACE = 3.6;            // outward distances from the railing line
 const ROW_END = 5.8;                                           // the house rows stop short of the open side
@@ -430,6 +431,49 @@ function bake() {
   finishBake();
 }
 
+/* ---------- the rope (a match only) ----------
+   A faded white rope laid on the grass along the open side, sagging a little between short wooden pegs, frayed and
+   lost under the grass in places. It is drawn into every frame of a match (see draw.js), not baked, so the park
+   looks the same as ever in chill mode. The pixels are worked out once: the projection never changes */
+const ROPE = [rgb(244, 240, 222), rgb(220, 214, 192)], ROPE_UNDER = rgb(112, 100, 66), PEG = rampOf([138, 98, 62]);
+let ropeDots = null;
+// the rope as canvas pixels: [index, depth, colour], each with the shadow it casts on the pixel below it
+function ropePixels() {
+  const dots = [], x0 = FAR + .15, x1 = BACK - .15, n = Math.round((x1 - x0) / ROPE_PEG), seen = new Set();
+  for (let x = x0; x <= x1; x += .03) {
+    // the sag between pegs, and a gentle wander along its length
+    const u = ((x - x0) / ((x1 - x0) / n)) % 1, y = ROPE_Y + Math.sin(u * Math.PI) * .07 + (noise(x * .7, 3) - .5) * .08;
+    const p = project(x, y, .04), ix = p.sx | 0, iy = p.sy | 0, i = iy * W + ix;
+    if (ix < 0 || iy < 0 || ix >= W || iy >= H - 1 || seen.has(i)) continue;
+    seen.add(i);
+    // frayed, or lost in the grass, here and there
+    if (noise(x * 2.3, 8) > .74 && hash(ix, iy) > .35) continue;
+    dots.push([i, p.d, ROPE[hash(ix, iy + 5) > .8 ? 1 : 0]], [i + W, p.d - .05, ROPE_UNDER]);
+  }
+  // the pegs: short stakes, poking up through it
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + (x1 - x0) * k / n;
+    for (let z = .02; z <= .24; z += .03) for (const [dx, t] of [[-.04, 3], [.04, 1]]) {
+      const p = project(x + dx, ROPE_Y - dx, z);
+      dots.push([(p.sy | 0) * W + (p.sx | 0), p.d + .01, PEG[t]]);
+    }
+  }
+  return dots;
+}
+// drawn over the ground and anything baked lower than it, never over a railing or a trunk in front of it
+function drawRope() {
+  for (const [i, d, c] of ropeDots ||= ropePixels()) if (d > zb[i] - .06) { zb[i] = Math.max(zb[i], d); pix[i] = c; }
+}
+
+/* ---------- spectators (a match only) ----------
+   Two neighbours on the verge outside the right-hand railing, just short of the gate: a man leaning on the railing
+   and a girl beside him. They cheer a boundary and a win (draw.js drawKids) */
+const WATCHERS = [
+  { x: -1.9, y: RIGHT - .32, pose: { scale: .92, lean: .22, stance: .1, armR: .7, armL: .75 }, cheer: { scale: .92, stance: .14, armR: -2.7, armL: -2.5 }, palette: { shirt: [92, 132, 178], stripe: [92, 132, 178], legs: [64, 60, 58], skin: SKIN[2], hair: HAIR[3] } },
+  { x: -1.3, y: RIGHT - .36, pose: { scale: .64, stance: .06, armR: .2, armL: .3 }, cheer: { scale: .64, stance: .1, armR: -2.8, armL: -2.9 }, palette: { shirt: [132, 200, 184], stripe: [132, 200, 184], legs: [70, 84, 120], skin: SKIN[0], hair: HAIR[2] } },
+];
+for (const k of WATCHERS) k.yaw = Math.atan2(BATTER.y - k.y, BATTER.x - k.x);
+
 /* ---------- bounds and props ---------- */
 export const TREES = [[5.8, RIGHT + 1.2, .95], [FAR + 1.3, -4.6, 1.3], [FAR + 1.5, 3.6, 1.2]];
 /* the railings and the gate are walls (see ../scene.js), each with its span along the line. A ball clear over one
@@ -449,6 +493,7 @@ export const PARK = {
       { id: 'back', axis: 'x', at: BACK, facing: -1, span: [RIGHT - .5, END], top: () => BACK_H, far: far(GW_H) },
     ],
     boundary: { x: Infinity, y: Infinity },   // no chalk: there is no score in chill mode
+    matchBoundary: { x: Infinity, y: ROPE_Y }, // in a match, the rope along the open side
     edge: { x: Infinity, y: EDGE_Y },
   },
   // the bin behind the stumps (the backstop), the stack of bricks the batter defends, and the three tree trunks
@@ -464,5 +509,6 @@ export const PARK = {
     { x0: SCOOTER_X - .5, y0: RIGHT - PAVE + .3, x1: SCOOTER_X + .52, y1: RIGHT - PAVE + .6, h: .6, bounce: .3 },
   ],
   spots: { batter: BATTER, bowler: BOWLER, stumps: { x: STUMPS_X, y: PITCH_Y }, backstop: BACKSTOP },
-  spectators: [],
+  spectators: WATCHERS,
+  matchMarks: drawRope,
 };

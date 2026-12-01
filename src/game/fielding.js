@@ -73,6 +73,14 @@ function gatherer(b) {
   return null;
 }
 const runsFor = dist => RUN_DIST.findIndex(r => dist < r) < 0 ? 3 : RUN_DIST.findIndex(r => dist < r);
+/* the Compound's house rules: clean over a house front is lost in the neighbour's, and the batter is out (a ground
+   shot never climbs that high; if one did, it would count as reaching the wall). The wall or the chalk is 6 on the
+   full, 4 if it bounced first or was a ground shot */
+function compoundRules(e, b) {
+  const capped = b.shotType === 'ground';
+  if (e.how === 'over' && !capped) return { runs: 0, out: true, how: 'over the wall' };
+  return { runs: e.touched || capped ? 4 : 6, out: false, how: e.how === 'over' ? 'wall' : e.how };
+}
 // step the live ball and the chase up to the delivery's clock, and settle the ball as soon as something ends it
 export function stepLive(d) {
   if (chill()) return stepChill(d);
@@ -84,16 +92,13 @@ export function stepLive(d) {
     if (b.bounces > bounces) sfx('bounce', -vz / 7);
     stepFielders(d, PHYS_DT);
     const e = b.event;
-    if (e && e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); }
+    if (e && e !== d.event) { d.event = e; if (e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); } }
     if (e) {
-      // (the house rules below are the Compound's. Seam for task 2: a location's own rules (location().rules, see
-      // ./location.js) will be read here, to score the event its way)
-      // clean over a house front: lost in the neighbour's, and the batter is out (a ground shot never climbs that
-      // high; if one did, it would count as reaching the wall)
-      const capped = b.shotType === 'ground';
-      if (e.how === 'over' && !capped) return finish(d, 'hit', { runs: 0, out: true, how: 'over the wall' });
-      // the wall or the chalk: 6 on the full, 4 if it bounced first or was a ground shot
-      return finish(d, 'hit', { runs: e.touched || capped ? 4 : 6, out: false, how: e.how === 'over' ? 'wall' : e.how });
+      // the location's house rules score it (see ./location.js). The park's may wait to see where a ball over its
+      // railings comes down: until then it plays on out of every fielder's reach
+      const o = (location().rules || compoundRules)(e, b);
+      if (o) return finish(d, 'hit', o);
+      continue;
     }
     const f = gatherer(b);
     if (f) {
@@ -184,8 +189,10 @@ export function passStumps(d) {
 }
 /* settle the ball. outcome = { runs, out, how } where how is 'wall' or 'chalk' (4 or 6), 'fielded' (0 to 3, with
    by and dist), 'caught' (out, with by; by 'bowler' reads "caught and bowled"), 'over the wall' (out), 'bowled'
-   (out), or 'beaten' (missed or left, into the drum, no run) */
-const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : o.how === 'over the wall' ? 'over the wall, out' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
+   (out), or 'beaten' (missed or left, into the drum, no run). The park adds 'road' and 'gardens' (6: over a railing
+   on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost) */
+export const LOST_OUT = ['over the wall', 'over the houses'];
+const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
 // chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)
 // (the places it went are said in the location's words: see ./location.js)
 const CHILL_TEXT = (o, w = location().chill) => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
