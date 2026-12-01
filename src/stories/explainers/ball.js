@@ -18,7 +18,7 @@ const MARKUP = `
   <label class="visual-field">Climb <output data-role="liftv" class="readout"></output>
     <input data-role="lift" type="range" min="-10" max="55" step="1" value="30" aria-label="Climb, degrees"></label>
 </div>
-<svg class="map" data-role="map" viewBox="-310 -144 620 328" role="img" aria-label="The lane seen from the game camera, with the ball's path and the fielders"></svg>
+<svg class="map" data-role="map" viewBox="-310 -144 620 328" role="img" aria-label="The Compound seen from the game camera, with the ball's path and the fielders"></svg>
 <div class="legend"><span><i style="background:var(--chart-1)"></i>on the full (catchable)</span><span><i style="background:var(--chart-3)"></i>after a bounce, or a clean grounded shot (only fielded)</span><span><i style="background:var(--chart-2)"></i>fielder who gets there</span></div>
 <svg class="side" data-role="side" viewBox="0 0 620 120" role="img" aria-label="Ball height over time"></svg>
 <div class="visual-controls">

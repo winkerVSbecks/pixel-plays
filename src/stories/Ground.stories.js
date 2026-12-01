@@ -13,7 +13,7 @@ export default {
 };
 
 const LABELS = {
-  lane: 'The empty lane: houses along two sides, the pitch, props and trees, no players',
+  lane: 'The empty Compound: houses along two sides, the pitch, props and trees, no players',
   park: 'The empty park, no players',
 };
 const render = ({ scene, time, scale }) => {

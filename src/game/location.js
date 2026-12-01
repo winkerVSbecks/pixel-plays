@@ -22,7 +22,7 @@ export const LOCATIONS = {
   compound: {
     id: 'compound', name: 'Compound', scene: 'lane',
     about: 'Between the houses',
-    chill: { over: 'over the roofs, gone', off: 'off the wall', offProp: 'off the wall', lost: 'away down the lane' },
+    chill: { over: 'over the roofs, gone', off: 'off the wall', offProp: 'off the wall', lost: 'away past the chalk' },
     fields: null, target: null, rules: null,
   },
   park: {

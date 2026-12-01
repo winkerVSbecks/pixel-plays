@@ -20,7 +20,7 @@ mount({
     'The wedge on the landing ring shows which way and how far the ball will move. Hit with it for more runs and more risk. Hit across it and the ball slows, goes off line, or edges to a catch. The bigger the wedge, the worse. A moving ball scores one step less unless timed perfectly; hitting across it always does.',
     'Scoring in the Compound: a house wall (or past the chalk line) is 4 if the ball bounces first, 6 on the full. Ground shots are 4 even on the full. Everywhere, a ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
     'You\'re out if the ball hits the bricks, or is caught before touching the ground or a wall. In the Compound you\'re also out if it clears the houses. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
-    'Location, chosen before each match: the Compound, a lane between houses, or the Park, grass and trees inside railings.',
+    'Location, chosen before each match: the Compound, a paved space between houses, or the Park, grass and trees inside railings.',
     {
       text: 'Difficulty, chosen before each match. Each level adds to the last:',
       items: [
