@@ -176,7 +176,7 @@ playButton.addEventListener('click', () => {
   save(STORE.location, chosenLocation);
   save(STORE.team, chosenTeam.id);
   chooseTeam(chosenTeam.id);
-  track('Gully Cricket: Play', chosenChill ? { mode: 'chill' } : { mode: 'match', stars: chosenLevel });
+  track('Gully Cricket: Play', chosenChill ? { mode: 'chill', location: chosenLocation } : { mode: 'match', stars: chosenLevel, location: chosenLocation });
 });
 export function openPicker() {
   // (not while the deciding ball plays out: the result and celebration are always seen first; see renderHud)

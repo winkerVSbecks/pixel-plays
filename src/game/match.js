@@ -87,7 +87,7 @@ export function endMatch() {
   sr.textContent = text + ' · ';
   nodes.status.replaceChildren(sr, 'tap to play again');
   renderHud();
-  track('Gully Cricket: Result', { result: m.result, stars: difficulty().stars });
+  track('Gully Cricket: Result', { result: m.result, stars: difficulty().stars, location: location().id });
 }
 // after the result, a tap, click or key goes back to the team picker with your team already picked
 export function replay() {
