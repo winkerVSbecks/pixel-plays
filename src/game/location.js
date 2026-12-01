@@ -1,0 +1,55 @@
+// The location: where you play, the Compound (the lane between the houses) or the Park. Pure state and a getter/setter,
+// with no DOM, so stories and scripted runs can set it before they draw or play. The mode (a match or chill mode,
+// ./mode.js) and the location are independent: any mode can be played at any location.
+import { scene, setScene } from './scene.js';
+
+/* each location is shown in a scene (../scene.js), and carries what differs from place to place:
+   - id: its name ('compound' or 'park'): the key in LOCATIONS, what is saved and what analytics reports.
+   - name, about: its label and one-line description on the welcome screen.
+   - scene: the SCENES id it is played in. The Compound's scene keeps its old code id, 'lane'.
+   - chill: chill mode's words for a ball there (see fielding.js's CHILL_TEXT): over (clear over a wall or fence:
+     gone, never out), off (off a wall or fence), offProp (off a prop with a bounce of its own: a tree), lost (away
+     off the open side).
+   - fields, target, rules: what a scored match there plays to. null is the Compound's: the lane's field placings
+     (constants.js FIELDS), the level's target range (difficulty.js) and the lane's house rules (fielding.js stepLive:
+     a wall is 4 or 6, clear over a house is out). The Park's own are task 2; these are the seams it fills, read
+     where noted:
+     - fields: { FIELDS, FIELD_NAMES } in constants.js's shape (read by match.js placings())
+     - target(level): the [lo, hi] range the chase target is drawn from at a level (read by match.js newMatch)
+     - rules: how an end-of-ball event scores (to be read in fielding.js stepLive, where 'over' is decided) */
+export const LOCATIONS = {
+  compound: {
+    id: 'compound', name: 'Compound', scene: 'lane',
+    about: 'A lane between houses. A house is 4 or 6, and over a roof is out.',
+    chill: { over: 'over the roofs, gone', off: 'off the wall', offProp: 'off the wall', lost: 'away down the lane' },
+    fields: null, target: null, rules: null,
+  },
+  park: {
+    id: 'park', name: 'Park', scene: 'park',
+    about: 'Grass and trees inside railings, with the road beyond.',
+    chill: { over: 'over the fence, onto the road', off: 'off the fence', offProp: 'off a tree', lost: 'away across the grass' },
+    fields: null, target: null, rules: null,
+  },
+};
+export const LOCATION_IDS = Object.keys(LOCATIONS);
+export const DEFAULT_LOCATION = 'compound';
+// an id as saved or typed, made current: the scene's code id 'lane' is the Compound (or null if it is neither)
+export const locationId = id => {
+  const k = id === 'lane' ? 'compound' : id;
+  return LOCATIONS[k] ? k : null;
+};
+
+let current = LOCATIONS[DEFAULT_LOCATION];
+// the location in play (an entry of LOCATIONS)
+export const location = () => current;
+/* set the location ('compound' or 'park'; 'lane' is taken as the Compound). It sets the scene but draws nothing:
+   bake() it where it is shown (as window.__cricket.setLocation and the welcome screen do). Returns whether the scene
+   changed */
+export function setLocation(id) {
+  const k = locationId(id);
+  if (!k) throw new Error('no location ' + id + ' (' + LOCATION_IDS.join(' or ') + ')');
+  current = LOCATIONS[k];
+  const was = scene();
+  setScene(current.scene);
+  return scene() !== was;
+}

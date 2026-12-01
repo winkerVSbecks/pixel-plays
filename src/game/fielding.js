@@ -17,6 +17,7 @@ import { burst, DUST } from './fx.js';
 import { sfx } from './sound.js';
 import { difficulty } from './difficulty.js';
 import { CHILL, chill } from './mode.js';
+import { location } from './location.js';
 
 /* ---------- fielding ----------
    At the hit the ball's whole path is replayed ahead of time (same fixed steps, so it is exact) to find the first
@@ -83,8 +84,12 @@ export function stepLive(d) {
     if (b.bounces > bounces) sfx('bounce', -vz / 7);
     stepFielders(d, PHYS_DT);
     const e = b.event;
+    // (the Compound's chalk means nothing in chill mode: the ball plays on, and a wall it reaches after is still heard)
+    if (e && e.how === 'chalk') b.event = null;
     if (e && e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); }
     if (e) {
+      // (the house rules below are the Compound's. Seam for task 2: a location's own rules (location().rules, see
+      // ./location.js) will be read here, to score the event its way)
       // clean over a house front: lost in the neighbour's, and the batter is out (a ground shot never climbs that
       // high; if one did, it would count as reaching the wall)
       const capped = b.shotType === 'ground';
@@ -126,6 +131,8 @@ function stepChill(d) {
     // after his follow-through he turns to watch it
     if (b.t > .3) bw.yaw = facing(bw, b);
     const e = b.event;
+    // clear over a wall or fence (a house front, the park's railings): gone, never out. 'over the fence' is chill mode's
+    // name for it at every location; the status says it in the location's words
     if (b.over) return finish(d, 'hit', { runs: 0, out: false, how: 'over the fence' });
     if (e && e.how === 'wall') {
       // a thump for each knock that has some pace (a ball resting against a fence makes no sound), then play on: the
@@ -179,9 +186,10 @@ export function passStumps(d) {
    (out), or 'beaten' (missed or left, into the drum, no run) */
 const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : o.how === 'over the wall' ? 'over the wall, out' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
 // chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)
-const CHILL_TEXT = o => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
-  : o.how === 'over the fence' ? 'over the fence, onto the road' : o.how === 'lost' ? 'away across the grass' : o.how === 'fielded' ? 'stopped by the bowler'
-  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? 'off a tree' : 'off the fence') : 'played';
+// (the places it went are said in the location's words: see ./location.js)
+const CHILL_TEXT = (o, w = location().chill) => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
+  : o.how === 'over the fence' ? w.over : o.how === 'lost' ? w.lost : o.how === 'fielded' ? 'stopped by the bowler'
+  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? w.offProp : w.off) : 'played';
 function finish(d, result, outcome) {
   d.stage = 'done';
   d.timer = DONE_T;

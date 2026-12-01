@@ -2,6 +2,15 @@
 import { clamp } from '../engine.js';
 import { BALL_R, BOUNCE, BOUNCE_MIN, GRAVITY, PROP_BOUNCE, ROLL, SKID, VERGE_ROLL, WALL_BOUNCE } from './constants.js';
 import { scene } from './scene.js';
+import { chill } from './mode.js';
+
+// the props in play: a spectator's own (the kids on the step) only while they are there to watch, not in chill mode
+let propsOf = null, noSpectators = null;
+function propsInPlay(props) {
+  if (!chill()) return props;
+  if (propsOf !== props) { propsOf = props; noSpectators = props.filter(p => !p.spectator); }
+  return noSpectators;
+}
 
 // where the loose ball is resting or bouncing: the paving, or the top of a prop it is above
 function floorUnder(b, props) {
@@ -63,7 +72,7 @@ export function stepBall(b, dt) {
   b.t += dt;
   if (b.gone) return;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= GRAVITY * dt;
-  const { props, bounds: { walls, boundary, edge } } = scene();
+  const { bounds: { walls, boundary, edge } } = scene(), props = propsInPlay(scene().props);
   const floor = floorUnder(b, props), past = b.x > boundary.x || b.y > boundary.y;
   if (b.z < floor + BALL_R) {
     b.z = floor + BALL_R;

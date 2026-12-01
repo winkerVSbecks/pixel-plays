@@ -14,7 +14,7 @@ import { G, last, POSE_BOWLER, setLast, setTeams } from './game/state.js';
 import { aerial, setAerial, setStatus } from './game/hud.js';
 import { reseed, rng } from './game/rng.js';
 import { ballAt, bowl, swingAt } from './game/delivery.js';
-import { clearWalk, fieldFor, hidesView, newMatch, renderHud, replay, resultText, setField } from './game/match.js';
+import { clearWalk, fieldFor, hidesView, newMatch, placings, renderHud, replay, resultText, setField } from './game/match.js';
 import { update } from './game/update.js';
 import { dirFromScreen, draw, roseCenter } from './game/draw.js';
 import { aimDir, heldArrows, heldDirKeys, keyDir, setHookAim, shotFor } from './game/input.js';
@@ -23,6 +23,7 @@ import { chooseTeam, openPicker } from './game/picker.js';
 import { simulate } from './game/simulate.js';
 import { difficulty, LEVELS, setDifficulty } from './game/difficulty.js';
 import { CHILL, mode, setMode } from './game/mode.js';
+import { location, LOCATION_IDS, LOCATIONS, setLocation } from './game/location.js';
 
 /* ---------- boot ---------- */
 addEventListener('resize', fit);
@@ -88,7 +89,7 @@ window.__cricket = {
   force(opts) { G.force = opts || {}; return G.force; },
   // fix the field placing (a FIELDS name) for every following ball until cleared with null; fielders snap to it now
   field(name) {
-    if (name != null && !FIELDS[name]) throw new Error('no field ' + name);
+    if (name != null && !placings().FIELDS[name]) throw new Error('no field ' + name);
     G.forceField = name || null;
     setField(name || fieldFor(G.over), true);
     return G.fielders.map(f => ({ name: f.name, x: f.x, y: f.y }));
@@ -130,15 +131,20 @@ window.__cricket = {
   // difficulty, 1 to 5 stars (see game/difficulty.js): setDifficulty(n) sets it for the next ball and the next
   // match's target (it is not saved; the welcome screen saves its own choice); difficulty() is the level in play
   setDifficulty(stars) { const lv = setDifficulty(stars); renderHud(); return lv; }, difficulty, LEVELS,
-  // the scene: setScene(id) plays on in that scene (a SCENES id, 'lane' or 'park'), baked and drawn now; scene() is
-  // the id in play. It changes the place only, not the match or the rules
+  // the location: setLocation(id) plays on at that location ('compound' or 'park', see game/location.js), its scene
+  // baked and drawn now; location() is the id in play; LOCATIONS the ids. Like setScene, it changes the place only,
+  // not the match in play (the welcome screen's choice is saved; this is not)
+  setLocation(id) { if (setLocation(id)) bake(); draw(); return location().id; },
+  location: () => location().id, LOCATIONS: LOCATION_IDS, locations: LOCATIONS,
+  // the scene: setScene(id) shows that scene (a SCENES id, 'lane' or 'park'), baked and drawn now, without changing
+  // the location (for looking at a scene; setLocation is how the game picks one); scene() is the id in play
   setScene(id) { setScene(id); bake(); draw(); return scene().id; },
   scene: () => scene().id, SCENES: Object.keys(SCENES),
-  // the mode: setMode('chill') starts chill mode now (the park, 5 stars, no fielders, no score; see game/mode.js), and
-  // setMode('match') a new match in the lane at the stars in play before it (teams unchanged; on the welcome screen it
-  // only sets the mode, for Play). mode() is the mode in play; CHILL is chill mode's settings
+  // the mode: setMode('chill') starts chill mode now (5 stars, no fielders, no score; see game/mode.js), and
+  // setMode('match') a new match at the stars in play before it (teams unchanged; on the welcome screen it only sets
+  // the mode, for Play). Either plays at the location in play. mode() is the mode in play; CHILL its settings
   setMode(id) {
-    if (setMode(id)) bake();
+    setMode(id);
     if (G.phase !== 'pick') newMatch();
     renderHud(); draw();
     return mode();

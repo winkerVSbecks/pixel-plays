@@ -11,15 +11,20 @@ import { nextType, range, rng, walkPose } from './rng.js';
 import { openPicker } from './picker.js';
 import { difficulty, LEVELS, starText } from './difficulty.js';
 import { CHILL, chill } from './mode.js';
+import { location } from './location.js';
 import { track } from '../analytics.js';
 
 /* ---------- the match ----------
    Every ball counts (there are no extras). The chase is won as soon as the runs reach the target; it is lost when
    the wickets or the balls run out first, and tied if it stops exactly one short. The ball that decides it still
    plays out; the result goes up when its DONE_T is over (see update) */
+// the range a chase target is drawn from at the level in play: the location's own, or the level's (see ./location.js)
+const targetRange = () => location().target ? location().target(difficulty()) : difficulty().target;
+// the field placings at the location in play: its own, or the lane's (see ./location.js)
+export const placings = () => location().fields || { FIELDS, FIELD_NAMES };
 export function newMatch(target) {
   if (chill()) return newChill();
-  G.match = { target: target || Math.round(range(difficulty().target)), runs: 0, wkts: 0, balls: 0, thisOver: [], result: null, how: null, endT: null };
+  G.match = { target: target || Math.round(range(targetRange())), runs: 0, wkts: 0, balls: 0, thisOver: [], result: null, how: null, endT: null };
   G.phase = 'idle';
   const celebrated = !!G.cele;
   G.cele = null;
@@ -155,7 +160,7 @@ function resetDelivery() {
   G.balls = 0; G.over = 0; G.ballInOver = 0;
   G.overType = rng() < .5 ? 'fast' : 'spin';
   // a new order of field placings, never the same one two overs running
-  const order = FIELD_NAMES.slice();
+  const order = placings().FIELD_NAMES.slice();
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   G.fieldOrder = order;
   setField(fieldFor(0), true);
@@ -166,7 +171,7 @@ export const nextField = () => fieldFor(G.ballInOver >= 6 ? G.over + 1 : G.over)
 // send the fielders to a placing (snap puts them straight there)
 export function setField(name, snap) {
   G.field = name;
-  FIELDS[name].forEach((s, k) => {
+  placings().FIELDS[name].forEach((s, k) => {
     const f = G.fielders[k];
     if (!f) return;  // chill mode has no fielders
     f.name = s.name; f.home = { x: s.x, y: s.y };

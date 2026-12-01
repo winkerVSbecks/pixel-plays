@@ -7,6 +7,7 @@ import { nodes } from './hud.js';
 import { newMatch } from './match.js';
 import { difficulty, LEVELS, setDifficulty } from './difficulty.js';
 import { CHILL, chill, setMode } from './mode.js';
+import { setLocation } from './location.js';
 import { track } from '../analytics.js';
 import { bake } from './scene.js';
 
@@ -30,7 +31,7 @@ let chosenTeam = TEAMS.find(t => t.id === load(STORE.team)) || TEAMS[0], chosenL
 // the saved difficulty is in play from the first match, and so is a saved chill mode (its park is behind the screen)
 const savedLevel = Number(load(STORE.level));
 if (LEVELS[savedLevel - 1]) chosenLevel = setDifficulty(savedLevel).stars;
-if (load(STORE.mode) === 'chill') { chosenChill = true; setMode('chill'); }
+if (load(STORE.mode) === 'chill') { chosenChill = true; setMode('chill'); setLocation('park'); }
 
 const teamButtons = TEAMS.map(t => {
   const b = document.createElement('button');
@@ -123,7 +124,8 @@ picker.addEventListener('close', () => {
 });
 playButton.addEventListener('click', () => {
   // the mode first (it brings the fielders back for a match, or takes them off), then the stars for a match
-  if (setMode(chosenChill ? 'chill' : 'match')) bake();
+  setMode(chosenChill ? 'chill' : 'match');
+  if (setLocation(chosenChill ? 'park' : 'compound')) bake();
   if (!chosenChill) setDifficulty(chosenLevel);
   save(STORE.level, chosenLevel);
   save(STORE.mode, chosenChill ? 'chill' : 'match');
