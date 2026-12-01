@@ -81,6 +81,8 @@ function compoundRules(e, b) {
   if (e.how === 'over' && !capped) return { runs: 0, out: true, how: 'over the wall' };
   return { runs: e.touched || capped ? 4 : 6, out: false, how: e.how === 'over' ? 'wall' : e.how };
 }
+// a round prop with a bounce of its own that is not the backstop behind the stumps is a tree trunk
+const isTrunk = p => { const bin = scene().spots.backstop; return p.r != null && !(p.x === bin.x && p.y === bin.y); };
 // step the live ball and the chase up to the delivery's clock, and settle the ball as soon as something ends it
 export function stepLive(d) {
   if (chill()) return stepChill(d);
@@ -91,6 +93,8 @@ export function stepLive(d) {
     stepBall(b, PHYS_DT);
     if (b.bounces > bounces) sfx('bounce', -vz / 7);
     stepFielders(d, PHYS_DT);
+    // (noted for the result: a ball off a tree trunk, which the park's rules leave in play but uncatchable)
+    if (b.propHit && isTrunk(b.propHit.prop)) d.tree = true;
     const e = b.event;
     if (e && e !== d.event) { d.event = e; if (e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); } }
     if (e) {
@@ -149,10 +153,10 @@ function stepChill(d) {
     }
     // a tree has a bounce of its own, so it raises no event: ball.js notes the knock as b.propHit instead (a round
     // prop that is not the bin behind the stumps is a trunk)
-    const k = b.propHit, bin = scene().spots.backstop;
+    const k = b.propHit;
     if (k) {
       b.propHit = null;
-      if (k.prop.r != null && !(k.prop.x === bin.x && k.prop.y === bin.y)) {
+      if (isTrunk(k.prop)) {
         if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(k.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * .7); d.knockT = b.t; }
         d.knocks = (d.knocks || 0) + 1; d.knockProp = true;
       }
@@ -209,7 +213,7 @@ function finish(d, result, outcome) {
     dt: sw ? sw.dt : null, against: sw ? sw.against : false, result,
   };
   const b = G.ball;
-  if (result === 'hit') Object.assign(G.last, { shot: d.shot, cross: d.cross, edge: d.edge, touched: b.event ? b.event.touched : b.touched, grounded: !!b.grounded, bounces: b.bounces, at: { x: b.x, y: b.y, z: b.z }, t: b.t });
+  if (result === 'hit') Object.assign(G.last, { shot: d.shot, cross: d.cross, edge: d.edge, touched: b.event ? b.event.touched : b.touched, grounded: !!b.grounded, bounces: b.bounces, at: { x: b.x, y: b.y, z: b.z }, t: b.t, tree: !!d.tree });
   const o = outcome || (result === 'bowled' ? { runs: 0, out: true, how: 'bowled' } : { runs: 0, out: false, how: 'beaten' });
   Object.assign(G.last, o, { field: G.field });
   G.history.push(G.last);

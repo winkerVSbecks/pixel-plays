@@ -469,7 +469,7 @@ function drawRope() {
    Two neighbours on the verge outside the right-hand railing, just short of the gate: a man leaning on the railing
    and a girl beside him. They cheer a boundary and a win (draw.js drawKids) */
 const WATCHERS = [
-  { x: -1.9, y: RIGHT - .32, pose: { scale: .92, lean: .22, stance: .1, armR: .7, armL: .75 }, cheer: { scale: .92, stance: .14, armR: -2.7, armL: -2.5 }, palette: { shirt: [92, 132, 178], stripe: [92, 132, 178], legs: [64, 60, 58], skin: SKIN[2], hair: HAIR[3] } },
+  { x: -1.9, y: RIGHT - .32, pose: { scale: .92, lean: .22, stance: .1, armR: .7, armL: .75 }, cheer: { scale: .92, stance: .14, armR: -2.7, armL: -2.5 }, palette: { shirt: [234, 226, 202], stripe: [234, 226, 202], legs: [64, 60, 58], skin: SKIN[2], hair: HAIR[3] } },
   { x: -1.3, y: RIGHT - .36, pose: { scale: .64, stance: .06, armR: .2, armL: .3 }, cheer: { scale: .64, stance: .1, armR: -2.8, armL: -2.9 }, palette: { shirt: [132, 200, 184], stripe: [132, 200, 184], legs: [70, 84, 120], skin: SKIN[0], hair: HAIR[2] } },
 ];
 for (const k of WATCHERS) k.yaw = Math.atan2(BATTER.y - k.y, BATTER.x - k.x);

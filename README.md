@@ -24,13 +24,34 @@ Before each match the welcome screen asks for your team (nine kits; the fielding
 | 4 | hard | As 3, with no timing cue: judge the swing yourself. |
 | 5 | expert | As 4, with no movement wedge on the landing ring, and the ball moves 25% more off the pitch. |
 
-All the values are in `src/game/difficulty.js`.
+All the values are in `src/game/difficulty.js`. The targets are the Compound's; the Park has its own, a few runs higher (see the Park below).
 
 ## Location
 The welcome screen's **Location** group, between the teams and Difficulty, picks where you play: the **Compound** (the paved space between the houses, the game's original scene) or the **Park** (grass and trees inside railings, with the road beyond). Choosing one shows it behind the screen at once; closing the screen without Play puts back the one in play. A match and chill mode can each be played at either. The choice is remembered: a first visit starts in the Compound, and someone who last played chill mode before there was a choice keeps the park.
 
-- The house rules in the Rules popup are the Compound's: a house wall is 4 or 6, and a ball clear over the houses is out. A scored match in the Park plays with the Compound's field placings and rules for now; its own placings, rules and targets are still to come.
-- In code, the location is `src/game/location.js`: `location()` is the one in play and `setLocation(id)` changes it (`'compound'` or `'park'`). It sets the scene (`'lane'` for the Compound, `'park'`) and nothing else. Each location carries chill mode's words for a ball there and, for a match, `fields`, `target` and `rules` (null for the Compound's), the seams for the Park's own. For scripted runs, `window.__cricket.setLocation(id)` plays on there and `location()` returns its id. The mode no longer chooses the scene.
+- The Rules popup shows the house rules of the location in play.
+- In code, the location is `src/game/location.js`: `location()` is the one in play and `setLocation(id)` changes it (`'compound'` or `'park'`). It sets the scene (`'lane'` for the Compound, `'park'`) and nothing else. Each location carries chill mode's words for a ball there and, for a match, `fields`, `target` and `rules` (null for the Compound's: `constants.js`, `difficulty.js` and `fielding.js`; the Park's are in `src/game/scenes/park-match.js`). For scripted runs, `window.__cricket.setLocation(id)` plays on there and `location()` returns its id. The mode no longer chooses the scene.
+
+### A match in the Park
+The same chase (5 overs, 3 wickets, the same five fielders and the bowler), with the Park's own house rules, field placings and targets:
+
+- A railing or the gate is 4, after a bounce or on the full.
+- Over a railing on the full, onto the road, is 6 (4 if it bounced or came off a tree first). Clean over the houses across the road is out, a lost ball, as over the wall is in the Compound. The ball plays on until it comes down short of the roofs (6) or clears them (out). Behind the batter there are no houses across the road, only low garden walls, so a ball over those lands in a front garden and is still 6.
+- The open side has a rope, as far out as the Compound's chalk: past it is 4 after a bounce, 6 on the full. The rope is only there in a match (chill mode in the Park is unchanged).
+- A tree trunk is in play: the ball comes back off it and can be fielded, but a ball that has touched a tree can't be caught.
+- A ground shot is worth 4 at most.
+- Two neighbours outside the right-hand railing, by the gate, cheer boundaries and wins.
+
+The field placings are park versions of the Compound's four (ring, leg, off, deep): deeper on the lines a lofted hit takes towards the railings, with every spot inside the railings and the rope, clear of the tree trunks, and out of the batter's view. The fielding side still changes its field between overs.
+
+The Park's targets are tuned by `npm run tune` (`scripts/tune-targets.js`): bots that know each placing's gaps and read the landing ring play whole matches headless in both locations, and the Park's ranges are set so each bot wins about as often there as in the Compound at every level. Three bots differ only in timing (sharp, average, loose). Bots don't use the timing cue, so 3 and 4 stars play the same for them. With 2,000 matches per cell (win %):
+
+| Stars | Compound target | Park target | sharp: Compound / Park | average | loose |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 50–85 | 53–88 | 66.8 / 67.6 | 37.1 / 37.0 | 19.5 / 17.2 |
+| 2 | 60–95 | 62–97 | 51.1 / 51.9 | 20.7 / 21.8 | 6.7 / 7.0 |
+| 3, 4 | 60–95 | 64–99 | 22.6 / 24.5 | 9.0 / 9.3 | 1.2 / 1.3 |
+| 5 | 60–95 | 66–101 | 21.4 / 23.4 | 7.4 / 4.9 | 1.0 / 0.5 |
 
 ## Chill mode
 **chill mode**, after the stars on the welcome screen, is endless batting against one bowler, with nothing to win or lose, at the location chosen. It is its own choice, not a sixth star, and it is remembered like the stars; picking a star level again goes back to a match.
@@ -53,6 +74,7 @@ npm run build            # bundle the game into dist/, with relative paths
 npm run preview          # serve dist/ as it will be deployed
 npm run storybook        # parts of the game in Storybook, at http://localhost:6006/
 npm run build-storybook  # a static Storybook in storybook-static/
+npm run tune             # bots play whole matches in both locations: the win-rate table behind the Park's targets
 ```
 
 Netlify runs `npm run build` and serves `dist/` at https://play-gully-cricket.netlify.app/ (see `netlify.toml`). Old `/cricket/` links redirect to `/`. varun.ca serves the same deploy at https://varun.ca/gully-cricket/, which is the canonical address: the build uses relative asset paths (`vite build --base=./`), so it works at the root and under that prefix alike, and the canonical link and sharing tags in `index.html` point at varun.ca.
@@ -63,13 +85,13 @@ Netlify runs `npm run build` and serves `dist/` at https://play-gully-cricket.ne
 - `src/analytics.js` loads Plausible (reporting to varun.ca's site) only when the page is served from varun.ca, never on localhost, the netlify.app address, Storybook or `npm run art`. `track()` sends two events and does nothing when Plausible isn't loaded: `Gully Cricket: Play` (`mode`: match or chill, `location`: compound or park, and `stars` for a match) when Play is pressed, and `Gully Cricket: Result` (`result`: win, lose or tie, `stars` and `location`) when a match ends. A blocked script changes nothing in the game.
 - `src/engine.js` is the renderer: camera, depth buffer, colour ramps, shadows, edges, figures, trees and wind. `createTarget(canvas)` gives a canvas its own buffers and `useTarget(target)` draws to it, so several canvases can each show a scene.
 - `src/game.js` boots the game: the pause rule, the frame loop and the test controls on `window.__cricket` (freeze, seed, step, advance, swing, setDifficulty, setLocation, setMode, simulate and more).
-- `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the Compound and the default, and `park`, the Park with its railings, gate, trees, road and houses, plus `common`, the bake steps they share, and `houses`, the house builders they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels), `location` (the Compound or the Park), `mode` (a match or chill mode) and `simulate` (headless seeded balls that tally what each shot type does).
-- `src/stories/` holds the Storybook stories: Scene/Ground (the empty Compound, and the empty park), Scene/Park (the park, with a lofted ball and a drive into the gate, in chill mode), Batter, Bowler, Fielding, Ball and UI (the HUD and the welcome screen, each also in chill mode, and the welcome screen at each location). Each story has time, play, rate, seed and difficulty controls.
+- `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the Compound and the default, and `park`, the Park with its railings, gate, trees, road and houses, and its match rope and spectators; `park-match`, the Park's field placings, targets and house rules; plus `common`, the bake steps they share, and `houses`, the house builders they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels), `location` (the Compound or the Park), `mode` (a match or chill mode) and `simulate` (headless seeded balls that tally what each shot type does).
+- `src/stories/` holds the Storybook stories: Scene/Ground (the empty Compound, and the empty park), Scene/Park (the park, with a lofted ball and a drive into the gate, in chill mode), Park match (a four off a railing, a six onto the road, over the houses, a six over the rope, a catch, a ball off a tree, and the Park's four placings), Batter, Bowler, Fielding, Ball and UI (the HUD and the welcome screen, each also in chill mode, and the welcome screen at each location). Each story has time, play, rate, seed and difficulty controls.
 - `src/stories/harness/` drives them: `dom` loads the page markup the game modules expect, `scenario` replays a seeded delivery through the real game modules to any time, and `view` is the story frame and its shared controls.
 - `public/cricket.mp3` is the background track, copied into the build as it is.
 - `public/favicon.svg` is the favicon, a 16×16 pixel red cricket ball with a stitched seam, copied into the build as it is.
 - `public/apple-touch-icon.png` is the same ball as a home-screen icon, and `public/og.png` is the 1200×630 link preview image that the sharing tags in `index.html` point at. The preview is a frame rendered by the game's own engine (a moment staged with the Storybook scenario harness), scaled up by whole pixels, with the title lettered on.
-- `scripts/` makes those three images; `npm run art` regenerates them in Node, with no extra dependencies (`scripts/engine-node.js` stands in for the few browser things the engine touches).
+- `scripts/` makes those three images; `npm run art` regenerates them in Node, with no extra dependencies (`scripts/engine-node.js` stands in for the few browser things the engine touches). `scripts/tune-targets.js` (`npm run tune`) plays bot matches the same way, to tune the Park's targets.
 
 ## Visual rules
 - One small place floating on pure white, with no UI chrome around it.
