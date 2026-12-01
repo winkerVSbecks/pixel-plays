@@ -117,6 +117,26 @@
     margin: 0; padding: 8px 14px; border: 1px solid currentColor; color: var(--ink); background: var(--paper); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #loft[aria-pressed="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
   #loft[hidden] { display: none; }
+  /* the welcome screen on a phone: everything down to Play fits without scrolling at 320 x 640 and 375 x 667, with
+     each tap target still at least 44px. Closer to the screen's edges, less space between the groups, the location
+     descriptions on one line, and the way back to the match beside Play rather than above it */
+  @media (max-width: 480px) {
+    #picker { width: calc(100vw - 16px); max-width: none; max-height: calc(100% - 16px); padding: 12px; }
+    #picker h1 { margin-bottom: 6px; }
+    #picker p { margin-bottom: 6px; }
+    #picker #level-about { margin-top: 2px; }
+    #teams button { gap: 4px; min-height: 52px; padding: 6px 0; }
+    #teams button > span:last-child { font-size: 12px; line-height: 16px; white-space: nowrap; }
+    #where, #level { margin-top: 8px; }
+    #where legend, #level legend, #picker h2 { margin-bottom: 2px; }
+    #locations label { gap: 0; padding: 4px 6px; }
+    #locations .about { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .level-row { gap: 0 4px; }
+    #chill-choice { padding: 0 8px; }
+    .welcome-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+    #picker-back { flex: none; padding: 13px 4px; }
+    #play { flex: 1; min-width: 0; }
+  }
 </style>
 </head>
 <body>
