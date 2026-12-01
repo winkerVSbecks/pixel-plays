@@ -84,8 +84,6 @@ export function stepLive(d) {
     if (b.bounces > bounces) sfx('bounce', -vz / 7);
     stepFielders(d, PHYS_DT);
     const e = b.event;
-    // (the Compound's chalk means nothing in chill mode: the ball plays on, and a wall it reaches after is still heard)
-    if (e && e.how === 'chalk') b.event = null;
     if (e && e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); }
     if (e) {
       // (the house rules below are the Compound's. Seam for task 2: a location's own rules (location().rules, see
@@ -131,6 +129,9 @@ function stepChill(d) {
     // after his follow-through he turns to watch it
     if (b.t > .3) bw.yaw = facing(bw, b);
     const e = b.event;
+    // the Compound's chalk means nothing in chill mode: the ball plays on, and a wall it reaches after is still heard
+    // (ball.js notes only the first event, so the chalk's must be cleared or it would hide the knock)
+    if (e && e.how === 'chalk') b.event = null;
     // clear over a wall or fence (a house front, the park's railings): gone, never out. 'over the fence' is chill mode's
     // name for it at every location; the status says it in the location's words
     if (b.over) return finish(d, 'hit', { runs: 0, out: false, how: 'over the fence' });
