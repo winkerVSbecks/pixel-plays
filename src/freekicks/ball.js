@@ -5,7 +5,7 @@
 //
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
 import {
-  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, POSTS, ROW_END, WALL, WALL_POTS,
+  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, PLANTER, POSTS, ROW_END, WALL,
 } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
 import { pixelsSeen, seenShare } from './view.js';
@@ -24,7 +24,7 @@ const CREEP = 1 * K;            // but while the scooter, the bike or the bucket
 const THUMP_MIN = 1.5 * K;      // a knock harder than this counts as a hit (for the marks and, later, sound)
 const KICK_OUT = 1.6 * ROLL;    // while the low front wall hides most of a rolling ball, it is pushed back out this hard
 
-const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
+const PARAPET = OBSTACLES.find(o => o.name === 'parapet'), PLANTER_BOX = OBSTACLES.find(o => o.name === 'planter');
 // everything solid the loose ball can meet, as boxes from the floor up to h: the physics' obstacles, the boundary
 // wall (kick.js's WALL_BOX, the same box its flight is judged against), the family's house front along y = WALL.y0,
 // the near neighbours' cut-away wall, the left-hand neighbours' house and their front wall along the street (behind
@@ -48,8 +48,9 @@ export const SOLIDS = [
 const GONE_PAST = FRAY.gone + 1.8, GONE_Z = 1.5;
 // (but not while the right-hand neighbours' house, its front or its end, shows behind it)
 const byHouses = p => p.y < WALL.y0 + 2.5 && p.x < ROW_END + 2.5;
-// it never stops in the fray: it rolls on out at least this fast
-const FRAYED = FRAY.solid - .45;
+// it never stops in the fray: from FRAYED on it rolls on out at least FRAY_ROLL fast (the fray is wide, and a ball
+// that has lost its pace bouncing on over the planter or the near wall would otherwise take seconds to leave)
+const FRAYED = FRAY.solid - .45, FRAY_ROLL = 2 * CREEP;
 // what can hide the ball from the camera (view.js): the solids. And nothing below the floor's level is drawn
 // (seenShare counts it unseen): the left-hand neighbours' yard behind the boundary wall has no ground in the picture,
 // only the page, so a ball falling there is out of sight once it has sunk below the floor's level, if nothing hid it
@@ -58,22 +59,23 @@ export const SCREENS = SOLIDS;
 const behindWall = p => inYard(p.x, p.y);
 // the props a ball must not come to rest behind: it rolls on until they hide no more than a third of it. The bike's
 // handlebars stand a little over its box (props.js toyBike), so it counts here a hair taller
-export const PROPS = OBSTACLES.filter(o => o.name !== 'parapet').map(o => o.name === 'bike' ? { ...o, h: o.h + .12 } : o);
+export const PROPS = OBSTACLES.filter(o => ['scooter', 'bike', 'bucket'].includes(o.name)).map(o => o.name === 'bike' ? { ...o, h: o.h + .12 } : o);
 const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
-// the low front wall hides a ball rolling in along its inside from the camera (which looks in from the street side)
-// until it is about a unit out from its foot, and in the corner the near neighbours' wall adds to it. While they hide
+// the low front wall and the planter hide a ball rolling in along their inside from the camera (which looks in from
+// the street side) until it is about a unit out from their foot, and in the corner the near neighbours' wall adds to
+// it. While they hide
 // more than half of it, the floor there kicks the ball back out (a push away from the walls it is near, stronger
 // than rolling slows it), so it never comes to rest out of sight
 // This is measured pixel by pixel (view.js pixelsSeen) against everything along those walls as the scene draws it:
-// the gateposts and the canopy, the grille gates, the potted plants on the coping, and the near wall at the top of
+// the planter and its plants, the gateposts and the canopy, the grille gates, and the near wall at the top of
 // its ragged broken-brick edge (scene.js nearWall: up to a quarter over NEAR.h, and the brick on that)
-const onCoping = (PARAPET.y0 + PARAPET.y1) / 2;
 export const LOW_WALLS = [
-  PARAPET, ...POSTS, ...GATES, CANOPY_BOX,
+  PARAPET, PLANTER_BOX, ...POSTS, ...GATES, CANOPY_BOX,
   { ...SOLIDS.find(o => o.name === 'near'), name: 'near top', h: NEAR.h * 1.25 + .06 },
   // the front wall runs on over the near wall's end to its outer face (scene.js frontWall)
   { ...PARAPET, name: 'front wall end', x0: FRONT_X, x1: FRONT_X + NEAR.t },
-  ...WALL_POTS.map(({ x, r }) => ({ kind: 'box', name: 'wall pot', x0: x - 1.2 * r, x1: x + 1.2 * r, y0: onCoping - 1.2 * r, y1: onCoping + 1.2 * r, z0: PARAPET.h, h: PARAPET.h + 2.8 * r })),
+  // the planter's low plants, a little over its top
+  { ...PLANTER_BOX, name: 'planter plants', x0: PLANTER_BOX.x0 + .3, z0: PLANTER_BOX.h, h: PLANTER_BOX.h + PLANTER.plants },
 ];
 const nearLow = p => p.y > PARAPET.y0 - 3 || p.x > FRONT_X - 2;
 export const lowWallsShare = p => pixelsSeen(p, BALL_R, LOW_WALLS) / Math.max(1, pixelsSeen(p, BALL_R, []));
@@ -180,7 +182,8 @@ export function planBall(kick) {
     if (supported && Math.abs(v.z) < 1e-6) {
       const sp = Math.hypot(v.x, v.y);
       let slow = Math.max(0, sp - ROLL * DT);
-      if (slow < CREEP && sp > 0 && (tucked(p) || pastGround(p.x, p.y) > FRAYED)) slow = CREEP;
+      if (slow < CREEP && sp > 0 && tucked(p)) slow = CREEP;
+      if (slow < FRAY_ROLL && sp > 0 && pastGround(p.x, p.y) > FRAYED) slow = FRAY_ROLL;
       if (sp > 0) { v.x *= slow / sp; v.y *= slow / sp; }
       if (!kickOut(p, v) && slow < REST) { v.x = v.y = 0; tRest = t; }
     }

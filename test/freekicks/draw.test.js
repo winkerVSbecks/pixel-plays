@@ -56,10 +56,10 @@ test('on open floor the ball always has a shadow, low or in the air, so it never
 });
 
 test('the ball\'s shadow lands only on the floor: never on the front wall, its gate or anything baked over the floor', () => {
-  // resting all along the inside of the front wall, and in the air beside it
-  for (let x = PARAPET.x0 + .4; x < PARAPET.x1 - .4; x += .05) for (const z of [BALL_R, 1]) {
-    const s = shadowOf({ x, y: PARAPET.y0 - BALL_R, z });
-    assert.equal(s.off, 0, `shadow on the front wall at x ${x.toFixed(2)}, z ${z}`);
+  // resting all along the inside of the front wall and of the planter, and in the air beside them
+  for (const o of [PARAPET, OBSTACLES.find(o => o.name === 'planter')]) for (let x = o.x0 + .4; x < o.x1 - .4; x += .05) for (const z of [BALL_R, 1]) {
+    const s = shadowOf({ x, y: o.y0 - BALL_R, z });
+    assert.equal(s.off, 0, `shadow on the ${o.name} at x ${x.toFixed(2)}, z ${z}`);
   }
   // played kicks, from the strike to rest
   for (const params of [{ spot: 4, aim: 0, power: .4, strike: 0 }, { spot: 4, aim: 2.6, power: .4, strike: 0 }, { spot: 3, aim: 0, power: .4, strike: 0 }, { spot: 0, aim: 0, power: .4, strike: 0 }]) {

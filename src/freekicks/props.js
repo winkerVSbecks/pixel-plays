@@ -25,6 +25,18 @@ export function potPlant(x, y, r, seed, base = 0, palette = POT_LEAF, pot = POT)
   foliage(x, y, base + r * 1.55, r * 1.05, r * 1.2, 16, seed, palette);
 }
 
+// low plants in a garden bed from x0 to x1 and y0 to y1, on soil at height z: leafy clumps no higher than rise, and a
+// few marigolds among them, swaying with the wind
+const BED_LEAF = [[52, 96, 56], [76, 122, 64], [110, 148, 76]], MARIGOLD = [[226, 126, 30], [244, 168, 40], [252, 204, 72]];
+export function bedPlants(x0, x1, y0, y1, z, rise, seed) {
+  const yc = (y0 + y1) / 2, r = (y1 - y0) / 2;
+  for (let x = x0 + r, n = 0; x < x1 - r * .6; x += r * 1.5, n++) {
+    const flowers = hash(n, seed) > .45;
+    foliage(x, yc, z + .05, r * .8, rise * .55, 7, seed + n * 7, BED_LEAF, .13);
+    if (flowers) foliage(x + r * .2, yc + r * .2, z + rise * .55, r * .5, rise * .3, 3, seed + n * 7 + 3, MARIGOLD, .09);
+  }
+}
+
 /* ---------- things left lying about ---------- */
 const BUCKET = [64, 138, 206], BUCKET_IN = [34, 70, 112], HANDLE = [214, 216, 210];
 // a plastic bucket, the household's bathing bucket, standing in box o: bright blue, a little wider at its lip, a rolled

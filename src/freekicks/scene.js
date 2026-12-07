@@ -17,9 +17,9 @@ import {
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import {
-  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, ROW_END, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
+  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, PLANTER, ROW_END, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
 } from './geometry.js';
-import { bucket, potPlant, scooter, toyBike, yardTree } from './props.js';
+import { bedPlants, bucket, scooter, toyBike, yardTree } from './props.js';
 
 /* ---------- colours ---------- */
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
@@ -37,16 +37,18 @@ const ROAD = [[128, 124, 120], [134, 130, 125], [140, 136, 130]], KERB = [[176, 
 const GLASS = [44, 48, 62], GRILLE = [208, 210, 200], TANK = [52, 52, 58];
 const TEAL = [96, 176, 184], GREEN_WOOD = [64, 106, 66], PORCH_DOOR = [196, 188, 170], STEEL = [132, 138, 146];
 const CHIPSTONE = [172, 168, 160], GRILLE_METAL = [176, 182, 186], FRONT_C = [226, 222, 210];
+const SOIL = [92, 70, 54];                                          // the planter's soil
 const CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(222, 220, 212), BIN_DUST = rgb(196, 194, 186);
 
 /* ---------- layout, beyond what the physics needs (scaled by K, as geometry.js is) ---------- */
-const PARAPET_BOX = OBSTACLES.find(o => o.name === 'parapet'); // the physics' name for the low front wall
 const thing = name => OBSTACLES.find(o => o.name === name);
+const PARAPET_BOX = thing('parapet');  // the physics' name for the low front wall, from the gate on
+const PLANTER_BOX = thing('planter');  // the planter, from the goal-wall corner to the gate
 // the near neighbours' wall (bottom right; the floor ends at its inner face at FRONT_X): thickness, cut-away height
 const NEAR_T = NEAR.t, NEAR_H = NEAR.h;
 const SIDE_Y = PARAPET_BOX.y1;         // the front wall's outer face (bottom left), the street beyond
 // the gates in the front wall's middle (geometry.js GATE, PIER, POST, WICKET), clear of every spot's line of sight
-const FLOOR = { x1: FRONT_X, y1: PARAPET_BOX.y0 }; // the floor's open edges
+const FLOOR = { x1: FRONT_X, y1: x => x < PLANTER_BOX.x1 ? PLANTER_BOX.y0 : PARAPET_BOX.y0 }; // the floor's open edges
 const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge band's width, and the strips
 // the family's house: its front frame on y = WALL.y0, from the left-hand neighbours' to past the near neighbours'
 // wall, d deep. The frame is a pier at each end and a band at the roof; inside it everything is set back: the porch
@@ -104,7 +106,7 @@ function terrazzo(x, y, ix, iy, fine) {
     if (d < .07 * K) return SPOT_MARK;
   }
   // the edge band, inset from the walls round the floor, and the strip that bounds it
-  const inset = Math.min(x - WALL.x, y - WALL.y0, FLOOR.x1 - x, FLOOR.y1 - y);
+  const inset = Math.min(x - WALL.x, y - WALL.y0, FLOOR.x1 - x, FLOOR.y1(x) - y);
   const field = inset > BAND;
   if (Math.abs(inset - BAND) < STRIP / 2) return STRIP_C;
   // the field's panels, a strip between each; the band is cut into lengths
@@ -378,7 +380,8 @@ function grilleGate(a, b, y, h, nested) {
 function frontWall() {
   const { x0, x1, y0, y1, h } = PARAPET_BOX, y = (y0 + y1) / 2;
   const p1 = GATE.x0 - PIER - WICKET;         // where the narrow gate's far post ends
-  for (const [a, b, k] of [[x0, p1 - POST, 41], [GATE.x1 + POST, x1 + NEAR_T, 43]]) {
+  {
+    const a = GATE.x1 + POST, b = x1 + NEAR_T, k = 43;
     box(a, y0, 0, b, y1, h - .1, FRONT_C, k);
     paint('y', y1 + .01, a, b, 0, h - .1, weathered(FRONT_C, k, h - .1), 3);
     box(a, y0 - .06, h - .1, b, y1 + .06, h, RIM, k + 1);
@@ -394,6 +397,23 @@ function frontWall() {
   grilleGate(GATE.x0 + .02, GATE.x1 - .02, y, GATE_H, false);
   grilleGate(p1 + .02, GATE.x0 - PIER - .02, y, GATE_H, true);
   for (let x = x0; x <= x1; x += .45) castShadow(x, y, h * .6, .3);
+}
+
+// the planter along the street from the goal-wall corner to the gate (geometry.js PLANTER): a garden bed boxed in
+// plastered walls with a coping, as the front wall is but only knee high, full of dark soil and low plants
+function planter() {
+  const { x0, x1, y0, y1, h } = PLANTER_BOX, t = PLANTER.wall, soil = h - PLANTER.soil;
+  box(x0, y1 - t, 0, x1, y1, h - .06, FRONT_C, 140);                   // the street side
+  paint('y', y1 + .01, x0, x1, 0, h - .06, weathered(FRONT_C, 140, h - .06), 3);
+  box(x0, y0, 0, x1, y0 + t, h - .06, FRONT_C, 141);                   // the veranda side
+  paint('y', y0 + t + .01, x0, x1, 0, h - .06, weathered(FRONT_C, 141, h - .06), 3);
+  box(x1 - t, y0, 0, x1, y1, h - .06, FRONT_C, 142);                   // the end at the gatepost
+  paint('x', x1 + .01, y0, y1, 0, h - .06, weathered(FRONT_C, 142, h - .06), 1);
+  // the coping round its top, the soil inside, and the plants
+  for (const [a, b, c, d] of [[x0, x1, y1 - t - .04, y1 + .04], [x0, x1, y0 - .04, y0 + t + .04], [x1 - t - .04, x1 + .04, y0 - .04, y1 + .04]]) box(a, c, h - .06, b, d, h, RIM, 143);
+  box(x0, y0 + t, 0, x1 - t, y1 - t, soil, SOIL, 144);
+  bedPlants(x0 + .3, x1 - t, y0 + t, y1 - t, soil, PLANTER.plants, 145);
+  for (let x = x0 + .2; x <= x1; x += .45) castShadow(x, (y0 + y1) / 2, h * .6, .3);
 }
 
 // the left-hand neighbours' front wall, carrying ours on along the street behind the boundary wall's line, in their
@@ -415,15 +435,13 @@ export function bake() {
   boundaryWall();
   nearWall();
   frontWall();
+  planter();
   nextFrontWall();
   scooter(thing('scooter'));
   toyBike(thing('bike'));
   bucket(thing('bucket'));
   // a tree in the left-hand neighbours' yard behind the boundary wall, its crown over the wall; not solid
   yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
-  // two pots on the front wall's coping
-  const top = PARAPET_BOX.h, onWall = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
-  for (const p of WALL_POTS) potPlant(p.x, onWall, p.r, p.seed, top);
   finishBake();
 }
 // the start of a frame: the baked veranda, ready for figures and the ball to draw over it
