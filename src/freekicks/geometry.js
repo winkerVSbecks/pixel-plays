@@ -31,13 +31,14 @@ export const OBSTACLES = [
   { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * K, y1: 6.1 * K, h: .9 * K },
 ];
 
-// the five kick spots, two kicks from each: nearest and most central first, the widest last
+// the five kick spots, two kicks from each: nearest and most central first, the widest last. The widest stay far
+// enough in from the parapet that it never hides a spot or the taker's feet
 export const SPOTS = [
   { x: 2.5 * K, y: 0 },
   { x: 3 * K, y: 1.6 * K },
   { x: 3 * K, y: -1.6 * K },
-  { x: 3.5 * K, y: 4.5 * K },
-  { x: 3.5 * K, y: -4.5 * K },
+  { x: 3.5 * K, y: 4.2 * K },
+  { x: 3.5 * K, y: -4.2 * K },
 ];
 
 // a football, drawn a little large so it reads; gravity as cricket's

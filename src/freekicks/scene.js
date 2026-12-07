@@ -30,7 +30,9 @@ const PILLARS = OBSTACLES.filter(o => o.name === 'pillar');
 const FRONT_X = 5 * K;                 // the veranda's open front edge (bottom right), a step down to the garden
 const SIDE_Y = PARAPET_BOX.y1;         // the parapet's outer face (bottom left), the garden beyond
 const EDGE_X = FRONT_X + 2.2 * K, EDGE_Y = SIDE_Y + 2.4 * K; // where the garden fades into the white page
-const GATE = { x0: 3.15 * K, x1: 4.75 * K }; // an iron gate in the parapet's last stretch, between two gateposts
+// an iron gate between two gateposts, in the parapet's middle: clear of every spot's line of sight, so no post hides
+// a spot or the taker standing on it
+const GATE = { x0: 1.5 * K, x1: 3.1 * K };
 const DOOR_X = -3.8 * K, WINDOW_X = 2.2 * K; // on the adjoining wall, clear of the pillar in front
 const TILE = 1.5 * K;                  // the floor's panels
 
@@ -132,7 +134,10 @@ function parapet() {
   const posts = [x0 + .05, GATE.x0 - .2, GATE.x1 + .2];
   box(x0, y0, 0, GATE.x0 - .2, y1, h, LIMEWASH, 41);
   box(x0, y0 - .06, h, GATE.x0 - .2, y1 + .06, h + .1, PILLAR, 42); // a coping along the top
-  if (GATE.x1 + .2 < x1) box(GATE.x1 + .2, y0, 0, x1, y1, h, LIMEWASH, 43);
+  if (GATE.x1 + .2 < x1) {
+    box(GATE.x1 + .2, y0, 0, x1, y1, h, LIMEWASH, 43);
+    box(GATE.x1 + .2, y0 - .06, h, x1, y1 + .06, h + .1, PILLAR, 45);
+  }
   for (const px of posts) box(px - .2, y0 - .08, 0, px + .2, y1 + .08, h + .35, PILLAR, 44 + px);
   // the gate: iron bars between the posts, two rails, and a curl of scroll across the middle
   const iron = rgb(...IRON), y = (y0 + y1) / 2;
@@ -151,7 +156,7 @@ export function bake() {
   const top = PARAPET_BOX.h + .1, onParapet = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
   potPlant(-3.6 * K, onParapet, .26 * K, 3, top);
   potPlant(-1.3 * K, onParapet, .24 * K, 5, top);
-  potPlant(.9 * K, onParapet, .26 * K, 7, top);
+  potPlant(4.3 * K, onParapet, .26 * K, 7, top);
   potPlant(WALL.x + .55 * K, PARAPET_BOX.y0 - .6 * K, .42 * K, 9);
   potPlant(DOOR_X + 1.3 * K, WALL.y0 + .55 * K, .34 * K, 11);
   potPlant(FRONT_X - .6 * K, WALL.y0 + .55 * K, .38 * K, 13);
