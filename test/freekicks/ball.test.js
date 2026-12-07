@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALL_R, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
 import { ballAt, launch } from '../../src/freekicks/kick.js';
-import { SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
+import { SCREENS, SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
+import { seenShare } from '../../src/freekicks/view.js';
 
 const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
 // a spread of kicks from every spot: every way a kick can end
@@ -25,7 +26,8 @@ test('every kick ends: the ball rests or leaves the picture, and never sinks int
     assert.ok(plan.tRest != null || plan.tGone != null, `${k.end.how} from (${k.spot.x}, ${k.spot.y}) never settles`);
     for (let tb = plan.t0; tb <= planEnd(plan); tb += 1 / 60) {
       const b = ballOf(plan, tb);
-      assert.ok(b.z >= BALL_R - 1e-3, 'under the floor');
+      // (behind the boundary wall the picture has no ground: a ball over it falls out of sight)
+      if (b.x > WALL.x - WALL_T) assert.ok(b.z >= BALL_R - 1e-3, 'under the floor');
       for (const o of SOLIDS) assert.ok(depthIn(o, b) < .03, `inside ${o.name} at ${tb.toFixed(2)}s`);
     }
   }
@@ -102,4 +104,23 @@ test('kick.js and the drawn ball agree on clearing the wall, right across its to
     if (how === 'wall') assert.ok(last.x > WALL.x, `${where}: went over`);
   }
   assert.ok(seen.has('over') && seen.has('wall'));
+});
+
+// over the wall, the ball is drawn until it is out of sight: it never blinks out while the camera could see it
+test('over the wall the ball is gone only once nothing of it can be seen, and stays out of sight', () => {
+  let n = 0;
+  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 1)) for (const strike of [-.6, 0, .6]) {
+    for (const power of range(.84, 1, .02)) {
+      const k = launch({ spot, aim, power, strike });
+      if (k.end.how !== 'over') continue;
+      n++;
+      const plan = planBall(k), where = `spot ${spot}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}`;
+      assert.ok(plan.tGone != null || plan.tRest != null, `${where}: never settles`);
+      for (let tb = k.t; tb <= planEnd(plan) + .5; tb += 1 / 60) {
+        const b = ballOf(plan, tb);
+        if (b.gone) assert.equal(seenShare(b, BALL_R, SCREENS), 0, `${where}: gone at ${tb.toFixed(2)}s while in sight at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`);
+      }
+    }
+  }
+  assert.ok(n > 100);
 });

@@ -6,6 +6,7 @@
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
 import { BALL_R, FRONT_X, GRAVITY, K, NEAR, NEXT, OBSTACLES, WALL } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
+import { seenShare } from './view.js';
 
 const DT = 1 / 240;             // the simulation's step, and the spacing of the samples it keeps
 const MAX_T = 5;                // stop simulating this long after the strike, resting or not
@@ -30,8 +31,14 @@ export const SOLIDS = [
   { kind: 'box', name: 'near', x0: FRONT_X, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, h: NEAR.h },
   { kind: 'box', name: 'next', x0: NEXT.x - NEXT.d, x1: NEXT.x, y0: NEXT.y0, y1: NEXT.y1, h: NEXT.h },
 ];
-// past these the ball has left the picture (into the street, or over the near neighbours' wall and away)
-const OUT = { x: FRONT_X + 2.2 * K, y: PARAPET.y1 + 2.6 * K, back: NEXT.x - NEXT.d };
+// past these the ball has left the picture over the near neighbours' wall or into the street, where the ground the
+// scene draws dissolves into the page
+const OUT = { x: FRONT_X + 2.2 * K, y: PARAPET.y1 + 2.6 * K };
+// what can hide the ball from the camera (view.js): the solids, and the ground the scene draws, which runs from the
+// boundary wall and the house front out under the near neighbours' wall and the front wall (drawn wider than this).
+// Behind the boundary wall the picture has no ground, only the page: a ball over it falls until something hides it
+export const SCREENS = [...SOLIDS, { kind: 'box', name: 'ground', x0: WALL.x, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, z0: -1e3, h: 0 }];
+const behindWall = p => p.x < WALL_BOX.x0;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -66,7 +73,8 @@ function bounce(v, n, e) {
    t0: when the flight ends and the simulation takes over: kick.t, or later for a ball over the wall (or wide past its
      far end), once it is behind it.
    samples: x, y, z, rolled for each DT from t0 (rolled: how far it has rolled, in units, for the drawing).
-   tRest: when it came to rest (or null); tGone: when it left the picture for good (or null).
+   tRest: when it came to rest (or null); tGone: when it left the picture for good, or null. Over the boundary wall
+     that is when it went out of sight for good; into the street or over the near wall, where the ground ends.
    events: [{ t, kind: 'wall' | 'thump' | 'bounce', at, speed, name }]: hits on the wall, the solids and the floor.
    mark: the chalk-dust mark it leaves on the boundary wall, { t, y, z }, or null */
 export function planBall(kick) {
@@ -98,8 +106,8 @@ export function planBall(kick) {
     const ox = p.x, oy = p.y;
     p.x += v.x * DT; p.y += v.y * DT; p.z += v.z * DT;
     let supported = false;
-    // the floor (the veranda, the street, the neighbours' yards: all level)
-    if (p.z < BALL_R) {
+    // the floor (the veranda, the street, the near neighbours' veranda: all level). None behind the boundary wall
+    if (p.z < BALL_R && !behindWall(p)) {
       p.z = BALL_R;
       if (v.z < -SETTLE) { const s = -v.z; v.z = s * E_FLOOR; v.x *= SKID; v.y *= SKID; if (s > THUMP_MIN) hit(t, 'bounce', s, 'floor'); }
       else if (v.z < 0) v.z = 0;
@@ -131,7 +139,19 @@ export function planBall(kick) {
     rolled += Math.hypot(p.x - ox, p.y - oy);
     samples.push(p.x, p.y, p.z, rolled);
     if (tRest != null) break;
-    if (p.x > OUT.x || p.y > OUT.y || p.x < OUT.back) { tGone = t; break; }
+    if (!behindWall(p) && (p.x > OUT.x || p.y > OUT.y)) { tGone = t; break; }
+    if (behindWall(p) && p.z < -40) break;               // fallen far below the bottom of the canvas
+  }
+  // over the boundary wall it is gone once it is out of sight (behind the wall, the neighbours' house or the ground,
+  // or off the canvas) from some moment on to the end. Until then it is drawn, so it never blinks out where it could
+  // be seen; the path stops where it went out of sight
+  const n = samples.length / 4, at = i => ({ x: samples[i * 4], y: samples[i * 4 + 1], z: samples[i * 4 + 2] });
+  let i = n;
+  while (tGone == null && i > 0 && behindWall(at(i - 1)) && seenShare(at(i - 1), BALL_R, SCREENS) === 0) i--;
+  if (i < n) {
+    tGone = t0 + i * DT;
+    if (tRest != null && tRest > tGone) tRest = null;
+    samples.length = (i + 1) * 4;
   }
   return { kick, t0, samples: Float32Array.from(samples), tRest, tGone, events, mark };
 }
