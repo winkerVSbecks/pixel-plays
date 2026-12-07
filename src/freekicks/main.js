@@ -16,6 +16,7 @@ import { inputInUse } from './input.js';
 import { mountPrompt } from './prompt.js';
 import { kickNumber, loadBest, makeSession, newSession, saveBest, totalOf } from './session.js';
 import { mountHud } from './hud.js';
+import { listen, setMuted } from './sound.js';
 
 // the game's state is F (state.js): the clock, the kick playing, the marks on the wall and the player's turn
 function update(dt) {
@@ -63,6 +64,7 @@ const muteButton = document.getElementById('mute');
 let muted = false;
 muteButton.addEventListener('click', () => {
   muted = !muted;
+  setMuted(muted);
   muteButton.textContent = muted ? 'sound off' : 'sound on';
   muteButton.setAttribute('aria-pressed', String(muted));
 });
@@ -73,7 +75,7 @@ let last = performance.now(), resumed = false;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resumed = true; });
 function frame(now) {
   F.paused = pausedNow();
-  if (!F.paused && !F.frozen) update(frameDt(now - last, resumed));
+  if (!F.paused && !F.frozen) { update(frameDt(now - last, resumed)); listen(F); }
   if (!F.paused) resumed = false;
   last = now;
   draw();
