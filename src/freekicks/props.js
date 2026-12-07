@@ -1,5 +1,5 @@
-// Small props for the veranda (see ./scene.js): pot plants, the parked scooter, the tulsi on its stand and the tree
-// in the neighbours' yard.
+// Small props for the veranda (see ./scene.js): pot plants, the parked scooter, a bucket and a child's tricycle left
+// lying about, and the tree in the neighbours' yard.
 import { box, capsule, capture, castShadow, clamp, hash, leaves, plot, rampOf, setCapture, sphere } from '../engine.js';
 
 const POT = [176, 92, 62], POT_LEAF = [[64, 108, 60], [92, 132, 70], [124, 156, 82]];
@@ -25,24 +25,64 @@ export function potPlant(x, y, r, seed, base = 0, palette = POT_LEAF, pot = POT)
   foliage(x, y, base + r * 1.55, r * 1.05, r * 1.2, 16, seed, palette);
 }
 
-/* ---------- the tulsi on its chaura ---------- */
-const WHITEWASH = [232, 226, 212], GERU = [178, 96, 64], NICHE = [70, 58, 56], SOIL = [96, 74, 60];
-const TULSI_LEAF = [[58, 86, 58], [80, 104, 66], [104, 124, 74]];
-// the household's tulsi: a whitewashed masonry stand (the chaura) filling box o, a red-ochre band round its waist
-// and a small niche for a lamp, with the holy basil growing out of its top. Only the stand is solid
-export function tulsiStand(o) {
-  const { x0, x1, y0, y1, h } = o, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  box(x0, y0, 0, x1, y1, .2, WHITEWASH, 51);                         // the plinth
-  box(x0 + .08, y0 + .08, .2, x1 - .08, y1 - .08, h - .15, WHITEWASH, 52);
-  box(x0 + .08, y0 + .08, .5, x1 - .08, y1 - .08, .62, GERU, 53);    // the band
-  box(x0 - .04, y0 - .04, h - .15, x1 + .04, y1 + .04, h, WHITEWASH, 54); // the rim
-  box(x0 + .14, y0 + .14, h, x1 - .14, y1 - .14, h + .02, SOIL, 55);
-  // the niche on the face towards the street, arched, with a clay lamp in it
-  const ramp = rampOf(NICHE);
-  for (let x = cx - .16; x <= cx + .16; x += .03) for (let z = .7; z <= .98 - Math.abs(x - cx) * .6; z += .03) plot(x, y1 - .07, z, ramp[1]);
-  plot(cx, y1 - .05, .74, rampOf(GERU)[4]);
-  for (let z = .2; z <= h; z += .3) castShadow(cx, cy, z, (x1 - x0) * .55);
-  foliage(cx, cy, h + .15, .32, .9, 18, 19, TULSI_LEAF, .13);
+/* ---------- things left lying about ---------- */
+const BUCKET = [64, 138, 206], BUCKET_IN = [34, 70, 112], HANDLE = [214, 216, 210];
+// a plastic bucket, the household's bathing bucket, standing in box o: bright blue, a little wider at its lip, a rolled
+// rim, dark inside, and a thin pale wire handle standing up over it in a hoop. Only its box is solid
+export function bucket(o) {
+  const { x0, x1, y0, y1, h } = o, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = (x1 - x0) / 2, ramp = rampOf(BUCKET);
+  for (let z = 0; z <= h - .06; z += .03) {
+    const rr = r * (.82 + .18 * z / h);
+    for (let a = 0; a < 6.283; a += .05) {
+      const nx = Math.cos(a), ny = Math.sin(a);
+      plot(cx + nx * rr, cy + ny * rr, z, ramp[clamp(Math.round(1.6 + nx * .9 + ny * .9), 0, 4)]);
+    }
+  }
+  for (let a = 0; a < 6.283; a += .04) for (const d of [0, .03]) plot(cx + Math.cos(a) * (r + d), cy + Math.sin(a) * (r + d), h - .03, ramp[4]);
+  const inside = rampOf(BUCKET_IN);
+  for (let rr = 0; rr < r - .02; rr += .03) for (let a = 0; a < 6.283; a += .05 / Math.max(rr, .05)) plot(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, h - .05, inside[rr > r * .7 ? 2 : 1]);
+  // the handle: a hoop from the lip's two sides (along x) standing up over the bucket
+  for (let a = 0; a <= Math.PI; a += .03) plot(cx + Math.cos(a) * r, cy, h + Math.sin(a) * r * .9, rampOf(HANDLE)[a > 1.2 && a < 2.4 ? 4 : 3]);
+  castShadow(cx, cy, h * .5, r * 1.05);
+}
+
+const TRIKE = [222, 52, 44], TRIKE_SEAT = [250, 206, 40], TRIKE_TYRE = [36, 36, 40], TRIKE_HUB = [236, 234, 226];
+// a child's toy tricycle left where it was got off, in box o, long along x with its front towards -x so its side shows
+// to the camera: a big front wheel with the pedals on its hub under the fork, two small back wheels on an axle
+// across, a bright red frame with a yellow seat, and the handlebars over the front wheel with white grips. Only its
+// box is solid
+export function toyBike(o) {
+  const { x0, x1, y0, y1, h } = o, yc = (y0 + y1) / 2, w = (y1 - y0) / 2, L = x1 - x0;
+  const frame = rampOf(TRIKE), tyre = rampOf(TRIKE_TYRE), hub = rampOf(TRIKE_HUB);
+  const wheel = (cx, y, r, t) => {
+    for (let a = 0; a < 6.283; a += .04) for (let rr = r - t; rr <= r; rr += .025) {
+      const z = r + Math.sin(a) * rr;
+      for (let yy = y - .05; yy <= y + .05; yy += .04) plot(cx + Math.cos(a) * rr, yy, z, tyre[clamp(Math.round(1.6 + Math.sin(a)), 0, 3)]);
+    }
+    for (let a = 0; a < 6.283; a += .1) for (let rr = 0; rr < r - t; rr += .04) if (Math.abs(Math.sin(a * 2)) < .3 || rr < .05) plot(cx + Math.cos(a) * rr, y + .04, r + Math.sin(a) * rr, hub[3]);
+  };
+  const fx = x0 + .36 * L / 1.3, fr = .34, bx = x1 - .2, br = .2;
+  const line = (a, b, c) => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / .025);
+    for (let k = 0; k <= n; k++) { const t = k / n; for (const d of [0, .03]) plot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + d, a[2] + (b[2] - a[2]) * t, c); }
+  };
+  // the back wheels on their axle, the far one first
+  wheel(bx, yc - w * .8, br, .07);
+  line([bx, yc - w * .8, br], [bx, yc + w * .8, br], frame[1]);
+  // the frame: from the back axle up to under the seat and on to the head of the fork
+  const seat = [x0 + L * .62, yc, h * .62], head = [fx + .1, yc, h * .78];
+  line([bx, yc, br], seat, frame[3]); line(seat, head, frame[3]); line([bx, yc, br + .06], [fx + .06, yc, fr + .14], frame[2]);
+  // the fork down to the front wheel's hub, the front wheel, and the pedals on its hub
+  line(head, [fx, yc, fr], frame[3]);
+  wheel(fx, yc, fr, .08);
+  for (const s of [-1, 1]) line([fx, yc + s * .06, fr], [fx + s * .1, yc + s * .14, fr - s * .12], tyre[1]);
+  wheel(bx, yc + w * .8, br, .07);
+  // the seat, and the handlebars across over the fork, with white grips
+  box(seat[0] - .14, yc - .1, seat[2], seat[0] + .14, yc + .1, seat[2] + .07, TRIKE_SEAT, 57);
+  line(head, [head[0] - .04, yc, h], frame[3]);
+  line([head[0] - .04, yc - w * .8, h], [head[0] - .04, yc + w * .8, h], frame[3]);
+  for (const s of [-1, 1]) line([head[0] - .04, yc + s * w * .8, h], [head[0] - .04, yc + s * w, h], hub[4]);
+  for (let x = x0 + .1; x <= x1 - .1; x += .2) castShadow(x, yc, h * .45, w * .8);
 }
 
 /* ---------- the scooter ---------- */

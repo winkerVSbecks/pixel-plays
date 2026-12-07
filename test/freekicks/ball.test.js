@@ -51,12 +51,12 @@ test('off the wall it comes back out into the veranda, and leaves a mark where i
   assert.ok(ballOf(plan, planEnd(plan)).x > WALL.x + BALL_R);
 });
 
-test('a blocked ball pops up off the scooter or the tulsi stand, back into view over it', () => {
+test('a blocked ball pops up off the scooter or the bike, back into view over it', () => {
   for (const [spot, aims] of [[4, range(1.5, 3.5, .5)], [3, range(-3.5, -1.5, .5)]]) for (const aim of aims) for (const power of [.3, .45, .6]) {
     const k = launch({ spot, aim, power, strike: 0 });
     if (k.end.how !== 'obstacle') continue;
     const o = k.end.obstacle, plan = planBall(k);
-    assert.ok(o.name === 'scooter' || o.name === 'tulsi');
+    assert.ok(o.name === 'scooter' || o.name === 'bike');
     assert.equal(plan.events[0].kind, 'thump');
     // its bottom is clear above the top of what it hit within a fifth of a second
     assert.ok(ballOf(plan, k.t + .2).z - BALL_R > o.h, `${o.name} from spot ${spot}, aim ${aim}, power ${power}`);
@@ -132,9 +132,9 @@ test('over the wall the ball is gone only once nothing of it can be seen, and st
   assert.ok(n > 100);
 });
 
-// a ball never comes to rest tucked behind the scooter or the tulsi stand: it rolls on a little into view
-test('a resting ball is not hidden behind the scooter or the tulsi stand and its leaves', () => {
-  assert.ok(PROPS.some(o => o.name === 'scooter') && PROPS.some(o => o.name === 'tulsi'));
+// a ball never comes to rest tucked behind the scooter, the bike or the bucket: it rolls on a little into view
+test('a resting ball is not hidden behind the scooter, the bike or the bucket', () => {
+  for (const name of ['scooter', 'bike', 'bucket']) assert.ok(PROPS.some(o => o.name === name), name);
   let n = 0;
   for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-9, 9, 1)) for (const strike of [-.9, -.5, 0, .5, .9]) {
     for (const power of range(.1, .8, .05)) {

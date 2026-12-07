@@ -45,7 +45,7 @@ export const powerForHeight = h => clamp((h - LOW) / (WALL.h + HIGH_OVER - LOW),
    Returns { spot, aim, power, strike, shank, p0, v, side, t, end, bend }: the ball starts at p0 with velocity v, and
    side is its steady sideways acceleration (along y). t is when the flight ends; end says how:
      { how: 'wall', at }       on the wall's face, at { x, y, z } (the ball's centre; score.js judges the goal)
-     { how: 'obstacle', at, obstacle }   hit the scooter, the tulsi stand, the front wall or one of its gateposts or gates first
+     { how: 'obstacle', at, obstacle }   hit the scooter, the bike, the bucket, the front wall or one of its gateposts or gates first
      { how: 'short', at }      came down on the floor before the wall
      { how: 'over', at }       cleared the top of the wall (gone)
      { how: 'wide', at }       went past the end of the wall (gone)

@@ -20,9 +20,9 @@ test('view.js projects as the engine does, and VIEW runs straight towards the ca
 
 test('a ball in the open is seen whole; one low behind a solid is not', () => {
   assert.equal(seenShare({ x: 0, y: 0, z: BALL_R }, BALL_R, OBSTACLES), 1);
-  const tulsi = OBSTACLES.find(o => o.name === 'tulsi');
-  // just behind the tulsi stand, back along the line of sight from its middle
-  assert.equal(seenShare({ x: tulsi.x0 - .45, y: (tulsi.y0 + tulsi.y1) / 2 - .45, z: BALL_R }, BALL_R, OBSTACLES), 0);
+  const scooter = OBSTACLES.find(o => o.name === 'scooter');
+  // just behind the scooter, back along the line of sight from its middle
+  assert.equal(seenShare({ x: (scooter.x0 + scooter.x1) / 2 - .45, y: scooter.y0 - .45, z: BALL_R }, BALL_R, OBSTACLES), 0);
   const wall = { kind: 'box', x0: WALL.x - 1, x1: WALL.x, y0: -20, y1: 20, h: WALL.h };
   assert.equal(seenShare({ x: WALL.x - 1.5, y: 0, z: 1 }, BALL_R, [wall]), 0, 'low behind the wall');
   assert.equal(seenShare({ x: WALL.x - 1.5, y: 0, z: WALL.h + 2 }, BALL_R, [wall]), 1, 'high over it');

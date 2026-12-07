@@ -53,5 +53,5 @@ export const OverTheWall = story('Over the wall', { spot: 0, aim: 0, power: .9, 
   'Struck far too hard, the ball sails over the top of the boundary wall and drops into the neighbours\' yard behind it');
 export const OffTheScooter = story('Off the scooter', { spot: 4, aim: 2.6, power: .45, strike: 0 }, .95,
   'From the widest spot on the house side the ball thumps into the parked scooter and pops up off it, a flash where it hit');
-export const OffTheTulsi = story('Off the tulsi stand', { spot: 3, aim: -2.6, power: .45, strike: 0 }, .95,
-  'From the widest spot on the street side the ball thumps into the tulsi plant\'s masonry stand and pops up off it');
+export const OffTheBike = story('Off the bike', { spot: 3, aim: -2.6, power: .45, strike: 0 }, .95,
+  'From the widest spot on the street side the ball thumps into the child\'s tricycle left in front of it and pops up off it');

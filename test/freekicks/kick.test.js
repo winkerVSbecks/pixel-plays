@@ -17,7 +17,7 @@ function openAims(spot) {
   return side === 0 ? [MID] : range(0, 1, .1).map(f => MID + (post - MID) * f);
 }
 // the low things that block a widest spot's straight line to its far bin (geometry.js OBSTACLES)
-const BLOCKERS = ['scooter', 'tulsi'];
+const BLOCKERS = ['scooter', 'bike'];
 // the top bin across the goal from a spot
 const farBin = spot => BINS.reduce((a, b) => Math.abs(binCentre(b).y - SPOTS[spot].y) > Math.abs(binCentre(a).y - SPOTS[spot].y) ? b : a);
 
@@ -94,7 +94,7 @@ test('full power clears the wall', () => {
   }
 });
 
-test('the scooter and the tulsi stand leave the centre and near half open from every spot, and block only the far bin from the widest', () => {
+test('the scooter, the bike and the bucket leave the centre and near half open from every spot, and the scooter and the bike block only the far bin from the widest', () => {
   // straight kicks at every height up to the bar
   const heights = range(BALL_R + .1, GOAL.bar - .1, .2);
   for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) for (const h of heights) {

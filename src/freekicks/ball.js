@@ -13,14 +13,14 @@ import { pixelsSeen, seenShare } from './view.js';
 const DT = 1 / 240;             // the simulation's step, and the spacing of the samples it keeps
 const MAX_T = 7;                // stop simulating this long after the strike, resting or not
 const E_WALL = .5;              // how much of its pace the ball keeps off the boundary wall, straight back
-const E_THUMP = .42;            // off the scooter or the tulsi stand (a dull thump), and the other solids
+const E_THUMP = .42;            // off the scooter, the bike or the bucket (a dull thump), and the other solids
 const E_DEAD = 0;               // off the neighbours' house behind the wall: it drops dead into their yard, never back over
 const E_FLOOR = .52;            // off the terrazzo
 const SKID = .86;               // the share of its pace along a surface a bounce keeps
 const SETTLE = 1.6 * K;         // a bounce slower than this (units a second) stops bouncing and rolls
 const ROLL = 2.4 * K;           // rolling slows down this much a second
 const REST = .1 * K;            // slower than this, rolling, it stops
-const CREEP = 1 * K;            // but while the scooter or the tulsi stand hides it, it rolls on at least this fast
+const CREEP = 1 * K;            // but while the scooter, the bike or the bucket hides it, it rolls on at least this fast
 const THUMP_MIN = 1.5 * K;      // a knock harder than this counts as a hit (for the marks and, later, sound)
 const KICK_OUT = 1.6 * ROLL;    // while the low front wall hides most of a rolling ball, it is pushed back out this hard
 
@@ -56,14 +56,9 @@ const FRAYED = FRAY.solid - .45;
 // before that
 export const SCREENS = SOLIDS;
 const behindWall = p => inYard(p.x, p.y);
-// the props a ball must not come to rest behind: it rolls on until they hide no more than a third of it. The tulsi
-// plant's leaves are drawn over the stand (props.js tulsiStand, about .55 out from its middle and 1.3 up from its
-// top); not solid, but they hide a ball just as well, so they count here as a box a little inside that
-const TULSI = OBSTACLES.find(o => o.name === 'tulsi'), tx = (TULSI.x0 + TULSI.x1) / 2, ty = (TULSI.y0 + TULSI.y1) / 2;
-export const PROPS = [
-  ...OBSTACLES.filter(o => o.name === 'scooter' || o.name === 'tulsi'),
-  { kind: 'box', name: 'tulsi leaves', x0: tx - .45, x1: tx + .45, y0: ty - .45, y1: ty + .45, z0: TULSI.h, h: TULSI.h + 1.1 },
-];
+// the props a ball must not come to rest behind: it rolls on until they hide no more than a third of it. The bike's
+// handlebars stand a little over its box (props.js toyBike), so it counts here a hair taller
+export const PROPS = OBSTACLES.filter(o => o.name !== 'parapet').map(o => o.name === 'bike' ? { ...o, h: o.h + .12 } : o);
 const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
 // the low front wall hides a ball rolling in along its inside from the camera (which looks in from the street side)
 // until it is about a unit out from its foot, and in the corner the near neighbours' wall adds to it. While they hide

@@ -24,7 +24,7 @@ function stateAt(spot, aim, stage) {
   };
 }
 
-test('from every spot and aim, the power bar and strike icon cover only the white page: no part of the veranda, the scooter, the tulsi stand, the goal or the taker', () => {
+test('from every spot and aim, the power bar and strike icon cover only the white page: no part of the veranda, the scooter, the bike, the bucket, the goal or the taker', () => {
   for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) for (const stage of ['power', 'strike']) {
     const S = stateAt(spot, aim, stage);
     beginFrame(); drawPlay(S); endFrame(S.time);
@@ -58,7 +58,7 @@ test('the strike icon reads at native size: each shank zone at least 3 px wide, 
   assert.equal(iconColumn(1), ZONE_PX.shank);
 });
 
-test('the aim line lies on the floor only where the floor shows: the scooter, the tulsi stand and the taker break it', () => {
+test('the aim line lies on the floor only where the floor shows: the scooter, the bike and the taker break it', () => {
   // from every spot, aims all along the wall, the far-bin lines from spots 3 and 4 among them (the stand and the
   // scooter stand in their way; aimed far to the left from spot 3 most of it runs behind the front wall)
   for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) {

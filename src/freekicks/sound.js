@@ -1,5 +1,5 @@
 // Veranda Freekicks' sounds, made with Web Audio as Gully Cricket's sound.js makes its own (no files): the boot on the
-// ball, the ball on the wall, a knock off the scooter or the tulsi stand, its bounces on the floor, and a small
+// ball, the ball on the wall, a knock off the scooter, the bike or the bucket, its bounces on the floor, and a small
 // flourish for top bins. Its own module, so the page takes none of the cricket game's sounds or state.
 // listen(S) is called after every update: it plays what the kick playing has reached since the last call.
 // A page that sets globalThis.__silent (Storybook's preview) never makes a context, so it never plays a sound
@@ -67,7 +67,7 @@ export function sfx(kind, amount = 1, delay = 0) {
     hiss(now, .06, .2 * a, 900, 1);
     hiss(now, .02, .1 * a, 2600, 2);
   } else if (kind === 'thump') {
-    // off the scooter's panel or the stand's plaster: a duller, ringing knock
+    // off the scooter's panel, the bike's frame or the bucket's plastic: a duller, ringing knock
     glide(now, 320, 260, .18, .14 * a, 'sine', .002);
     glide(now, 130, 80, .1, .22 * a, 'triangle');
     hiss(now, .05, .12 * a, 700, 1.5);

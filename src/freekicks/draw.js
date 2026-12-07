@@ -1,5 +1,5 @@
 // Drawing a moment of Veranda Freekicks over the baked veranda: the taker, the ball and its shadow, the dust marks
-// on the wall, and a flash where the ball knocks the scooter or the tulsi stand. drawFrame(S) is a whole frame
+// on the wall, and a flash where the ball knocks the scooter, the bike or the bucket. drawFrame(S) is a whole frame
 // (main.js and the stories call it); the parts go between the scene's beginFrame() and endFrame(t), so the taker
 // and the ball sit in the depth buffer with everything baked, and their shadows land with the rest.
 import { bakedZ, bayerAt, clamp, COS, dynamicAdd, ground, groundZ, hash, H, pix, plot, project, rgb, S, shadowMask, SHADOW_X, SHADOW_Y, SIN, sphere, W, zb } from '../engine.js';

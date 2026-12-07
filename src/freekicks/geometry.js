@@ -27,15 +27,17 @@ export const BINS = [
 ];
 
 // solid things in the way. A cylinder: { kind: 'cylinder', x, y, r, h }. A box: { kind: 'box', x0, x1, y0, y1, h }.
-// Two low things stand out on the floor, one in front of each widest spot. From each widest spot one of them blocks
-// the straight line to the far top bin, and nothing else: from every spot the straight lines to the goal's centre and
-// its near half are open (the tests check both). They are low, so a ball goes over them only with power that takes
-// it over the bar too: into the far bin, it has to bend round. The scooter is parked on the house side (y < 0), the
-// tulsi plant's masonry stand (its chaura) is on the street side; the leaves above it are not solid. The low front
-// wall (the parapet) runs along the street, out of every kick's way.
+// Low things left about the veranda. From each widest spot one of them blocks the straight line to the far top bin,
+// and nothing else: from every spot the straight lines to the goal's centre and its near half are open (the tests
+// check both). They are low, so a ball goes over one only with power that takes it over the bar too: into the far
+// bin, it has to bend round. The family's scooter is parked on the house side (y < 0) and blocks spot 4; a child's
+// toy tricycle (the bike) is left on the street side close in front of spot 3, near enough that the ball is still
+// low when it gets there, and blocks spot 3; a plastic bucket stands by the porch, out of every kick's way. The low
+// front wall (the parapet) runs along the street, out of every kick's way.
 export const OBSTACLES = [
   { kind: 'box', name: 'scooter', x0: 1.7 * K, x1: 3.5 * K, y0: -2.37 * K, y1: -1.7 * K, h: .9 * K },
-  { kind: 'box', name: 'tulsi', x0: 2.02 * K, x1: 2.78 * K, y0: 1.16 * K, y1: 1.92 * K, h: .83 * K },
+  { kind: 'box', name: 'bike', x0: 2.06 * K, x1: 2.96 * K, y0: 1.4 * K, y1: 2 * K, h: .7 * K },
+  { kind: 'box', name: 'bucket', x0: -2.4 * K, x1: -1.95 * K, y0: -4.3 * K, y1: -3.85 * K, h: .45 * K },
   { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * DEEP * K, y1: 5.8 * DEEP * K + .3 * K, h: .9 * K },
 ];
 
