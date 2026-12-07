@@ -13,7 +13,7 @@ export default {
 const empty = ({ time, scale, wind }) => {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'The empty veranda of a 1990s Delhi house: a light, warm terrazzo floor, a goal chalked on the pale yellow colour-washed boundary wall with a square in each top corner, the family\'s white house with a porch, a bare ledge, bands of teal windows, a full-width white balcony railing and a railed roof terrace, the lower brick-red neighbours\' house beyond the wall and the grey-pink neighbours\' house cut away on the near side, a parked blue scooter, a child's red tricycle, a blue bucket and a metal charpai against the house, a low front wall with grille gates between stone-chip posts, and five spots scratched on the floor');
+  canvas.setAttribute('aria-label', 'The empty veranda of a 1990s Delhi house: a light, warm terrazzo floor, a goal chalked on the pale yellow colour-washed boundary wall with a square in each top corner, the family\'s white house with a porch, a bare ledge, bands of teal windows, a full-width white balcony railing and a railed roof terrace, the lower brick-red neighbours\' house beyond the wall and the grey-pink neighbours\' house cut away on the near side, a parked blue scooter, a child\'s red tricycle, a blue bucket and a metal charpai against the house, a low front wall with grille gates between stone-chip posts, and five spots scratched on the floor');
   canvas.style.cssText = `display: block; width: ${W * scale}px; height: ${H * scale}px; image-rendering: pixelated;`;
   const target = createTarget(canvas);
   useTarget(target);
