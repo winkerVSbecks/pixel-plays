@@ -76,3 +76,12 @@ test('aiming, the run-up, the strike and the follow-through: no point of him jum
     w.check(`spot ${K.spot}`);
   }
 });
+
+test('after a kick plays out, he walks back to the top of his run-up without a jump', () => {
+  for (const K of KICKS) {
+    const { S, w } = aimAndKick(K);
+    w.run(12, () => clockOf(S).phase === 'done');
+    w.run(5);
+    w.check(`spot ${K.spot}`);
+  }
+});

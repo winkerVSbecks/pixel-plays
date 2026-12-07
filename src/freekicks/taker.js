@@ -103,7 +103,9 @@ export function walkerBody(W, t) {
   // a small dip and sway with each step
   const bob = P.stepping ? -.03 * Math.sin(Math.PI * P.w) : 0;
   const pelvis = [P.hip.x, P.hip.y, (1.25 + bob) * k];
-  pelvis[2] = reachZ(pelvis, yaw, [fL, fR], k);
+  // his hips reach down to both feet, the one in the air too (it moves smoothly, so the height does): treating it as
+  // off the ground would let them spring up the frame it lifts
+  pelvis[2] = reachZ(pelvis, yaw, [fL, fR].map(f => ({ ...f, planted: true })), k);
   const body = { kind: 'kick', k, pelvis, hipYaw: yaw, chestYaw: yaw, lean: .04, roll: 0, footL: fL.pos, footR: fR.pos, toeL: yaw + fL.toe, toeR: yaw + fR.toe };
   const fr = bodyFrame(body);
   // arms at his sides, swinging a little against the step
