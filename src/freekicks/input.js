@@ -1,7 +1,7 @@
 // Input for Veranda Freekicks: keys, the mouse and touch, mapped onto the player's turn (turn.js). A kick is three
 // presses of the same button: aim, power, strike.
 //   Keyboard: Left and Right (or A and D) slide the aim along the wall; Space or Enter is the press; Escape steps
-//     back one stage before the kick.
+//     back one stage before the kick. On the result card, Space or Enter is Play again.
 //   Mouse: the aim follows the pointer across the wall; a click is the press; a right-click steps back.
 //   Touch (and a pen): a tap aims at the wall above or below it and locks it at once; after that a tap anywhere is
 //     the press.
@@ -71,6 +71,8 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (e.key !== 'Enter') spaceTaken = true;
   if (e.repeat) return;
+  // on the result card, Space or Enter is its Play again button (which waits until the card has been up a moment)
+  if (stageOf(F) === 'result') { document.querySelector('#result-card:not([hidden]) button')?.click(); return; }
   press(F);
 }, true);
 addEventListener('keyup', e => {

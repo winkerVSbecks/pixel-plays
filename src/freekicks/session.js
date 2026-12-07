@@ -5,9 +5,11 @@
 // S.session = { stage, kicks, callout, firsts, best, newBest }
 //   stage    'start' (the start card), 'play', or 'result' (the result card)
 //   kicks    each kick taken so far: { spot, points, goal, bonus, topBins, how, obstacle, said }
-//   callout  what the last kick did, for the callout: { n, said, extra }, or null
+//   callout  what the last kick did, for the callout: { n, points, goal, bonus, said, extra, at }, or null (at: the
+//            game time it was counted)
 //   firsts   the callouts' second lines already shown this session (each shows the first time only)
 //   best     the best total so far (from the browser), and newBest: the session just finished beat it
+//   endedAt  the game time the last kick handed the taker back (stage 'result')
 import { SPOTS, GOAL } from './geometry.js';
 import { score } from './score.js';
 import { clockOf } from './update.js';
@@ -51,7 +53,7 @@ export function calloutOf(launch, sc, firsts = []) {
   else said = 'wide';
   const key = sc.onTarget ? null : end.how;
   const extra = key && FIRST_LINES[key] && !firsts.includes(key) ? FIRST_LINES[key] : '';
-  return { points: sc.points, said, extra, key };
+  return { points: sc.points, goal: sc.goal, bonus: sc.bonus, said, extra, key };
 }
 
 // the total so far
@@ -70,7 +72,7 @@ export function scoreKick(S) {
   const entry = { spot: typeof k.spot === 'number' ? k.spot : S.spot, points: sc.points, goal: sc.goal, bonus: sc.bonus,
     topBins: sc.topBins, how: k.launch.end.how, obstacle: k.launch.end.obstacle?.name ?? null, said: c.said };
   ss.kicks.push(entry);
-  ss.callout = { n: ss.kicks.length, points: c.points, said: c.said, extra: c.extra };
+  ss.callout = { n: ss.kicks.length, points: c.points, goal: c.goal, bonus: c.bonus, said: c.said, extra: c.extra, at: S.time };
   return entry;
 }
 
@@ -83,6 +85,7 @@ export function afterKick(S) {
   scoreKick(S);
   if (ss.kicks.length >= KICKS) {
     ss.stage = 'result';
+    ss.endedAt = S.time;
     const total = totalOf(ss);
     ss.newBest = total > ss.best;
     if (ss.newBest) ss.best = total;
@@ -92,6 +95,18 @@ export function afterKick(S) {
   if (next !== S.spot) { S.spot = next; S.turn.aim = 0; }
   return 'walk';
 }
+
+/* the result card waits until the last kick's callout has been up CALLOUT_HOLD seconds (a skip can end the session
+   the moment the ball is loose), and takes Play again only once it has been up AGAIN_AFTER seconds more, so a late
+   press meant for the kick cannot dismiss it. Game seconds: the wait stops while a popup is open or the page hidden */
+export const CALLOUT_HOLD = 1.5, AGAIN_AFTER = .5;
+export function cardAt(ss) {
+  if (!ss || ss.stage !== 'result') return Infinity;
+  return Math.max(ss.endedAt ?? -Infinity, (ss.callout?.at ?? -Infinity) + CALLOUT_HOLD);
+}
+// is the result card up now, and does it take Play again yet?
+export const cardUp = S => S.time >= cardAt(S.session);
+export const againReady = S => S.time >= cardAt(S.session) + AGAIN_AFTER;
 
 // the kick number to show: the one being taken, or the next while he walks to it (1 to 10)
 export function kickNumber(S) {

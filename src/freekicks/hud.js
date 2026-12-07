@@ -6,8 +6,9 @@
 // the guides in the canvas's bottom-right corner (guides.js PANEL), the prompt in its bottom-left (prompt.js). The
 // callout hangs from CALLOUT_AT, in the white page below the veranda between the two, and is only up while there
 // are no guides (the kick and the walk to the next one) and the prompt is at most the short skip line. The cards sit
-// over the middle of the canvas while neither guides nor prompt show.
-import { KICKS, kickNumber, totalOf, verdictOf } from './session.js';
+// over the middle of the canvas while neither guides nor prompt show. The last kick's callout stays up on its own
+// for a moment before the result card covers it (session.js cardAt).
+import { againReady, cardUp, KICKS, kickNumber, totalOf, verdictOf } from './session.js';
 import { stageOf } from './turn.js';
 
 export const CALLOUT_AT = { x: 206, y: 241 };   // native px: the callout's top middle
@@ -25,10 +26,12 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 
-// the callout's lines for the session's last kick, and a line for the next kick while he walks to it
+// the callout's lines for the session's last kick, and a line for the next kick while he walks to it. After the
+// last kick, its callout stays until the result card is up
 export function calloutLines(S) {
   const ss = S.session, st = stageOf(S);
-  if (!ss || ss.stage !== 'play' || (st !== 'kick' && st !== 'walk')) return null;
+  if (!ss) return null;
+  if (ss.stage === 'result' ? cardUp(S) : ss.stage !== 'play' || (st !== 'kick' && st !== 'walk')) return null;
   const c = ss.callout, k = S.kick, lines = [];
   // this kick's callout once it is counted (k.scored); on the walk the last kick's, then the next number
   if (c && k && k.scored) {
@@ -63,8 +66,10 @@ export function mountHud({ canvas, W, H, onPlay }) {
   result.setAttribute('aria-labelledby', 'result-title');
   document.body.append(callout, start, result);
 
+  // Play again (its button, or Space or Enter: input.js clicks it) only once the card has been up a moment
+  let last = null;
   startPlay.addEventListener('click', () => onPlay());
-  again.addEventListener('click', () => onPlay());
+  again.addEventListener('click', () => { if (last && againReady(last)) onPlay(); });
 
   // the callout's top middle at CALLOUT_AT on the canvas, and each card over the canvas's middle
   const place = () => {
@@ -95,6 +100,7 @@ export function mountHud({ canvas, W, H, onPlay }) {
   return S => {
     const ss = S.session;
     if (!ss) return;
+    last = S;
     const sum = totalOf(ss), n = kickNumber(S);
     // before Play, only the best: the start card says the rest
     set(total, ss.stage === 'start' ? '' : String(sum));
@@ -108,15 +114,16 @@ export function mountHud({ canvas, W, H, onPlay }) {
       callout.hidden = !lines;
     }
 
-    if (ss.stage !== was.stage) {
-      was.stage = ss.stage;
-      if (ss.stage === 'start') set(startBest, ss.best ? `best ${ss.best}` : '');
-      if (ss.stage === 'result') {
+    const card = ss.stage === 'start' ? 'start' : ss.stage === 'result' && cardUp(S) ? 'result' : null;
+    if (card !== was.card) {
+      was.card = card;
+      if (card === 'start') set(startBest, ss.best ? `best ${ss.best}` : '');
+      if (card === 'result') {
         set(resultTotal, `${sum} out of ${KICKS * 100}`);
         set(verdict, verdictOf(sum));
         set(resultBest, ss.newBest ? 'a new best' : ss.best ? `best ${ss.best}` : '');
       }
-      showCard(ss.stage === 'start' ? start : ss.stage === 'result' ? result : null);
+      showCard(card === 'start' ? start : card === 'result' ? result : null);
     }
   };
 }

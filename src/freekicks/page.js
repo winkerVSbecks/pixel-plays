@@ -22,6 +22,7 @@ mount({
     ['Step back:', 'Escape or a right-click, before the kick.'],
     ['Skip:', 'once the ball has hit something, press to move on to the next kick.'],
     ['Between kicks:', 'the taker walks to the next spot. Press to hurry him.'],
+    ['Play again:', 'Space or Enter once the result card is up, or click or tap its button.'],
   ],
   rules: [
     `Take ${KICKS} freekicks at a goal chalked on the wall: ${PER_SPOT} from each of the 5 spots, the nearest first and the widest last.`,

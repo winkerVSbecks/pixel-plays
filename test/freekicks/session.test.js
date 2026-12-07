@@ -8,7 +8,7 @@ import { score } from '../../src/freekicks/score.js';
 import { newTurn, playOn, press, stageOf } from '../../src/freekicks/turn.js';
 import { clockOf } from '../../src/freekicks/update.js';
 import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
-import { BEST_KEY, calloutOf, KICKS, kickNumber, loadBest, makeSession, saveBest, spotOf, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
+import { AGAIN_AFTER, againReady, BEST_KEY, CALLOUT_HOLD, calloutOf, cardAt, cardUp, KICKS, kickNumber, loadBest, makeSession, saveBest, spotOf, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
 
 const fresh = () => ({
   time: 0, frozen: true, paused: false, spot: 0, kick: null, marks: [], session: makeSession(120),
@@ -144,4 +144,23 @@ test('a kick counts once, as soon as the ball has hit something, before he walks
   until(S, () => S.kick.handed);
   assert.equal(S.session.kicks.length, 1, 'and only once');
   assert.equal(kickNumber(S), 2);
+});
+
+test('the last callout stays up CALLOUT_HOLD s before the result card, even after a skip; Play again waits AGAIN_AFTER more', () => {
+  for (const skip of [true, false]) {
+    const S = fresh();
+    press(S);
+    for (let i = 0; i < KICKS; i++) kickOnce(S, { aim: 2.2, powerT: .5, skip });
+    const ss = S.session;
+    assert.equal(ss.stage, 'result');
+    assert.equal(cardAt(ss), Math.max(ss.endedAt, ss.callout.at + CALLOUT_HOLD));
+    assert.ok(cardAt(ss) - ss.callout.at >= CALLOUT_HOLD - 1e-9, 'the callout is readable first');
+    if (skip) assert.ok(!cardUp(S), 'a skip ends the session before the card may cover the callout');
+    run(S, cardAt(ss) - S.time + 1e-6);
+    assert.ok(cardUp(S));
+    assert.ok(!againReady(S), 'a press right as the card appears does nothing');
+    run(S, AGAIN_AFTER);
+    assert.ok(againReady(S));
+  }
+  assert.equal(cardAt(makeSession()), Infinity, 'no card before a session ends');
 });
