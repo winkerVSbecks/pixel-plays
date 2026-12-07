@@ -91,32 +91,45 @@ function powerBar(o, power, live) {
 }
 
 /* ---------- strike ---------- */
-export const ICON_R = 11;
-// the arrow over each curl zone, the way that side bends the ball: struck right of centre it bends to the left
-const LEFT = ['..o', '.oo', 'ooo', '.oo', '..o'], RIGHT = ['o..', 'oo.', 'ooo', 'oo.', 'o..'];
+/* The ball, ICON_R px in radius, read across by columns: the straight middle (paper), a curl zone either side
+   (yellow) and a shank zone at each edge (red). The zones are not to scale: so that each reads at native size, the
+   straight middle takes 7 columns, each curl zone 5 and each shank zone 3 (ZONE_PX). The marker goes to the column
+   of the zone it is in, along the same uneven scale (iconColumn), so it always shows the zone the strike lands in */
+export const ICON_R = 12;
+export const ZONE_PX = { straight: 3, curl: 8, shank: 11 };   // the last column of each zone, out from the middle
+// the column (out from the middle, signed) for a strike from -1 to 1
+export function iconColumn(strike) {
+  const a = Math.min(1, Math.abs(strike)), sg = strike < 0 ? -1 : 1, { straight, curl, shank } = ZONE_PX;
+  const span = (u, c0, c1) => Math.max(c0, Math.min(c1, Math.round(c0 - .5 + u * (c1 - c0 + 1))));
+  const col = a < CURL_FROM ? span(a / CURL_FROM, 0, straight) : a <= SHANK ? span((a - CURL_FROM) / (SHANK - CURL_FROM), straight + 1, curl)
+    : span((a - SHANK) / (1 - SHANK), curl + 1, shank);
+  return sg * col;
+}
+const zoneAt = col => Math.abs(col) > ZONE_PX.curl ? 'shank' : Math.abs(col) > ZONE_PX.straight ? 'curl' : 'straight';
+/* the arrow over each curl zone, the path the ball takes struck there: up away from him, then hooking off to the side
+   it bends to. Struck right of centre it bends to the left */
+const HOOK_LEFT = ['..o....', '.oo....', 'oooooo.', '.oo...o', '..o...o', '......o'];
+const HOOK_RIGHT = HOOK_LEFT.map(r => [...r].reverse().join(''));
 function strikeIcon(cx, cy, strike, live) {
   const r = ICON_R;
   for (let y = -r - 2; y <= r + 2; y++) for (let x = -r - 2; x <= r + 2; x++) {
-    const d = Math.hypot(x, y), off = Math.abs(x / r);
+    const d = Math.hypot(x, y);
     if (d > r + 1.5) continue;
     if (d > r - .5) { put(cx + x, cy + y, d > r + .5 ? PAPER : INK); continue; }
-    put(cx + x, cy + y, off > SHANK ? RED_PALE : off >= CURL_FROM ? CURL : PAPER);
+    const z = zoneAt(x);
+    put(cx + x, cy + y, z === 'shank' ? RED : z === 'curl' ? CURL : PAPER);
   }
-  // the zones' edges: dotted lines where curl starts and shank starts, the middle a solid tick top and bottom
-  for (const e of [CURL_FROM, SHANK]) for (const sg of [-1, 1]) {
-    const x = Math.round(sg * e * r), hh = Math.floor(Math.sqrt(Math.max(0, r * r - x * x)));
-    for (let y = -hh + 1; y < hh; y += 2) put(cx + x, cy + y, e === SHANK ? RED : GREY);
-  }
+  // the middle: a solid ink tick top and bottom
   for (const y of [-r + 1, -r + 2, r - 2, r - 1]) put(cx, cy + y, INK);
   // the ball's patch in the middle, so it reads as a ball
   sprite(['.ooo.', 'ooooo', '.ooo.'], cx - 2, cy - 1, { o: rgb(120, 116, 124) });
-  // the arrows, just above the ball over each curl zone: the right side bends left, the left side bends right
-  const ax = Math.round((CURL_FROM + SHANK) / 2 * r);
-  sprite(LEFT, cx + ax - 1, cy - r - 8);
-  sprite(RIGHT, cx - ax - 1, cy - r - 8);
+  // the hooks, just above the ball over each curl zone: the right side bends left, the left side bends right
+  const ax = Math.round((ZONE_PX.straight + 1 + ZONE_PX.curl) / 2);
+  sprite(HOOK_LEFT, cx + ax - 3, cy - r - 8);
+  sprite(HOOK_RIGHT, cx - ax - 3, cy - r - 8);
   // the marker: where the boot meets the ball
   if (strike == null) return;
-  const mx = cx + Math.round(clamp(strike, -1, 1) * r);
+  const mx = cx + iconColumn(clamp(strike, -1, 1));
   for (let y = -r - 2; y <= r + 2; y++) { put(mx - 1, cy + y, INK); put(mx, cy + y, live ? SIGNAL : INK); put(mx + 1, cy + y, INK); }
 }
 
@@ -136,5 +149,5 @@ export function drawGuides(S) {
 export function drawPanel(S) {
   const st = stageOf(S), T = S.turn, v = meterOf(S), o = panelAt();
   powerBar(o, st === 'power' ? v : T.power, st === 'power');
-  if (st === 'strike') strikeIcon(o.x + BAR.w + 4 + ICON_R, o.y + 10 + ICON_R, v, true);
+  if (st === 'strike') strikeIcon(o.x + BAR.w + 6 + ICON_R, o.y + 14 + ICON_R, v, true);
 }

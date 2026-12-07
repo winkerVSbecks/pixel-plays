@@ -8,8 +8,8 @@ const eng = await import('../../src/engine.js');
 eng.useTarget(eng.createTarget({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }));
 const { bake, beginFrame, endFrame } = await import('../../src/freekicks/scene.js');
 const { drawPlay } = await import('../../src/freekicks/draw.js');
-const { drawPanel } = await import('../../src/freekicks/guides.js');
-const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+const { drawPanel, ICON_R, iconColumn, ZONE_PX } = await import('../../src/freekicks/guides.js');
+const { AIM_RANGE, zoneOf } = await import('../../src/freekicks/meters.js');
 const { SPOTS } = await import('../../src/freekicks/geometry.js');
 const { newTurn } = await import('../../src/freekicks/turn.js');
 const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
@@ -40,4 +40,20 @@ test('from every spot and aim, the power bar and strike icon cover only the whit
     }
     assert.ok(n > 100, 'the panel is drawn');
   }
+});
+
+test('the strike icon reads at native size: each shank zone at least 3 px wide, and the marker always in the zone the strike is in', () => {
+  assert.ok(ZONE_PX.shank - ZONE_PX.curl >= 3, 'shank zone');
+  assert.ok(ZONE_PX.curl - ZONE_PX.straight >= 3, 'curl zone');
+  assert.ok(ZONE_PX.shank < ICON_R, 'inside the ball');
+  const zone = col => Math.abs(col) > ZONE_PX.curl ? 'shank' : Math.abs(col) > ZONE_PX.straight ? 'curl' : 'straight';
+  let last = iconColumn(-1);
+  for (let v = -1; v <= 1; v += .001) {
+    const col = iconColumn(v);
+    assert.equal(zone(col), zoneOf(v), `strike ${v.toFixed(3)} at column ${col}`);
+    assert.ok(col >= last && col - last <= 1, 'the marker steps a column at a time');
+    last = col;
+  }
+  assert.equal(iconColumn(-1), -ZONE_PX.shank);
+  assert.equal(iconColumn(1), ZONE_PX.shank);
 });
