@@ -26,14 +26,14 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 
-// the callout's lines for the session's last kick, and a line for the next kick while he walks to it. After the
-// last kick, its callout stays until the result card is up
+// the callout's lines for the session's last kick, while the ball plays out and he walks back (the next kick's
+// number is in the scores, top left). After the last kick, its callout stays until the result card is up
 export function calloutLines(S) {
   const ss = S.session, st = stageOf(S);
   if (!ss) return null;
   if (ss.stage === 'result' ? cardUp(S) : ss.stage !== 'play' || (st !== 'kick' && st !== 'walk')) return null;
   const c = ss.callout, k = S.kick, lines = [];
-  // this kick's callout once it is counted (k.scored); on the walk the last kick's, then the next number
+  // this kick's callout once it is counted (k.scored), and on the walk after it
   if (c && k && k.scored) {
     // a goal shows its parts: where it went in, and under it the bend bonus when there is one (they add up to points)
     if (c.points) {
@@ -42,7 +42,6 @@ export function calloutLines(S) {
     } else lines.push({ main: true, text: c.said });
     if (c.extra) lines.push({ text: c.extra });
   }
-  if (st === 'walk') lines.push({ next: true, text: `kick ${kickNumber(S)} of ${KICKS}` });
   return lines.length ? lines : null;
 }
 

@@ -41,3 +41,10 @@ test('a straight goal shows no bend line; a miss shows what it did', () => {
   assert.deepEqual(lines.map(l => l.text), [`+${sc.points}`]);
   assert.deepEqual(after({ spot: 0, aim: 0, power: .05, strike: 0 }).lines.map(l => l.text), ['short']);
 });
+
+test('the walk shows the last kick\'s callout only: the next kick\'s number is in the scores', () => {
+  const { S } = after({ spot: 0, aim: 0, power: .4, strike: 0 });
+  S.kick.handed = true; S.kick.over = true; S.walking = true;
+  const lines = calloutLines(S);
+  assert.ok(lines.every(l => !/kick \d+ of/.test(l.text)), JSON.stringify(lines));
+});
