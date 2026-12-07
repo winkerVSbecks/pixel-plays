@@ -7,7 +7,7 @@
 //   strike  a large ball with a marker sweeping across it: the straight middle, the curl zones either side with an
 //           arrow for the way each bends the ball, the shank zones at the edges; the ring on the wall moves with
 //           the bend
-import { clamp, H, INK, PAPER, pix, project, rgb, SIGNAL, STILL, W } from '../engine.js';
+import { bakedZ, clamp, ground, groundZ, H, INK, PAPER, pix, project, rgb, SIGNAL, STILL, W, zb } from '../engine.js';
 import { BALL_R, SPOTS, WALL } from './geometry.js';
 import { CURL_FROM, landingOf, POWER_MARKS, POWER_SWEET } from './meters.js';
 import { SHANK } from './kick.js';
@@ -24,6 +24,13 @@ const put = (x, y, c) => {
   if (x >= 0 && y >= 0 && x < W && y < H) pix[y * W + x] = c;
 };
 const rect = (x0, y0, w, h, c) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, c); };
+// a pixel on the floor only where the floor itself shows: nothing baked in front of it (the scooter, the tulsi stand,
+// a wall) and nothing drawn over it this frame (the taker, the ball)
+function onFloor(x, y, c) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  const i = y * W + x;
+  if (ground[i] === 1 && bakedZ[i] === groundZ[i] && zb[i] === bakedZ[i]) pix[i] = c;
+}
 // a sprite from rows of characters: o ink, X signal, w paper, anything else see-through
 function sprite(rows, left, top, colors = { o: INK, X: SIGNAL, w: PAPER }) {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colors[ch] != null) put(left + x, top + y, colors[ch]); }));
@@ -41,12 +48,14 @@ const MARKER = [
 ];
 function aimGuide(S, aim, live) {
   const spot = SPOTS[S.spot], m = project(WALL.x, aim, MARK_Z);
-  // the floor: dots from the ball to the foot of the wall, every 4 px on screen
+  // the floor: dots from the ball to the foot of the wall, every 5 px on screen, each a 2x2 block (a yellow pixel with
+  // ink below and right of it: the ink holds on the sunlit cream, the yellow in the shade). Only where the floor itself
+  // shows: the scooter, the tulsi stand or the taker standing in the way hide the line behind them
   const a = project(spot.x, spot.y, 0), b = project(WALL.x + .05, aim, 0);
-  const n = Math.floor(Math.hypot(b.sx - a.sx, b.sy - a.sy) / 4);
+  const n = Math.floor(Math.hypot(b.sx - a.sx, b.sy - a.sy) / 5);
   for (let i = 2; i <= n; i++) {
-    const u = i / n, x = a.sx + (b.sx - a.sx) * u, y = a.sy + (b.sy - a.sy) * u;
-    put(x, y, live ? SIGNAL : PALE); put(x + 1, y, INK);
+    const u = i / n, x = Math.round(a.sx + (b.sx - a.sx) * u), y = Math.round(a.sy + (b.sy - a.sy) * u);
+    onFloor(x, y, live ? SIGNAL : PALE); onFloor(x + 1, y, INK); onFloor(x, y + 1, INK); onFloor(x + 1, y + 1, INK);
   }
   // up the wall: a faint dotted column from its foot to the marker, every 3 px
   for (let y = b.sy - 2; y > m.sy + 3; y -= 3) put(b.sx, y, PALE);

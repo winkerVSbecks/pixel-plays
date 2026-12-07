@@ -8,9 +8,9 @@ const eng = await import('../../src/engine.js');
 eng.useTarget(eng.createTarget({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }));
 const { bake, beginFrame, endFrame } = await import('../../src/freekicks/scene.js');
 const { drawPlay } = await import('../../src/freekicks/draw.js');
-const { drawPanel, ICON_R, iconColumn, ZONE_PX } = await import('../../src/freekicks/guides.js');
+const { drawGuides, drawPanel, ICON_R, iconColumn, ZONE_PX } = await import('../../src/freekicks/guides.js');
 const { AIM_RANGE, zoneOf } = await import('../../src/freekicks/meters.js');
-const { SPOTS } = await import('../../src/freekicks/geometry.js');
+const { SPOTS, WALL } = await import('../../src/freekicks/geometry.js');
 const { newTurn } = await import('../../src/freekicks/turn.js');
 const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
 bake();
@@ -56,4 +56,26 @@ test('the strike icon reads at native size: each shank zone at least 3 px wide, 
   }
   assert.equal(iconColumn(-1), -ZONE_PX.shank);
   assert.equal(iconColumn(1), ZONE_PX.shank);
+});
+
+test('the aim line lies on the floor only where the floor shows: the scooter, the tulsi stand and the taker break it', () => {
+  // from every spot, aims all along the wall, the far-bin lines from spots 3 and 4 among them (the stand and the
+  // scooter stand in their way; aimed far to the left from spot 3 most of it runs behind the front wall)
+  for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) {
+    const S = stateAt(spot, aim, 'aim');
+    beginFrame(); drawPlay(S); endFrame(S.time);
+    const before = Uint32Array.from(eng.pix);
+    drawGuides(S);
+    const foot = eng.project(WALL.x, aim, 0).sy;
+    let dots = 0, hidden = 0;
+    for (let i = 0; i < eng.W * eng.H; i++) {
+      if (eng.pix[i] === before[i]) continue;
+      const y = Math.floor(i / eng.W);
+      if (y < foot - 1) continue;   // up the wall: the dotted column and the marker
+      dots++;
+      if (!(eng.ground[i] === 1 && eng.bakedZ[i] === eng.groundZ[i] && eng.zb[i] === eng.bakedZ[i])) hidden++;
+    }
+    assert.equal(hidden, 0, `spot ${spot}, aim ${aim.toFixed(1)}: ${hidden} dots drawn over something standing on the floor`);
+    assert.ok(dots >= 8, `spot ${spot}, aim ${aim.toFixed(1)}: the line shows (${dots} px)`);
+  }
 });
