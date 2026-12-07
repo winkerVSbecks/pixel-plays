@@ -25,7 +25,7 @@ import { potPlant, scooter, slenderTree, tulsiStand, yardTree } from './props.js
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
 const CREAM = [[206, 198, 182], [211, 203, 186], [216, 208, 190], [221, 213, 195]];
 const BAND_C = [[150, 156, 140], [155, 161, 144], [160, 166, 148], [165, 171, 152]];
-const CHIP_LIGHT = [232, 226, 214], CHIP_DARK = [168, 160, 150], CHIP_RUST = [196, 164, 144];
+const CHIP_LIGHT = [242, 238, 228], CHIP_DARK = [156, 150, 142], CHIP_RUST = [186, 132, 106];
 const STRIP_C = rgb(98, 92, 88), SPOT_MARK = rgb(170, 88, 70);    // the strips, and the brick-scratched spots
 const CEMENT = [158, 154, 144];                                     // bare cement plaster: the boundary walls, slabs
 const WHITE = [234, 232, 224];                                      // the family's house, lime-white
@@ -107,14 +107,18 @@ function terrazzo(x, y, ix, iy, fine) {
   // the field's panels, a strip between each; the band is cut into lengths
   const px = (x - WALL.x - BAND) / PANEL, py = (y - WALL.y0 - BAND) / PANEL;
   if (field && (Math.abs(px - Math.round(px)) * PANEL < STRIP / 2 || Math.abs(py - Math.round(py)) * PANEL < STRIP / 2)) return STRIP_C;
-  // chips: most a shade off the ground, a few darker or rust, scattered pixel by pixel (seeded by world position, so
-  // they sit still under the camera)
-  const ramp = field ? CREAM : BAND_C, chip = hash(Math.floor(x * 9), Math.floor(y * 9));
-  if (chip > .9) return rgb(...(chip > .98 ? CHIP_RUST : chip > .955 ? CHIP_DARK : CHIP_LIGHT).map((c, k) => field ? c : c * .82 + ramp[0][k] * .18));
-  // each panel a hair different, polished, with a soft cloud through it
+  // chips: at most one in each 3x2 block of screen pixels, at a hashed place in it, so at native size they read as
+  // separate flecks and never clump or line up into a checkerboard (the camera never moves, so they sit still). Most
+  // are pale marble, some grey, a few rust
+  const ramp = field ? CREAM : BAND_C, bx = Math.floor(ix / 3), by = Math.floor(iy / 2);
+  if (hash(bx * 7 + 3, by * 13 + 5) < .5 && ix === bx * 3 + Math.floor(hash(bx, by + 99) * 3) && iy === by * 2 + Math.floor(hash(bx + 41, by) * 2)) {
+    const pick = hash(bx + 7, by + 7);
+    return rgb(...(pick > .9 ? CHIP_RUST : pick > .6 ? CHIP_DARK : CHIP_LIGHT).map((c, k) => field ? c : c * .82 + ramp[0][k] * .18));
+  }
+  // each panel a hair different, polished, with a soft cloud through it; a light dither only, so it stays calm
   const cell = field ? hash(Math.floor(px), Math.floor(py)) : .5;
-  const t = .5 + (cell - .5) * .25 + (noise(x * .6, y * .6) - .5) * .35 + (fine - .5) * .1;
-  return tone(ramp, t, ix, iy);
+  const t = .5 + (cell - .5) * .25 + (noise(x * .6, y * .6) - .5) * .35;
+  return tone(ramp, t, ix, iy, .3);
 }
 
 /* ---------- the walls ---------- */
