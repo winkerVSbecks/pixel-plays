@@ -38,91 +38,98 @@ export function bedPlants(x0, x1, y0, y1, z, rise, seed) {
 }
 
 /* ---------- things left lying about ---------- */
-const BUCKET = [64, 138, 206], BUCKET_IN = [34, 70, 112], HANDLE = [214, 216, 210];
+const BUCKET = [64, 138, 206], BUCKET_IN = [34, 70, 112], HANDLE = [118, 122, 128];
 // a plastic bucket, the household's bathing bucket, standing in box o: bright blue, a little wider at its lip, a rolled
-// rim, dark inside, and a thin pale wire handle standing up over it in a hoop. Only its box is solid
+// rim, a moulded ridge low round its body, dark inside, and a thin grey wire handle standing up over it in a hoop
+// (grey, so it shows against the white house behind). Only its box is solid
 export function bucket(o) {
   const { x0, x1, y0, y1, h } = o, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = (x1 - x0) / 2, ramp = rampOf(BUCKET);
   for (let z = 0; z <= h - .06; z += .03) {
     const rr = r * (.82 + .18 * z / h);
     for (let a = 0; a < 6.283; a += .05) {
       const nx = Math.cos(a), ny = Math.sin(a);
-      plot(cx + nx * rr, cy + ny * rr, z, ramp[clamp(Math.round(1.6 + nx * .9 + ny * .9), 0, 4)]);
+      const ridge = Math.abs(z - h * .25) < .03;
+      plot(cx + nx * rr, cy + ny * rr, z, ramp[clamp(Math.round(1.6 + nx * .9 + ny * .9) - (ridge ? 1 : 0), 0, 4)]);
     }
   }
   for (let a = 0; a < 6.283; a += .04) for (const d of [0, .03]) plot(cx + Math.cos(a) * (r + d), cy + Math.sin(a) * (r + d), h - .03, ramp[4]);
   const inside = rampOf(BUCKET_IN);
   for (let rr = 0; rr < r - .02; rr += .03) for (let a = 0; a < 6.283; a += .05 / Math.max(rr, .05)) plot(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, h - .05, inside[rr > r * .7 ? 2 : 1]);
   // the handle: a hoop from the lip's two sides (along x) standing up over the bucket
-  for (let a = 0; a <= Math.PI; a += .03) plot(cx + Math.cos(a) * r, cy, h + Math.sin(a) * r * .9, rampOf(HANDLE)[a > 1.2 && a < 2.4 ? 4 : 3]);
+  for (let a = 0; a <= Math.PI; a += .03) for (const d of [0, .04]) plot(cx + Math.cos(a) * r, cy + d, h + Math.sin(a) * r * 1.25, rampOf(HANDLE)[a > 1.2 && a < 2.4 ? 3 : 2]);
   castShadow(cx, cy, h * .5, r * 1.05);
 }
 
-const TRIKE = [222, 52, 44], TRIKE_SEAT = [250, 206, 40], TRIKE_TYRE = [36, 36, 40], TRIKE_HUB = [236, 234, 226];
+const TRIKE = [222, 52, 44], TRIKE_SEAT = [250, 206, 40], TRIKE_TYRE = [70, 70, 78], TRIKE_HUB = [236, 234, 226];
 // a child's toy tricycle left where it was got off, in box o, long along x with its front towards -x so its side shows
 // to the camera: a big front wheel with the pedals on its hub under the fork, two small back wheels on an axle
-// across, a bright red frame with a yellow seat, and the handlebars over the front wheel with white grips. Only its
-// box is solid
+// across, a bright red frame with a yellow seat, and the handlebars over the front wheel with white grips. The wheels
+// are white plastic discs in a thin dark tyre, so at native size they read as wheels and the red frame between them
+// as a tricycle, not a dark blob. Only its box is solid
 export function toyBike(o) {
   const { x0, x1, y0, y1, h } = o, yc = (y0 + y1) / 2, w = (y1 - y0) / 2, L = x1 - x0;
   const frame = rampOf(TRIKE), tyre = rampOf(TRIKE_TYRE), hub = rampOf(TRIKE_HUB);
   const wheel = (cx, y, r, t) => {
-    for (let a = 0; a < 6.283; a += .04) for (let rr = r - t; rr <= r; rr += .025) {
+    for (let a = 0; a < 6.283; a += .03) for (let rr = r - t; rr <= r; rr += .025) {
       const z = r + Math.sin(a) * rr;
-      for (let yy = y - .05; yy <= y + .05; yy += .04) plot(cx + Math.cos(a) * rr, yy, z, tyre[clamp(Math.round(1.6 + Math.sin(a)), 0, 3)]);
+      for (let yy = y - .05; yy <= y + .05; yy += .04) plot(cx + Math.cos(a) * rr, yy, z, tyre[clamp(Math.round(1.8 + Math.sin(a) * .8), 0, 3)]);
     }
-    for (let a = 0; a < 6.283; a += .1) for (let rr = 0; rr < r - t; rr += .04) if (Math.abs(Math.sin(a * 2)) < .3 || rr < .05) plot(cx + Math.cos(a) * rr, y + .04, r + Math.sin(a) * rr, hub[3]);
+    for (let a = 0; a < 6.283; a += .06) for (let rr = 0; rr < r - t; rr += .025) plot(cx + Math.cos(a) * rr, y + .02, r + Math.sin(a) * rr, hub[rr < r * .25 ? 2 : Math.sin(a) > .3 ? 4 : 3]);
   };
-  const fx = x0 + .36 * L / 1.3, fr = .34, bx = x1 - .2, br = .2;
-  const line = (a, b, c) => {
+  const fx = x0 + .4, fr = .4, bx = x1 - .26, br = .25;
+  const line = (a, b, c, thick = .03) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / .025);
-    for (let k = 0; k <= n; k++) { const t = k / n; for (const d of [0, .03]) plot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + d, a[2] + (b[2] - a[2]) * t, c); }
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      for (const d of [0, thick]) for (const dz of [0, thick]) plot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + d, a[2] + (b[2] - a[2]) * t + dz, c);
+    }
   };
   // the back wheels on their axle, the far one first
-  wheel(bx, yc - w * .8, br, .07);
+  wheel(bx, yc - w * .8, br, .05);
   line([bx, yc - w * .8, br], [bx, yc + w * .8, br], frame[1]);
   // the frame: from the back axle up to under the seat and on to the head of the fork
-  const seat = [x0 + L * .62, yc, h * .62], head = [fx + .1, yc, h * .78];
-  line([bx, yc, br], seat, frame[3]); line(seat, head, frame[3]); line([bx, yc, br + .06], [fx + .06, yc, fr + .14], frame[2]);
+  const seat = [x0 + L * .6, yc, h * .64], head = [fx + .1, yc, h * .8];
+  line([bx, yc, br], seat, frame[3], .05); line(seat, head, frame[3], .05); line([bx, yc, br + .06], [fx + .06, yc, fr + .12], frame[2], .05);
   // the fork down to the front wheel's hub, the front wheel, and the pedals on its hub
-  line(head, [fx, yc, fr], frame[3]);
-  wheel(fx, yc, fr, .08);
-  for (const s of [-1, 1]) line([fx, yc + s * .06, fr], [fx + s * .1, yc + s * .14, fr - s * .12], tyre[1]);
-  wheel(bx, yc + w * .8, br, .07);
+  line(head, [fx, yc, fr], frame[3], .05);
+  wheel(fx, yc, fr, .06);
+  for (const s of [-1, 1]) line([fx, yc + s * .06, fr], [fx + s * .12, yc + s * .14, fr - s * .14], tyre[0]);
+  wheel(bx, yc + w * .8, br, .05);
   // the seat, and the handlebars across over the fork, with white grips
-  box(seat[0] - .14, yc - .1, seat[2], seat[0] + .14, yc + .1, seat[2] + .07, TRIKE_SEAT, 57);
-  line(head, [head[0] - .04, yc, h], frame[3]);
-  line([head[0] - .04, yc - w * .8, h], [head[0] - .04, yc + w * .8, h], frame[3]);
-  for (const s of [-1, 1]) line([head[0] - .04, yc + s * w * .8, h], [head[0] - .04, yc + s * w, h], hub[4]);
-  for (let x = x0 + .1; x <= x1 - .1; x += .2) castShadow(x, yc, h * .45, w * .8);
+  box(seat[0] - .17, yc - .12, seat[2], seat[0] + .17, yc + .12, seat[2] + .08, TRIKE_SEAT, 57);
+  line(head, [head[0] - .04, yc, h], frame[3], .05);
+  line([head[0] - .04, yc - w * .8, h], [head[0] - .04, yc + w * .8, h], frame[3], .04);
+  for (const s of [-1, 1]) line([head[0] - .04, yc + s * w * .8, h], [head[0] - .04, yc + s * w, h], hub[4], .04);
+  for (let x = x0 + .1; x <= x1 - .1; x += .2) castShadow(x, yc, h * .3, w * .5);
 }
 
 /* ---------- the charpai ---------- */
-const CHARPAI_FRAME = [62, 70, 74], NIWAR = [226, 216, 188], NIWAR_STRIPE = [54, 120, 210];
-// a metal charpai pushed against the house front, in box o: a frame of thin dark steel tube on four plain legs, no
-// headboard, its bed of woven cotton tape (niwar) pale cream with a blue stripe, the weave a fine grid. Only its box
-// is solid; its hard shadow falls on the floor, screen right
+const CHARPAI_FRAME = [128, 134, 136], NIWAR = [244, 236, 212], NIWAR_STRIPE = [70, 136, 218];
+// a metal charpai pushed against the house front, in box o: a frame of thin galvanised steel tube on four plain legs,
+// no headboard, and its bed of woven cotton tape (niwar) wrapped over the side rails, so from above it is all bed:
+// pale cream with a blue stripe near each long side, the weave a faint grid. Under the bed's edge only the legs and a
+// low stretcher show. Only its box is solid; its hard shadow falls on the floor, screen right
 export function charpai(o) {
   const { x0, x1, y0, y1, h } = o, frame = rampOf(CHARPAI_FRAME), bed = rampOf(NIWAR), stripe = rampOf(NIWAR_STRIPE);
-  const t = .06, top = h;
-  // the woven bed, a little inside the frame and just under its rail
-  for (let x = x0 + t; x <= x1 - t; x += .03) for (let y = y0 + t; y <= y1 - t; y += .03) {
-    const u = (x - x0) / .2, v = (y - y0) / .2, cross = Math.abs(u - Math.round(u)) < .12 || Math.abs(v - Math.round(v)) < .12;
-    const band = Math.abs(y - (y0 + y1) / 2) < .1;
-    plot(x, y, top - .03, (band ? stripe : bed)[cross ? 2 : 3]);
+  const top = h, w = y1 - y0;
+  // the woven bed over the whole frame, its edge a step darker where the tape wraps down over the rail
+  for (let x = x0; x <= x1; x += .03) for (let y = y0; y <= y1; y += .03) {
+    const u = (x - x0) / .24, v = (y - y0) / .24, cross = Math.abs(u - Math.round(u)) < .1 && Math.abs(v - Math.round(v)) < .1;
+    const edge = x - x0 < .05 || x1 - x < .05 || y - y0 < .05 || y1 - y < .05;
+    const band = Math.abs(Math.abs(y - (y0 + y1) / 2) - w * .28) < .1;
+    plot(x, y, top, (band ? stripe : bed)[edge ? 2 : cross ? 3 : 4]);
   }
-  // the rails round it, the four legs down to the floor, and a stretcher low between the long sides' legs
+  // the bed's wrapped edge down over the rail, on the two sides the camera sees
+  for (let x = x0; x <= x1; x += .03) for (const z of [top - .04, top - .08]) plot(x, y1, z, bed[2]);
+  for (let y = y0; y <= y1; y += .03) for (const z of [top - .04, top - .08]) plot(x1, y, z, bed[2]);
+  // the four legs down to the floor, and a stretcher low between the long sides' legs
   const tube = (a, b, c) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / .025);
-    for (let k = 0; k <= n; k++) { const u = k / n; plot(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, c); }
+    for (let k = 0; k <= n; k++) { const t = k / n; plot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, c); }
   };
-  for (const [a, b] of [[[x0, y0], [x1, y0]], [[x0, y1], [x1, y1]], [[x0, y0], [x0, y1]], [[x1, y0], [x1, y1]]]) {
-    tube([a[0], a[1], top], [b[0], b[1], top], frame[1]);
-    tube([a[0], a[1], top - .05], [b[0], b[1], top - .05], frame[0]);
-  }
-  for (const x of [x0, x1]) for (const y of [y0, y1]) { tube([x, y, 0], [x, y, top], frame[1]); tube([x + .03, y, 0], [x + .03, y, top], frame[0]); }
-  for (const y of [y0, y1]) tube([x0, y, .18], [x1, y, .18], frame[1]);
-  for (let x = x0 + .15; x <= x1; x += .3) castShadow(x, (y0 + y1) / 2, top * .85, (y1 - y0) * .45);
+  for (const x of [x0 + .04, x1 - .04]) for (const y of [y0 + .04, y1 - .04]) tube([x, y, 0], [x, y, top - .1], frame[1]);
+  for (const y of [y0 + .04, y1 - .04]) tube([x0, y, .18], [x1, y, .18], frame[2]);
+  for (let x = x0 + .15; x <= x1; x += .3) castShadow(x, (y0 + y1) / 2, top * .85, w * .45);
 }
 
 /* ---------- the scooter ---------- */
