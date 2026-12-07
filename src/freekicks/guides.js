@@ -3,7 +3,7 @@
 //   aim     a marker on the boundary wall above the goal, and a dotted line on the floor from the ball to the foot of
 //           the wall below it
 //   power   a bar beside the taker that fills and empties, the goal's band on it pale and the top-bin band (the
-//           sweet zone) yellow; on the wall, a faint ring where this power would put the ball
+//           sweet zone) yellow; on the wall, a ring where this power would put the ball
 //   strike  a large ball with a marker sweeping across it: the straight middle, the curl zones either side with an
 //           arrow for the way each bends the ball, the shank zones at the edges; the ring on the wall moves with
 //           the bend
@@ -17,7 +17,7 @@ import { stanceAt } from './walker.js';
 // the aim marker's height on the wall: above the crossbar and the top bins, below the coping
 export const MARK_Z = 4.95;
 const PALE = rgb(255, 246, 196), RED = rgb(214, 74, 52), RED_PALE = rgb(246, 196, 184), GREY = rgb(214, 210, 200);
-const FILL = rgb(236, 128, 44), RING = rgb(255, 240, 150), CURL = rgb(255, 230, 128);
+const FILL = rgb(236, 128, 44), CURL = rgb(255, 230, 128);
 
 const put = (x, y, c) => {
   x = Math.round(x); y = Math.round(y);
@@ -62,12 +62,20 @@ function aimGuide(S, aim, live) {
   const bob = live && !STILL ? Math.floor(S.time * 3) % 2 : 0;
   sprite(MARKER, Math.round(m.sx) - 4, Math.round(m.sy) - 3 + bob);
 }
-// the faint ring on the wall where the ball would meet it, as kick.js works it out (power for height, the strike for
-// the bend), if nothing is in the way
+// the ring on the wall where the ball would meet it, as kick.js works it out (power for height, the strike for the
+// bend), if nothing is in the way: a signal-yellow ring held by an ink edge outside it, open in the middle (with an
+// ink dot at the very centre) so a top bin's chalk shows through it
+const RING_PX = [], RING_INK = [];
+for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+  const d = Math.hypot(dx, dy);
+  if (d > 1.5 && d <= 2.3) RING_PX.push([dx, dy]);
+  else if (d > 2.3 && d <= 3.2) RING_INK.push([dx, dy]);
+}
 function landingRing(at) {
   if (!at || at.z > WALL.h + BALL_R) return;
   const p = project(WALL.x, at.y, at.z), cx = Math.round(p.sx), cy = Math.round(p.sy);
-  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) put(cx + dx, cy + dy, RING);
+  for (const [dx, dy] of RING_INK) put(cx + dx, cy + dy, INK);
+  for (const [dx, dy] of RING_PX) put(cx + dx, cy + dy, SIGNAL);
   put(cx, cy, INK);
 }
 
@@ -148,10 +156,10 @@ export function drawGuides(S) {
   const st = stageOf(S);
   if (st !== 'aim' && st !== 'power' && st !== 'strike') return;
   const T = S.turn, v = meterOf(S);
+  // the ring under the aim marker, so the marker stays whole when a high ball's ring reaches it
+  if (st !== 'aim') landingRing(landingOf(T.aim, st === 'power' ? v : T.power, st === 'strike' ? v : 0));
   aimGuide(S, T.aim, st === 'aim');
   if (st === 'aim') return;
-  const power = st === 'power' ? v : T.power, strike = st === 'strike' ? v : null;
-  landingRing(landingOf(T.aim, power, strike ?? 0));
   drawPanel(S);
 }
 // the power bar, and in the strike stage the strike icon
