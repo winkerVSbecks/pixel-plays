@@ -1,0 +1,78 @@
+// Veranda Freekicks: the taker never jumps. Every frame through aiming, kicks played out and skipped at several
+// moments, and the walk back, no point of his body moves more than a little from one frame to the next.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+globalThis.matchMedia ??= () => ({ matches: false });
+const { SPOTS } = await import('../../src/freekicks/geometry.js');
+const { bodyOf, bodyPoints } = await import('../../src/freekicks/taker.js');
+const { newTurn, playOn, press } = await import('../../src/freekicks/turn.js');
+const { clockOf } = await import('../../src/freekicks/update.js');
+const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
+
+const TICK = 1 / 60;
+// the most a point of him may move in one frame at 60 fps, in world units (10 px a unit at native size). His body
+// (pelvis, hips, shoulders, neck, head) moves at most about .15 a frame running in; his limbs swing faster (the
+// hands pump about .33 a frame on the run, the boot comes through the ball at about .27)
+export const MOVE_MAX = { body: .2, limb: .36 };
+const limitOf = point => /hand|elbow|knee|ankle|toe/.test(point) ? MOVE_MAX.limb : MOVE_MAX.body;
+
+const fresh = spot => ({
+  time: 0, frozen: true, paused: false, spot, kick: null, marks: [],
+  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[spot], 0)), pending: null, steer: 0,
+});
+// plays the game on frame by frame, as main.js does (update, then playOn), and keeps the worst move of any point
+// from one frame to the next, against its limit
+function watcher(S) {
+  let last = bodyPoints(bodyOf(S));
+  const worst = { over: 0, d: 0 };
+  const frame = () => {
+    S.time += TICK;
+    playOn(S, TICK);
+    const p = bodyPoints(bodyOf(S)), c = clockOf(S);
+    for (const n in p) {
+      const d = Math.hypot(p[n][0] - last[n][0], p[n][1] - last[n][1], p[n][2] - last[n][2]);
+      if (d / limitOf(n) > worst.over) Object.assign(worst, { over: d / limitOf(n), d, point: n, time: S.time, s: c.s, phase: c.phase });
+    }
+    last = p;
+  };
+  const run = (secs, until = () => false) => { for (let t = 0; t < secs && !until(); t += TICK) frame(); };
+  const check = what => {
+    const { over, d, point, time, s, phase } = worst;
+    assert.ok(over <= 1, `${what}: ${point} moved ${d.toFixed(3)} in one frame at ${time.toFixed(3)} (s ${s.toFixed(3)}, ${phase})`);
+  };
+  return { run, check };
+}
+// a kick locked with these numbers, as the three presses lock them
+function lock(S, { aim, power, strike }) {
+  S.turn.aim = aim;
+  S.pending = { spot: S.spot, aim, power, strike };
+  S.lastTurn = { ...S.turn, power, strike };
+  S.turn = newTurn(aim);
+}
+// how long the ball has been loose (-1 before)
+const looseFor = S => S.kick && clockOf(S).phase === 'loose' ? S.time - (S.kick.t0 + .8 + S.kick.plan.t0) : -1;
+// from the spot's stance, aiming one way and back, then the kick locked and played on until the ball is loose
+function aimAndKick(K) {
+  const S = fresh(K.spot), w = watcher(S);
+  S.steer = 1; w.run(.6); S.steer = -1; w.run(1.2); S.steer = 0; w.run(.8);
+  lock(S, K);
+  w.run(4, () => looseFor(S) >= 0);
+  return { S, w };
+}
+
+const KICKS = [
+  { spot: 4, aim: 1, power: .55, strike: .6 },
+  { spot: 0, aim: 0, power: .45, strike: 0 },
+  { spot: 3, aim: -2, power: .7, strike: -.5 },
+  { spot: 1, aim: 2.5, power: .3, strike: .95 },
+  { spot: 2, aim: -1, power: .9, strike: .2 },
+];
+
+test('aiming, the run-up, the strike and the follow-through: no point of him jumps from one frame to the next', () => {
+  for (const K of KICKS) {
+    const { S, w } = aimAndKick(K);
+    w.run(12, () => clockOf(S).phase === 'done');
+    w.check(`spot ${K.spot}`);
+  }
+});

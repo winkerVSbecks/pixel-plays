@@ -3,10 +3,12 @@
 // and stands watching. Drawn as a jointed figure (game/figures.js) from footfalls planned once per kick, so a planted
 // foot never slides.
 import { clamp, ease, lerp } from '../engine.js';
-import { armAt, bodyFrame, keyed, vAdd, vMix, vMul } from '../game/figures.js';
+import { armAt, bodyFrame, ik, keyed, SHIN, THIGH, UPPER_ARM, FOREARM, vAdd, vMix, vMul } from '../game/figures.js';
 import { footAt, reachZ } from '../game/bowler.js';
 import { CARRY, endFeet, kickYaw, poseOf, startOf, strikeHip, TAKER_K } from './walker.js';
+import { SPOTS } from './geometry.js';
 import { STRIKE } from './state.js';
+import { clockOf } from './update.js';
 
 export { TAKER_K, kickYaw, startOf } from './walker.js';
 export const PALETTE = { shirt: [192, 46, 40], legs: [58, 64, 92], skin: [168, 112, 78], hair: [30, 26, 26] };
@@ -40,7 +42,7 @@ function planOf(spot, yaw, strike) {
 
 // the striking (right) foot from its last step to its landing after the strike: back, through the ball, up, down
 function strikeFoot(P, s) {
-  const { feet, contact, land, f, k } = P, last = feet.R[2];
+  const { feet, contact, land, f, k } = P, last = feet.R[2], fall = feet.R[3];
   const back = { x: contact.x - f[0] * .55 * k, y: contact.y - f[1] * .55 * k };
   const high = { x: land.x + f[0] * .35 * k + P.left[0] * .3 * k, y: land.y + f[1] * .35 * k + P.left[1] * .3 * k }; // across his body
   // [time, x, y, z]: from the toe-off behind, swung back and up at the heel, through the ball low, up in front
@@ -51,7 +53,10 @@ function strikeFoot(P, s) {
     const u = (s - .7) / (STRIKE - .7), e = u * u;
     return { pos: [lerp(back.x, contact.x, e), lerp(back.y, contact.y, e), lerp(.5 * k, .2, e)], toe: 0, w: 0, planted: false };
   }
-  return { pos, toe: 0, w: 0, planted: false };
+  // coming down after the follow-through it turns out to land at its toe angle, and his weight goes onto it over the
+  // last of the swing (w, for reachZ), so his hips settle onto the landing leg rather than dropping on the frame it lands
+  const down = clamp((s - STRIKE) / (fall.t0 - STRIKE), 0, 1);
+  return { pos, toe: fall.toe * ease(clamp((s - .95) / (fall.t0 - .95), 0, 1)), w: down, planted: false };
 }
 
 /* the taker s seconds after the start of the run-up (s < 0 or no kick: waiting), for a kick from spot towards aim,
@@ -108,4 +113,27 @@ export function walkerBody(W, t) {
   body.poleR = vAdd(vMul(fr.fwd, -1), [0, 0, -.4]);
   body.poleL = vAdd(vMul(fr.fwd, -1), [0, 0, -.4]);
   return body;
+}
+
+/* ---------- the taker at a moment of the game ----------
+   The body draw.js draws for the game state S: between kicks, with a walker (the game, not the stories), the walker;
+   otherwise the kick's taker, or the taker waiting at his spot with no kick */
+export function bodyOf(S) {
+  const k = S.kick, { s, phase } = clockOf(S);
+  if (S.walk && (!k || phase === 'done')) return walkerBody(S.walk, S.time);
+  return k ? takerAt(k.launch.spot, k.aim, k.strike, s) : takerAt(SPOTS[S.spot], 0, 0, 0);
+}
+// the points of a body spec as drawBody places them: pelvis, neck, head, shoulders, hips, knees, ankles, elbows,
+// hands ({ name: [x, y, z] })
+export function bodyPoints(b) {
+  const k = b.k, f = bodyFrame(b), hr = [-Math.sin(b.hipYaw), Math.cos(b.hipYaw), 0];
+  const out = { pelvis: b.pelvis, neck: f.neck, head: f.head, shL: f.shL, shR: f.shR };
+  for (const side of [-1, 1]) {
+    const n = side < 0 ? 'L' : 'R', hip = vAdd(b.pelvis, vMul(hr, .15 * k * side)), ta = side < 0 ? b.toeL : b.toeR;
+    const leg = ik(hip, side < 0 ? b.footL : b.footR, THIGH * k, SHIN * k, [Math.cos(ta), Math.sin(ta), .15]);
+    const sh = side < 0 ? f.shL : f.shR, arm = ik(sh, side < 0 ? b.handL : b.handR, UPPER_ARM * k, FOREARM * k, side < 0 ? b.poleL : b.poleR);
+    Object.assign(out, { ['hip' + n]: hip, ['knee' + n]: leg.mid, ['ankle' + n]: leg.end, ['toe' + n]: vAdd(leg.end, [Math.cos(ta) * .16 * k, Math.sin(ta) * .16 * k, -.04 * k]),
+      ['elbow' + n]: arm.mid, ['hand' + n]: arm.end });
+  }
+  return out;
 }
