@@ -64,12 +64,11 @@ function landingRing(at) {
 
 /* ---------- power ---------- */
 export const BAR = { w: 5, h: 41 };
-// where the bar and the strike icon go: beside the taker as he waits at the top of his run-up
-function panelAt(S) {
-  const st = stanceAt(SPOTS[S.spot], S.turn.aim), hip = { x: (st.L.x + st.R.x) / 2, y: (st.L.y + st.R.y) / 2 };
-  const p = project(hip.x, hip.y, 0);
-  return { x: Math.round(p.sx) + 9, y: Math.round(p.sy) - BAR.h - 4 };
-}
+/* where the bar and the strike icon go: one place for every spot, in the white page's empty corner below the house
+   and right of the front wall (nearest the taker, who always stands bottom right). The veranda never reaches it, from
+   any spot or aim the taker stands clear of it, and nothing in play ever goes there (guides.test.js checks) */
+export const PANEL = { x: 286, y: 198 };
+const panelAt = () => PANEL;
 function powerBar(o, power, live) {
   const { w, h } = BAR, inner = h - 2, yOf = v => o.y + h - 2 - Math.round(v * (inner - 1));
   rect(o.x - 1, o.y - 1, w + 2, h + 2, PAPER);
@@ -129,9 +128,13 @@ export function drawGuides(S) {
   const T = S.turn, v = meterOf(S);
   aimGuide(S, T.aim, st === 'aim');
   if (st === 'aim') return;
-  const o = panelAt(S);
   const power = st === 'power' ? v : T.power, strike = st === 'strike' ? v : null;
   landingRing(landingOf(T.aim, power, strike ?? 0));
-  powerBar(o, power, st === 'power');
-  if (st === 'strike') strikeIcon(o.x + BAR.w + 4 + ICON_R, o.y + 10 + ICON_R, strike, true);
+  drawPanel(S);
+}
+// the power bar, and in the strike stage the strike icon
+export function drawPanel(S) {
+  const st = stageOf(S), T = S.turn, v = meterOf(S), o = panelAt();
+  powerBar(o, st === 'power' ? v : T.power, st === 'power');
+  if (st === 'strike') strikeIcon(o.x + BAR.w + 4 + ICON_R, o.y + 10 + ICON_R, v, true);
 }
