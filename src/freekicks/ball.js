@@ -121,7 +121,8 @@ function bounce(v, n, e) {
      far end), once it is behind it.
    samples: x, y, z, rolled for each DT from t0 (rolled: how far it has rolled, in units, for the drawing).
    tRest: when it came to rest (or null); tGone: when it left the picture for good, or null. Over the boundary wall
-     that is when it went out of sight for good; past the drawn ground's ragged edge, once none of it can show there.
+     that is when it went out of sight for good; past the drawn ground's ragged edge (frayed true), once it is low
+     enough there that none of it is drawn over the page (draw.js fades it out over the frames just before).
    events: [{ t, kind: 'wall' | 'thump' | 'bounce', at, speed, name }]: hits on the wall, the solids and the floor.
    mark: the chalk-dust mark it leaves on the boundary wall, { t, y, z }, or null */
 export function planBall(kick) {
@@ -146,7 +147,7 @@ export function planBall(kick) {
   // (a short ball meets the floor on the simulation's first step; over and wide fly on into it)
 
   const samples = [p.x, p.y, p.z, 0];
-  let t = t0, rolled = 0, tRest = null, tGone = null;
+  let t = t0, rolled = 0, tRest = null, tGone = null, frayed = false;
   while (t < t0 + MAX_T) {
     t += DT;
     v.z -= GRAVITY * DT;
@@ -190,7 +191,7 @@ export function planBall(kick) {
     rolled += Math.hypot(p.x - ox, p.y - oy);
     samples.push(p.x, p.y, p.z, rolled);
     if (tRest != null) break;
-    if (!behindWall(p) && pastGround(p.x, p.y) > GONE_PAST && p.z < GONE_Z && !byHouses(p)) { tGone = t; break; }
+    if (!behindWall(p) && pastGround(p.x, p.y) > GONE_PAST && p.z < GONE_Z && !byHouses(p)) { tGone = t; frayed = true; break; }
     if (behindWall(p) && p.z < -BALL_R) break;          // sunk below the floor's level, with no floor under it to come back
   }
   // over the boundary wall it is gone once it is out of sight (behind the wall or the neighbours' house, sunk below the
@@ -204,7 +205,7 @@ export function planBall(kick) {
     if (tRest != null && tRest > tGone) tRest = null;
     samples.length = (i + 1) * 4;
   }
-  return { kick, t0, samples: Float32Array.from(samples), tRest, tGone, events, mark };
+  return { kick, t0, samples: Float32Array.from(samples), tRest, tGone, frayed, events, mark };
 }
 
 // when the ball stops moving for good: at rest, gone, or the end of the simulation

@@ -131,6 +131,11 @@ function thumpFlash(e, age) {
 export const show = { ball: true };
 // how long the last kick's ball takes to fade out once a fresh one is on the spot
 export const FADE_OUT = .3;
+// a ball leaving past the ground's ragged edge (ball.js plan.frayed) fades out over GONE_FADE, ending GONE_LEAD before
+// it is removed: no frame (main.js counts at most clock.js MAX_DT a frame) goes from some of it showing to none. Low
+// over the page it is already dithered out with its height; a frame's fall could skip that fade's last few pixels
+export const GONE_FADE = .15, GONE_LEAD = .05;
+const leaving = (plan, tb) => plan.frayed ? clamp((plan.tGone - GONE_LEAD - tb) / GONE_FADE, 0, 1) : 1;
 /* the balls to draw at the moment S is at: [{ b, fade, kick }], b from ballOf (or a fresh ball on the spot, kick
    null), fade 0 to 1. Between kicks, with a walker (the game, not the stories), the last kick's ball stays out while
    he walks back (turn.js 'walk'): where it came to rest, or, after a skip, rolling on to it, never jumping. Once he
@@ -139,12 +144,15 @@ export function ballsOf(S) {
   const k = S.kick, { tb, phase } = clockOf(S), fresh = () => ({ b: { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false }, fade: 1, kick: null });
   if (S.walk && (!k || phase === 'done')) {
     const out = [], since = k?.cleared ? S.time - (k.clearedAt ?? -Infinity) : 0;
-    if (k && since < FADE_OUT) out.push({ b: ballOf(k.plan, Math.min(tb, planEnd(k.plan))), fade: 1 - since / FADE_OUT, kick: k });
+    if (k && since < FADE_OUT) {
+      const t = Math.min(tb, planEnd(k.plan));
+      out.push({ b: ballOf(k.plan, t), fade: (1 - since / FADE_OUT) * leaving(k.plan, t), kick: k });
+    }
     if (!k || k.cleared) out.push(fresh());
     return out;
   }
   if (!k) return [fresh()];
-  return [{ b: ballOf(k.plan, tb), fade: 1, kick: k }];
+  return [{ b: ballOf(k.plan, tb), fade: leaving(k.plan, tb), kick: k }];
 }
 function placeBall({ b, fade }) {
   if (b.gone || !show.ball) return;

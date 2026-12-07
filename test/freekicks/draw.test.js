@@ -178,16 +178,17 @@ test('the review\'s examples rest in view: behind the left gatepost, and behind 
 });
 
 // the ball drawn alone over the baked veranda: its pixels, and how many of them are on the blank page
-function drawnOn(b) {
+function drawnOn(b, fade = 1) {
   beginFrame();
   const before = Float32Array.from(eng.zb);
-  drawBall(b);
+  drawBall(b, fade);
   let n = 0, blank = 0;
   for (let i = 0; i < eng.W * eng.H; i++) if (eng.zb[i] !== before[i]) { n++; if (eng.bakedZ[i] === -1e9) blank++; }
   return { n, blank };
 }
-// the review's examples: off the street side of the shared wall, and back out over the front wall to the camera
-const EXITS = [{ spot: 2, aim: -2.66, power: .698, strike: .01 }, { spot: 4, aim: -6.58, power: .76, strike: -.4 }];
+// the review's examples: off the street side of the shared wall, back out over the front wall to the camera, and
+// past the near neighbours' floor at about z 1.4, over the ground's ragged edge
+const EXITS = [{ spot: 2, aim: -2.66, power: .698, strike: .01 }, { spot: 4, aim: -6.58, power: .76, strike: -.4 }, { spot: 4, aim: 4.56, power: .757, strike: .698 }];
 test('a ball that leaves the veranda is never on the blank page near the floor, and is gone only once none of it shows', async () => {
   const { mulberry32 } = await import('../../src/random.js');
   const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
@@ -214,6 +215,43 @@ test('a ball that leaves the veranda is never on the blank page near the floor, 
   }
   assert.deepEqual(bad.slice(0, 12), []);
   assert.ok(left > 40, `only ${left} kicks left the veranda`);
+});
+
+// frame by frame as the game draws it (draw.js ballsOf), at 60 fps and at the longest frame main.js counts (clock.js
+// MAX_DT), from any phase: the last frame before the ball is removed draws none of it, unless it left over the
+// canvas's edge. (A ball falling past the street fades into the page with height; one frame can drop it from a few
+// dithered pixels to gone)
+test('a ball that leaves past the ground is drawn with no pixels on the frame before it is removed', async () => {
+  const { mulberry32 } = await import('../../src/random.js');
+  const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+  const { ballsOf } = await import('../../src/freekicks/draw.js');
+  const { makeKick, STRIKE } = await import('../../src/freekicks/state.js');
+  const { MAX_DT } = await import('../../src/freekicks/clock.js');
+  const r = mulberry32(5), kicks = [...EXITS];
+  for (let i = 0; i < 600; i++) kicks.push({ spot: Math.floor(r() * SPOTS.length), aim: AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power: .15 + r() * .85, strike: r() * 2 - 1 });
+  const bad = [];
+  let exits = 0;
+  for (const params of kicks) {
+    const kick = makeKick(params, 0);
+    if (kick.plan.tGone == null) continue;
+    exits++;
+    for (const dt of [1 / 60, MAX_DT]) for (const phase of [0, .3, .7]) {
+      const S = { time: 0, spot: params.spot, kick, marks: [], walk: null };
+      let last = null;
+      for (let tb = kick.plan.tGone - .6 + phase * dt; ; tb += dt) {
+        S.time = STRIKE + tb;
+        const [ball] = ballsOf(S);
+        if (ball.b.gone) {
+          const q = eng.project(last.b.x, last.b.y, last.b.z), edge = q.sx < 6 || q.sx > eng.W - 6 || q.sy < 6 || q.sy > eng.H - 6;
+          if (last.n && !edge) bad.push(`spot ${params.spot}, aim ${params.aim.toFixed(2)}, power ${params.power.toFixed(3)}, strike ${params.strike.toFixed(3)}, dt ${dt.toFixed(3)}: ${last.n} pixels at ${last.tb.toFixed(3)}s, z ${last.b.z.toFixed(2)}, then gone`);
+          break;
+        }
+        last = { b: ball.b, tb, n: drawnOn(ball.b, ball.fade).n };
+      }
+    }
+  }
+  assert.ok(exits > 100, `only ${exits} exits`);
+  assert.deepEqual(bad.slice(0, 8), [], `${bad.length} removed in view`);
 });
 
 // a skip with the ball still rolling when the taker is back on his spot: the old ball goes on rolling and fades out
