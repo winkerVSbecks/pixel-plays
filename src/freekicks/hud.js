@@ -35,7 +35,11 @@ export function calloutLines(S) {
   const c = ss.callout, k = S.kick, lines = [];
   // this kick's callout once it is counted (k.scored); on the walk the last kick's, then the next number
   if (c && k && k.scored) {
-    lines.push({ main: true, text: c.points ? `+${c.points}${c.said ? ' ' + c.said : ''}` : c.said });
+    // a goal shows its parts: where it went in, and under it the bend bonus when there is one (they add up to points)
+    if (c.points) {
+      lines.push({ main: true, text: `+${c.goal}${c.said ? ' ' + c.said : ''}` });
+      if (c.bonus) lines.push({ main: true, text: `+${c.bonus} bend` });
+    } else lines.push({ main: true, text: c.said });
     if (c.extra) lines.push({ text: c.extra });
   }
   if (st === 'walk') lines.push({ next: true, text: `kick ${kickNumber(S)} of ${KICKS}` });
