@@ -2,11 +2,16 @@
 // presses of the same button: aim, power, strike.
 //   Keyboard: Left and Right (or A and D) slide the aim along the wall; Space or Enter is the press. 1 to 5 change
 //     the spot (temporary, see below).
+//   Mouse: the aim follows the pointer across the wall; a click is the press.
+//   Touch (and a pen): a tap aims at the wall above or below it and locks it at once; after that a tap anywhere is
+//     the press.
 // Once the ball is loose, the press skips to the end of the kick instead. Nothing reaches the game while a popup is
 // open.
 import './screen.js';
+import { canvas, OX, S as SCALE, W } from '../engine.js';
 import { F } from './state.js';
-import { press, setSpot } from './turn.js';
+import { aimFromColumn } from './meters.js';
+import { press, setAim, setSpot, stageOf } from './turn.js';
 
 const isPressKey = e => e.code === 'Space' || e.key === ' ' || e.key === 'Enter';
 // screen left along the wall is +y
@@ -15,6 +20,24 @@ const held = new Map();      // steering keys held now, by code, in the order pr
 const steerNow = () => { F.steer = held.size ? [...held.values()].pop() : 0; };
 
 const blocked = () => !!document.querySelector('dialog[open]');
+
+// the wall's y under a pointer event (the screen column it is in)
+function aimOf(e) {
+  const r = canvas.getBoundingClientRect();
+  return aimFromColumn((e.clientX - r.left) * W / r.width, OX, SCALE);
+}
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || blocked()) return;
+  setAim(F, aimOf(e));
+});
+canvas.addEventListener('pointerdown', e => {
+  canvas.focus({ preventScroll: true });
+  if (blocked() || e.button !== 0) return;
+  // a tap or a click in the aim stage aims where it is first; in any other stage it is only the press
+  if (stageOf(F) === 'aim') setAim(F, aimOf(e));
+  press(F);
+});
+
 /* keys work wherever focus is on the page, except in a text field or on a link. Space belongs to the game outside a
    popup: it never scrolls and never presses a focused button (the browser presses a button on Space's keyup, so that
    is cancelled too). Enter on a button still presses it */

@@ -13,7 +13,7 @@ mount({
   music: '../cricket.mp3',
   about: ABOUT,
   controls: [
-    ['Aim:', 'Left and Right (or A and D) slide the marker along the wall. Space or Enter locks it.'],
+    ['Aim:', 'Left and Right (or A and D), or move the mouse, to slide the marker along the wall. Space, Enter or a click locks it. On a touch screen, tap the wall.'],
     ['Power:', 'press again as the bar fills. The yellow band puts the ball in the top bins; the red top clears the wall.'],
     ['Strike:', 'press again as the marker crosses the ball. The middle goes straight, the yellow sides bend it (struck on the right it bends left), the red edges shank it.'],
     ['Skip:', 'once the ball is loose, press to see the next kick.'],
