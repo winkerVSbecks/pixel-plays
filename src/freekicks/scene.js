@@ -7,7 +7,7 @@
 // wall is their front yard. The right-hand
 // neighbours' house, grey-pink with a deep cantilevered balcony slab, is past the low cut-away wall on the near side,
 // cut away as low as the wall is, so it never hides the taker or the ball. Along the bottom left, the low front wall
-// to the street has an iron gate.
+// to the street has a wide grille gate and a narrow one between chunky stone-chip gateposts under a small canopy.
 // Where things stand comes from ./geometry.js (shared with the physics); colours and decoration live here.
 // beginFrame() and endFrame(t) wrap whatever a frame draws on top (figures, the ball); drawGround(t) is both.
 import {
@@ -34,7 +34,7 @@ const OXIDE = [[164, 108, 96], [169, 112, 99], [174, 116, 102]];        // the n
 const ROAD = [[128, 124, 120], [134, 130, 125], [140, 136, 130]], KERB = [[176, 168, 154], [182, 174, 160]];
 const GLASS = [44, 48, 62], GRILLE = [208, 210, 200], TANK = [52, 52, 58];
 const TEAL = [96, 176, 184], GREEN_WOOD = [64, 106, 66], PORCH_DOOR = [196, 188, 170], STEEL = [132, 138, 146];
-const DISTEMPER = [224, 204, 156], GATE_IRON = [46, 84, 70];
+const CHIPSTONE = [172, 168, 160], GRILLE_METAL = [176, 182, 186], FRONT_C = [226, 222, 210];
 const CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(222, 220, 212), BIN_DUST = rgb(196, 194, 186);
 
 /* ---------- layout, beyond what the physics needs (scaled by K, as geometry.js is) ---------- */
@@ -44,9 +44,11 @@ const SCOOTER = OBSTACLES.find(o => o.name === 'scooter'), TULSI = OBSTACLES.fin
 const NEAR_T = NEAR.t, NEAR_H = NEAR.h;
 const SIDE_Y = PARAPET_BOX.y1;         // the front wall's outer face (bottom left), the street beyond
 const EDGE_X = FRONT_X + 1.1 * K, EDGE_Y = SIDE_Y + 2 * K; // where the neighbours' floor and the street fade out
-// an iron gate between two gateposts, in the front wall's middle: clear of every spot's line of sight, so no post
-// hides a spot or the taker standing on it
+// the gates in the front wall's middle, clear of every spot's line of sight, so no post hides a spot or the taker
+// standing on it: the wide one for the scooter, x0 to x1, then a chunky pier under a canopy slab, the narrow one and
+// a slimmer post
 const GATE = { x0: 1.5 * K, x1: 3.1 * K };
+const PIER = .7 * K, POST = .4 * K, WICKET = .7 * K;        // the middle pier's, the end posts' and the narrow gate's widths
 const FLOOR = { x1: FRONT_X, y1: PARAPET_BOX.y0 }; // the floor's open edges
 const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge band's width, and the strips
 // the family's house: its front frame on y = WALL.y0, from the left-hand neighbours' to past the near neighbours'
@@ -338,28 +340,62 @@ function nearWall() {
   }
 }
 
-/* ---------- the front wall ---------- */
-// the low front wall to the street, plastered and coped, with an iron gate between two gateposts
+/* ---------- the front wall and its gates ---------- */
+// a gatepost of stone-chip concrete, speckled grey, from a to b along the wall
+function chipPost(a, b, y0, y1, h, seed) {
+  box(a, y0, 0, b, y1, h, CHIPSTONE, seed);
+  const ramp = rampOf(CHIPSTONE);
+  const speckle = (u, z, base) => {
+    const f = hash(Math.round(u * 22) + seed, Math.round(z * 22));
+    return ramp[clamp(base + (f > .82 ? 1 : f < .2 ? -1 : 0), 0, 4)];
+  };
+  paint('y', y1 + .01, a, b, 0, h, speckle, 3);
+  paint('x', b + .01, y0, y1, 0, h, speckle, 1);
+}
+// a grille gate between x a and b at y, h high: a frame of flat bar, uprights 3 px apart, and a band of squares (the
+// wide gate) or nested squares (the narrow one) across its top half
+function grilleGate(a, b, y, h, nested) {
+  const ramp = rampOf(GRILLE_METAL), w = b - a, at = (x, z, c) => plot(x, y, z, ramp[c]);
+  for (let x = a; x <= b; x += .03) { at(x, .1, 1); at(x, h, 3); at(x, h * .5, 2); }
+  for (let z = .1; z <= h; z += .04) { at(a, z, 2); at(b, z, 2); }
+  if (nested) {
+    const c = (a + b) / 2, zc = h * .74, s = Math.min(w, h * .5) / 2;
+    for (const r of [s * .85, s * .45]) for (let t = -r; t <= r; t += .03) { at(c + t, zc - r, 3); at(c + t, zc + r, 3); at(c - r, zc + t, 2); at(c + r, zc + t, 2); }
+    for (let x = a + .3; x < b - .1; x += .3) for (let z = .1; z <= h * .5; z += .04) at(x, z, 2);
+    return;
+  }
+  for (let x = a + .3; x < b - .1; x += .3) for (let z = .1; z <= h; z += .04) if (z < h * .5 || z > h * .92) at(x, z, 2);
+  // the band of squares, each with a bar through its middle
+  const n = Math.max(2, Math.round(w / .6)), s = w / n;
+  for (let k = 0; k < n; k++) {
+    const x0 = a + k * s + .06, x1 = a + (k + 1) * s - .06, z0 = h * .56, z1 = h * .9;
+    for (let x = x0; x <= x1; x += .03) { at(x, z0, 3); at(x, z1, 3); }
+    for (let z = z0; z <= z1; z += .04) { at(x0, z, 2); at(x1, z, 2); at((x0 + x1) / 2, z, 1); }
+  }
+}
+// the low front wall to the street, plastered and coped; in its middle a wide grille gate for the scooter, a chunky
+// stone-chip pier under a small flat canopy slab, a narrow grille gate, and a slimmer stone-chip post at each end
 function frontWall() {
-  const { x0, x1, y0, y1, h } = PARAPET_BOX;
-  const posts = [GATE.x0 - .2, GATE.x1 + .2];
-  for (const [a, b, k] of [[x0, GATE.x0 - .2, 41], [GATE.x1 + .2, x1 + NEAR_T, 43]]) {
-    box(a, y0, 0, b, y1, h - .1, DISTEMPER, k);
-    paint('y', y1 + .01, a, b, 0, h - .1, weathered(DISTEMPER, k, h - .1), 3);
+  const { x0, x1, y0, y1, h } = PARAPET_BOX, y = (y0 + y1) / 2;
+  const p1 = GATE.x0 - PIER - WICKET;         // where the narrow gate's far post ends
+  for (const [a, b, k] of [[x0, p1 - POST, 41], [GATE.x1 + POST, x1 + NEAR_T, 43]]) {
+    box(a, y0, 0, b, y1, h - .1, FRONT_C, k);
+    paint('y', y1 + .01, a, b, 0, h - .1, weathered(FRONT_C, k, h - .1), 3);
     box(a, y0 - .06, h - .1, b, y1 + .06, h, RIM, k + 1);
   }
-  for (const px of posts) {
-    box(px - .22, y0 - .08, 0, px + .22, y1 + .08, h + .4, DISTEMPER, 44 + px);
-    box(px - .28, y0 - .14, h + .4, px + .28, y1 + .14, h + .52, RIM, 46 + px);
-  }
-  // the gate: two leaves of painted iron, upright bars with spear tips, two rails and a sheet across the foot
-  const iron = rampOf(GATE_IRON), y = (y0 + y1) / 2, mid = (GATE.x0 + GATE.x1) / 2;
-  for (let x = GATE.x0; x <= GATE.x1; x += .2) for (let z = .05; z <= h + .15; z += .04) plot(x, y, z, iron[2]);
-  for (let x = GATE.x0; x <= GATE.x1; x += .2) plot(x, y, h + .2, iron[3]);
-  for (const z of [.6, h]) for (let x = GATE.x0; x <= GATE.x1; x += .03) { plot(x, y, z, iron[1]); plot(x, y, z + .04, iron[1]); }
-  for (let x = GATE.x0; x <= GATE.x1; x += .03) for (let z = .05; z <= .6; z += .04) plot(x, y + .02, z, iron[Math.abs(x - mid) < .05 ? 1 : 2]);
+  // the posts and the canopy stand at most .6 above the wall and .3 out from it, so they hide no more of the floor
+  // than draw.test.js allows for
+  const ph = h + .45, py0 = y0 - .1, py1 = y1 + .1;
+  chipPost(p1 - POST, p1, py0, py1, ph, 44);
+  chipPost(GATE.x0 - PIER, GATE.x0, py0, py1, ph, 45);
+  chipPost(GATE.x1, GATE.x1 + POST, py0, py1, ph, 46);
+  // the canopy over the middle pier, a thin slab standing out all round it
+  box(GATE.x0 - PIER - .2, py0 - .2, ph, GATE.x0 + .2, py1 + .2, ph + .14, CEMENT, 47);
+  grilleGate(GATE.x0 + .02, GATE.x1 - .02, y, h + .25 * K, false);
+  grilleGate(p1 + .02, GATE.x0 - PIER - .02, y, h + .25 * K, true);
   for (let x = x0; x <= x1; x += .45) castShadow(x, y, h * .6, .3);
 }
+
 /* ---------- bake and draw ---------- */
 export function bake() {
   bakeGround(groundColor);
