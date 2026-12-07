@@ -1,5 +1,5 @@
-// Small props for the veranda (see ./scene.js): pot plants, the parked scooter, the tulsi on its stand, the slender
-// tree by the house front and the tree in the neighbours' yard.
+// Small props for the veranda (see ./scene.js): pot plants, the parked scooter, the tulsi on its stand and the tree
+// in the neighbours' yard.
 import { box, capsule, capture, castShadow, clamp, hash, leaves, plot, rampOf, setCapture, sphere } from '../engine.js';
 
 const POT = [176, 92, 62], POT_LEAF = [[64, 108, 60], [92, 132, 70], [124, 156, 82]];
@@ -90,7 +90,7 @@ export function scooter(o) {
 }
 
 /* ---------- trees (none of them solid) ---------- */
-const BARK = [96, 82, 70], SLENDER_LEAF = [[60, 96, 58], [86, 120, 64], [122, 148, 76]];
+const BARK = [96, 82, 70];
 const YARD_LEAF = [[48, 82, 56], [72, 108, 62], [104, 132, 70]];
 // a line of bark from a to b, w thick, shaded darker on its far side
 function limb(a, b, w, ramp) {
@@ -100,23 +100,6 @@ function limb(a, b, w, ramp) {
     plot(x, y, z, ramp[2]);
     if (w > .1) plot(x + .07, y + .07, z, ramp[3]);
   }
-}
-// the slender tree in the veranda by the house, as in the photograph: a thin, straight trunk with a slight lean,
-// thin branches high up, and a few small leaves scattered along them from the balcony up, so the house reads through
-export function slenderTree(x, y, h, seed) {
-  const ramp = rampOf(BARK), lean = .04, tip = [x + lean * h, y + .02 * h, h];
-  limb([x, y, 0], tip, .15, ramp);
-  for (let z = 0; z < h * .55; z += .5) castShadow(x + lean * z, y, z, .1);
-  const forks = [[.6, -.8, .5], [.68, .7, .7], [.78, -.6, -.5], [.84, .6, -.4], [.92, -.3, .6]];
-  for (const [f, dx, dy] of forks) {
-    const at = [x + lean * h * f, y + .02 * h * f, h * f], end = [at[0] + dx, at[1] + dy * .6, at[2] + .8];
-    limb(at, end, 0, ramp);
-    for (let k = 0; k < 4; k++) {
-      const t = .35 + .65 * hash(k, seed + f * 10);
-      foliage(at[0] + dx * t, at[1] + dy * .6 * t, at[2] + .8 * t, .2, .25, 2, seed + f * 10 + k, SLENDER_LEAF, .1);
-    }
-  }
-  foliage(tip[0], tip[1], h - .3, .35, .5, 5, seed + 40, SLENDER_LEAF, .1);
 }
 // a leafy tree in the neighbours' yard behind the boundary wall: only its crown shows over the wall
 export function yardTree(x, y, h, seed) {

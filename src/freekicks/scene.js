@@ -1,8 +1,8 @@
 // The veranda of a middle-income Delhi house in the 1990s, baked once into the current target and floating on white.
 // Three houses stand in a row on one building line along the top right. The family's, in the middle behind the
 // veranda, is the house in the family photograph: a white, flat-fronted modernist block read as a framed box, its
-// ground floor a porch, a ledge of potted plants over it, a full-width railed balcony between two bands of small-paned
-// windows, and a roof terrace with a tall thin railing. A slender tree grows in the veranda in front of it. The
+// ground floor a porch, a bare ledge over it, a full-width railed balcony between two bands of small-paned
+// windows, and a roof terrace with a tall thin railing. The
 // left-hand neighbours' house, lower, plainer and reddish-brown, carries the row on beyond the bare boundary wall with
 // the goal chalked on it; what lies behind that wall is their front yard, with a tree in it. The right-hand
 // neighbours' house, grey-pink with a deep cantilevered balcony slab, is past the low cut-away wall on the near side,
@@ -19,7 +19,7 @@ import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import {
   BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, ROW_END, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
 } from './geometry.js';
-import { potPlant, scooter, slenderTree, tulsiStand, yardTree } from './props.js';
+import { potPlant, scooter, tulsiStand, yardTree } from './props.js';
 
 /* ---------- colours ---------- */
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
@@ -235,7 +235,7 @@ function shutters(at, c, w, z0, z1) {
 }
 // the family's house, from the photograph: a white block with its front framed by a pier at each end and a band at
 // the roof, and inside the frame, from the floor up: the porch with the front door at its back, on a plinth; the ledge
-// over it, lined with pots; a band of small-paned teal windows; the balcony's slab with a thin white railing right
+// over it; a band of small-paned teal windows; the balcony's slab with a thin white railing right
 // across, green doors and shutters behind it; another band of windows; and the roof terrace's tall thin railing
 function familyHouse() {
   const { x0, x1, d, pier, porch, band } = HOUSE, y = WALL.y0, L = LEVEL;
@@ -286,11 +286,6 @@ function familyHouse() {
   const rail = rampOf(WHITE), rz = L.floor1 + .75 * K, ry = y - .08;
   for (let x = a0; x <= a1 + 1e-9; x += .45) for (let z = L.floor1; z <= rz; z += .04) plot(x, ry, z, rail[3]);
   box(a0, ry - .06, rz, a1, y, rz + .09, WHITE, 20);
-  // the pots on the ledge, painted tins and terracotta in a row along its front
-  const pots = [[176, 92, 62], [62, 96, 166], [184, 64, 56], [72, 134, 88], [176, 92, 62], [196, 160, 64], [62, 96, 166]];
-  const py = y + .12 * K, pz = L.band0;
-  for (let n = 0, x = .4 * K; x < a1 - .3; n++, x += .9 * K) potPlant(x, py, .17 * K, 30 + n, pz, undefined, pots[n % pots.length]);
-  for (const [n, x] of [[0, -4.7 * K], [1, -2.4 * K]]) potPlant(x, py, .17 * K, 40 + n, pz, undefined, pots[(n * 3 + 1) % pots.length]);
   // the roof terrace: a tall, thin railing round its edge, bars 3 px apart under a rail
   const steel = rampOf(STEEL), top = L.top, rt = top + L.rail;
   const bars = (ax, ay, bx, by) => {
@@ -420,10 +415,7 @@ export function bake() {
   nextFrontWall();
   scooter(SCOOTER);
   tulsiStand(TULSI);
-  // the slender tree in the veranda by the house front, rising past the balcony, and a tree in the left-hand
-  // neighbours' yard behind the boundary wall, its crown over the wall. Neither is solid, and the veranda's tree
-  // stands clear of every kick's line
-  slenderTree(-1.6 * K, WALL.y0 + .45 * K, 6.2 * K, 7);
+  // a tree in the left-hand neighbours' yard behind the boundary wall, its crown over the wall; not solid
   yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
   // two pots on the front wall's coping
   const top = PARAPET_BOX.h, onWall = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
