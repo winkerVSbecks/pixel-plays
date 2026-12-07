@@ -2,7 +2,7 @@
 // on the wall, and a flash where the ball knocks the scooter or the tulsi stand. drawFrame(S) is a whole frame
 // (main.js and the stories call it); the parts go between the scene's beginFrame() and endFrame(t), so the taker
 // and the ball sit in the depth buffer with everything baked, and their shadows land with the rest.
-import { bakedZ, castShadow, clamp, dynamicAdd, hash, H, pix, plot, project, rgb, SHADOW_X, sphere, W, zb } from '../engine.js';
+import { bakedZ, castShadow, clamp, dynamicAdd, hash, H, pix, plot, project, rgb, SHADOW_X, SHADOW_Y, sphere, W, zb } from '../engine.js';
 import { drawBody } from '../game/figures.js';
 import { ballOf } from './ball.js';
 import { BALL_R, SPOTS, WALL } from './geometry.js';
@@ -17,7 +17,7 @@ const FLASH = rgb(255, 250, 226), FLASH_WARM = rgb(255, 214, 120);
 
 /* ---------- the ball ---------- */
 // drawn as a figure is (flat bands, no dither); the pixels it wins in the depth buffer are its own, and its patches
-// and rim go only on those
+// and rim go only on those. Returns how many pixels of it show
 function drawBall(b) {
   const p = project(b.x, b.y, b.z), rp = BALL_R * 10;
   const x0 = Math.max(0, Math.floor(p.sx - rp) - 1), x1 = Math.min(W - 1, Math.ceil(p.sx + rp) + 1);
@@ -41,12 +41,22 @@ function drawBall(b) {
       if (own.has(i)) pix[i] = PATCH;
     }
   }
+  return own.size;
 }
-// its shadow, and a dark contact patch when it is low. Behind the boundary wall the wall takes the light first
+// is the floor at (x, y) in view, with nothing baked in front of it (the front wall, the gate, a stand)?
+function floorSeen(x, y) {
+  const p = project(x, y, 0), ix = Math.floor(p.sx), iy = Math.floor(p.sy);
+  if (ix < 0 || iy < 0 || ix >= W || iy >= H) return false;
+  return bakedZ[iy * W + ix] <= p.d + .05;
+}
+// its shadow, and a dark contact patch when it is low. Behind the boundary wall the wall takes the light first.
+// None while the ball itself is hidden, and none where the floor it would fall on is: the shadow pass darkens
+// whatever is drawn at that spot, so it would land on the front wall's face as a black ball
 function ballShadow(b) {
   if (b.x < WALL.x && b.z - (WALL.x - b.x) / SHADOW_X < WALL.h) return;
-  castShadow(b.x, b.y, b.z - BALL_R, BALL_R * .96, 1, 0);
-  if (b.z < BALL_R + .3) castShadow(b.x, b.y, 0, BALL_R * .8, 2, 0);
+  const lift = b.z - BALL_R;
+  if (floorSeen(b.x + SHADOW_X * lift, b.y + SHADOW_Y * lift)) castShadow(b.x, b.y, lift, BALL_R * .96, 1, 0);
+  if (b.z < BALL_R + .3 && floorSeen(b.x, b.y)) castShadow(b.x, b.y, 0, BALL_R * .8, 2, 0);
 }
 
 /* ---------- marks ---------- */
@@ -100,8 +110,7 @@ export function drawPlay(S) {
   drawBody(k ? takerAt(spot, k.aim, k.strike, s) : takerAt(spot, 0, 0, 0), PALETTE, dynamicAdd);
   const b = k ? ballOf(k.plan, tb) : { ...spot, z: BALL_R, rolled: 0, gone: false };
   if (b.gone) return;
-  drawBall(b);
-  ballShadow(b);
+  if (drawBall(b)) ballShadow(b);
 }
 // drawn over the finished frame: the flash of a knock
 export function drawOverlay(S) {
