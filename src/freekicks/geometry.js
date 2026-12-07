@@ -23,11 +23,12 @@ export const BINS = [
 ];
 
 // solid things in the way. A cylinder: { kind: 'cylinder', x, y, r, h }. A box: { kind: 'box', x0, x1, y0, y1, h }.
-// The two pillars hold up the roof, so they stand the wall's full height; from each widest spot one of them blocks
-// the straight line to the far top corner. The parapet runs along the garden edge, out of every kick's way.
+// The two pillars hold up the roof, so they stand the wall's full height. From each widest spot one of them blocks
+// the straight line to the far top bin, and nothing else: from every spot the straight lines to the goal's centre and
+// its near half are open (the tests check both). The parapet runs along the garden edge, out of every kick's way.
 export const OBSTACLES = [
-  { kind: 'cylinder', name: 'pillar', x: 1 * K, y: -2.6 * K, r: .35 * K, h: WALL.h },
-  { kind: 'cylinder', name: 'pillar', x: 1 * K, y: 2.6 * K, r: .35 * K, h: WALL.h },
+  { kind: 'cylinder', name: 'pillar', x: 2.35 * K, y: -2.8 * K, r: .35 * K, h: WALL.h },
+  { kind: 'cylinder', name: 'pillar', x: 2.35 * K, y: 2.8 * K, r: .35 * K, h: WALL.h },
   { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * K, y1: 6.1 * K, h: .9 * K },
 ];
 
