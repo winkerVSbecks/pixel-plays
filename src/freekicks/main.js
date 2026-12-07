@@ -10,7 +10,7 @@ import { F, resetKick, startKick } from './state.js';
 import { clockOf, update as advanceState } from './update.js';
 import { drawFrame } from './draw.js';
 import { ballOf } from './ball.js';
-import { playOn } from './turn.js';
+import { back, meterOf, playOn, press, setAim, setSpot, stageOf } from './turn.js';
 import './input.js';
 
 // the game's state is F (state.js): the clock, the kick playing, the marks on the wall and the player's turn
@@ -54,7 +54,11 @@ loadAnalytics();
 // returns how its flight ends; advance(dt) moves the clock on in 60 fps steps; until(phase or test, max) moves it
 // on until the kick reaches a phase ('runup', 'flight', 'loose', 'done', or 'strike' / 'hit' for those moments)
 // or test(F, clock) is true, at most max seconds; state() says where the kick and the ball are; resetKick() clears
-// the ball and the marks and sets the taker waiting again
+// the ball and the marks and sets the taker waiting again.
+// The player's turn (turn.js), as the keys, mouse and touch drive it: aim(y) sets the aim marker at y along the wall
+// (in the aim stage); press() is the one button (returns 'aim' | 'power' | 'strike' | 'skip' or null); back() steps
+// back a stage (Escape); spot(i) changes the spot (temporary, as the 1 to 5 keys); stage() says which stage the turn
+// is at ('aim' | 'power' | 'strike' | 'kick'), with the meter's reading now and what is locked so far
 const TICK = 1 / 60;
 const reached = (want, c) => typeof want === 'function' ? want(F, c)
   : want === 'strike' ? c.tb >= 0 : want === 'hit' ? c.phase === 'loose' || c.phase === 'done'
@@ -88,4 +92,12 @@ window.__freekicks = {
     return state();
   },
   state,
+  aim(y) { const ok = setAim(F, y); draw(); return ok; },
+  press() { const did = press(F); draw(); return did; },
+  back() { const to = back(F); draw(); return to; },
+  spot(i) { const ok = setSpot(F, i); draw(); return ok; },
+  stage() {
+    const T = F.turn;
+    return { stage: stageOf(F), meter: meterOf(F), aim: T.aim, power: T.power, strike: T.strike, spot: F.spot, pending: !!F.pending, last: F.lastTurn };
+  },
 };
