@@ -3,12 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPOTS, GOAL } from '../../src/freekicks/geometry.js';
-import { launch } from '../../src/freekicks/kick.js';
+import { IN_THE_WAY, launch } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
 import { newTurn, playOn, press, stageOf } from '../../src/freekicks/turn.js';
 import { clockOf } from '../../src/freekicks/update.js';
 import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
-import { AGAIN_AFTER, againReady, BEST_KEY, CALLOUT_HOLD, calloutOf, cardAt, cardUp, KICKS, kickNumber, loadBest, makeSession, saveBest, spotOf, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
+import { AGAIN_AFTER, againReady, BEST_KEY, BLOCKED, BLOCKERS, CALLOUT_HOLD, calloutOf, cardAt, cardUp, KICKS, kickNumber, loadBest, makeSession, saveBest, spotOf, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
 
 const fresh = () => ({
   time: 0, frozen: true, paused: false, spot: 0, kick: null, marks: [], session: makeSession(120),
@@ -122,6 +122,27 @@ test('the callouts say what each kick did; over the wall says where it went the 
   }
   assert.ok(bucket, 'no kick reaches the bucket');
   assert.equal(say(bucket).said, 'off the bucket');
+});
+
+test('a kick off any solid thing says what it hit: every one has its own words, and a name with none says blocked', () => {
+  const said = name => calloutOf({ end: { how: 'obstacle', at: { x: 0, y: 0, z: 0 }, obstacle: { name } } }, { onTarget: false, points: 0 }).said;
+  const names = [...new Set(IN_THE_WAY.map(o => o.name))];
+  for (const name of names) {
+    assert.ok(Object.hasOwn(BLOCKERS, name), `no callout for the ${name}`);
+    assert.equal(said(name), 'off the ' + BLOCKERS[name]);
+  }
+  assert.equal(new Set(names.map(said)).size, names.length, 'no two things say the same');
+  assert.equal(said('something new'), BLOCKED);
+  assert.equal(said(undefined), BLOCKED);
+  // and real kicks: every unshanked kick that ends on something says that thing (the planter and a gatepost included)
+  const hit = new Set();
+  for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = -6.5; aim <= 6.5; aim += .5) for (let power = 0; power <= 1; power += .1) for (let strike = -.75; strike <= .75; strike += .25) {
+    const k = launch({ spot, aim, power, strike });
+    if (k.end.how !== 'obstacle' || k.shank) continue;
+    hit.add(k.end.obstacle.name);
+    assert.equal(calloutOf(k, score(k)).said, 'off the ' + BLOCKERS[k.end.obstacle.name]);
+  }
+  for (const name of ['scooter', 'bike', 'bucket', 'charpai', 'planter', 'gatepost']) assert.ok(hit.has(name), `no kick ends on the ${name}`);
 });
 
 test('the verdict bands cover every total, and the best survives a reload through the store', () => {

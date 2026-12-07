@@ -41,14 +41,19 @@ export function newSession(S) {
 /* what a kick did, in a word or two, and its second line the first time only (a ball over the wall goes to the
    neighbours). The points come first for a goal */
 export const FIRST_LINES = { over: 'gone to the neighbours' };
-// the blockers (geometry.js OBSTACLES) by name, as the callout says them
-const BLOCKERS = { scooter: 'scooter', bike: 'bike', bucket: 'bucket', charpai: 'charpai' };
+/* every solid thing a kick can end on (kick.js's IN_THE_WAY: geometry.js OBSTACLES, POSTS, GATES and CANOPY_BOX), by
+   name, as the callout says it: "off the …". A name not here is just BLOCKED */
+export const BLOCKERS = {
+  scooter: 'scooter', bike: 'bike', bucket: 'bucket', charpai: 'charpai',
+  parapet: 'front wall', planter: 'planter', gatepost: 'gatepost', gate: 'gate', canopy: 'canopy',
+};
+export const BLOCKED = 'blocked';
 export function calloutOf(launch, sc, firsts = []) {
   const { end } = launch;
   let said;
   if (sc.onTarget) said = sc.topBins ? 'top bins' : '';
   else if (launch.shank) said = 'shanked';
-  else if (end.how === 'obstacle') said = 'off the ' + (BLOCKERS[end.obstacle?.name] || 'scooter');
+  else if (end.how === 'obstacle') said = Object.hasOwn(BLOCKERS, end.obstacle?.name) ? 'off the ' + BLOCKERS[end.obstacle.name] : BLOCKED;
   else if (end.how === 'over') said = 'over the wall';
   else if (end.how === 'short') said = 'short';
   else if (end.how === 'wall' && end.at.z > GOAL.bar && end.at.y >= GOAL.left && end.at.y <= GOAL.right) said = 'over the bar';
