@@ -85,3 +85,14 @@ test('after a kick plays out, he walks back to the top of his run-up without a j
     w.check(`spot ${K.spot}`);
   }
 });
+
+test('a skip at any moment the ball is loose blends him out of his follow-through without a jump', () => {
+  // the first loose frame (for most kicks, mid follow-through), a little later, and later still
+  for (const K of KICKS) for (const skip of [0, .1, .35, .8]) {
+    const { S, w } = aimAndKick(K);
+    w.run(4, () => looseFor(S) >= skip || clockOf(S).phase === 'done');
+    if (clockOf(S).phase === 'loose') assert.equal(press(S), 'skip');
+    w.run(5);
+    w.check(`spot ${K.spot}, skip ${skip} s after the ball got loose`);
+  }
+});

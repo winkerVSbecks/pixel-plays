@@ -38,12 +38,15 @@ function finish(S) {
   k.over = true;
   handOver(S);
 }
-// from the kick's taker to the walker: he stands as the kick left him
+// from the kick's taker to the walker: he stands as the kick left him. The kick's own pose carries on from where it
+// was (s, seconds into the run-up) and blends into the walker's (walkerBody), so a skip mid follow-through doesn't
+// snap him to his standing pose
 function handOver(S) {
   const k = S.kick;
   if (!k || k.handed) return;
   k.handed = true;
   S.walk = walkerAt(endStance(k.launch.spot, k.aim), S.time);
+  S.walk.from = { spot: k.launch.spot, aim: k.aim, strike: k.strike, s: clockOf(S).s, t0: S.time };
 }
 
 /* a press of the one button. Returns what it did: 'skip' | 'aim' | 'power' | 'strike', or null (nothing to do now:

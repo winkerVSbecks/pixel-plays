@@ -3,7 +3,7 @@
 // and stands watching. Drawn as a jointed figure (game/figures.js) from footfalls planned once per kick, so a planted
 // foot never slides.
 import { clamp, ease, lerp } from '../engine.js';
-import { armAt, bodyFrame, ik, keyed, SHIN, THIGH, UPPER_ARM, FOREARM, vAdd, vMix, vMul } from '../game/figures.js';
+import { armAt, bodyFrame, ik, keyed, mixBody, SHIN, THIGH, UPPER_ARM, FOREARM, vAdd, vMix, vMul } from '../game/figures.js';
 import { footAt, reachZ } from '../game/bowler.js';
 import { CARRY, endFeet, kickYaw, poseOf, startOf, strikeHip, TAKER_K } from './walker.js';
 import { SPOTS } from './geometry.js';
@@ -95,8 +95,17 @@ export function takerAt(spot, aim, strike, s) {
 }
 
 /* the taker standing or stepping between kicks, from the walker (walker.js) at time t: the same body as takerAt's
-   at the start of the run-up (hips at 1.25 k over his feet, arms at his sides), with the foot in the air lifted */
+   at the start of the run-up (hips at 1.25 k over his feet, arms at his sides), with the foot in the air lifted.
+   Just after a kick (W.from, set when the kick hands him over: { spot, aim, strike, s, t0 }) the kick's pose carries
+   on from s and blends into this one over BLEND seconds: a kick skipped mid follow-through finishes it as he
+   comes out of it */
+export const BLEND = .5;
 export function walkerBody(W, t) {
+  const F = W.from, u = F ? (t - F.t0) / BLEND : 1;
+  if (u >= 1) return standing(W, t);
+  return mixBody(takerAt(F.spot, F.aim, F.strike, F.s + Math.max(0, t - F.t0)), standing(W, t), ease(clamp(u, 0, 1)));
+}
+function standing(W, t) {
   const k = TAKER_K, P = poseOf(W, t), yaw = P.yaw;
   const foot = f => ({ pos: [f.x, f.y, .12 + f.lift * .16 * k], toe: f.toe, w: f.lift ? .5 : 1, planted: !f.lift });
   const fL = foot(P.L), fR = foot(P.R);
