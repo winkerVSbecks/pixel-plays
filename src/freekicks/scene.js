@@ -29,7 +29,8 @@ const CREAM = [[234, 225, 204], [238, 229, 208], [242, 233, 212], [245, 237, 217
 const BAND_C = [[206, 180, 148], [210, 184, 152], [214, 188, 156], [218, 192, 160]];
 const CHIP_LIGHT = [252, 249, 240], CHIP_DARK = [170, 162, 150], CHIP_RUST = [200, 138, 108], CHIP_GREEN = [146, 162, 136];
 const STRIP_C = rgb(150, 132, 110), SPOT_MARK = rgb(176, 78, 58);  // the strips, and the brick-scratched spots
-const FLOOR_SHADE = [[.86, .82, .87], [.74, .70, .80]];
+// (cast, and deeper: two casts) keeping cream's warm order, red over green over blue, so it doesn't turn mauve-grey
+const FLOOR_SHADE = [[.90, .88, .85], [.80, .775, .75]];
 const SHADE = [[.72, .69, .86], [.56, .53, .76]];                   // shade on the street and the neighbours' floor            // the floor's shade: cast, and deeper (two casts)
 const CEMENT = [196, 192, 182];                                     // bare cement: slabs, the tank's stand, the canopy
 const WASH = [238, 206, 136], WASH_RIM = [246, 230, 188];           // the walls' warm yellow colour-wash, and its coping
