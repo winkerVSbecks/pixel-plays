@@ -15,9 +15,11 @@ import { potPlant } from './props.js';
 
 /* ---------- colours ---------- */
 // red oxide, the colour of an old veranda floor: close tones, so the dither never reads as a checkerboard
-const OXIDE = [[146, 70, 58], [151, 74, 60], [156, 78, 62], [161, 82, 65]];
-const OXIDE_WORN = [[160, 92, 76], [165, 96, 79], [170, 100, 82], [175, 104, 85]];
-const BORDER = [[70, 64, 66], [76, 70, 71], [82, 76, 76]];          // black kadappa stone edging the floor
+// terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
+const CREAM = [[206, 198, 182], [211, 203, 186], [216, 208, 190], [221, 213, 195]];
+const BAND_C = [[150, 156, 140], [155, 161, 144], [160, 166, 148], [165, 171, 152]];
+const CHIP_LIGHT = [232, 226, 214], CHIP_DARK = [168, 160, 150], CHIP_RUST = [196, 164, 144];
+const STRIP_C = rgb(98, 92, 88), SPOT_MARK = rgb(170, 88, 70);    // the strips, and the brick-scratched spots
 const EARTH = [[124, 100, 76], [132, 107, 81], [140, 114, 86]];
 const GRASS_BED = [[64, 96, 56], [82, 116, 60], [104, 134, 66]];
 const LIMEWASH = [150, 172, 186];                                    // the house: blue lime wash, so white chalk reads
@@ -34,15 +36,11 @@ const EDGE_X = FRONT_X + 2.2 * K, EDGE_Y = SIDE_Y + 2.4 * K; // where the garden
 // a spot or the taker standing on it
 const GATE = { x0: 1.5 * K, x1: 3.1 * K };
 const DOOR_X = -3.8 * K, WINDOW_X = 2.2 * K; // on the adjoining wall, clear of the pillar in front
-const TILE = 1.5 * K;                  // the floor's panels
+const FLOOR = { x1: FRONT_X, y1: OBSTACLES.find(o => o.name === 'parapet').y0 }; // the floor's open edges
+const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge band's width, and the strips
 
 /* ---------- the ground ---------- */
 const tone = (ramp, t, ix, iy, dither = .5) => rgb(...ramp[clamp(Math.floor(t * ramp.length + (bayerAt(ix, iy) - .5) * dither), 0, ramp.length - 1)]);
-function nearSpot(x, y) {
-  let d = 1e9;
-  for (const s of SPOTS) d = Math.min(d, Math.hypot(x - s.x, y - s.y));
-  return d;
-}
 function groundColor(x, y, ix, iy, i) {
   if (x < WALL.x || y < WALL.y0) return 0;
   const fine = hash(ix, iy);
@@ -58,30 +56,32 @@ function groundColor(x, y, ix, iy, i) {
     if (t > .6) kinds[i] = KIND_GRASS;
     return tone(EARTH, .3 + t * .5, ix, iy, .8);
   }
-  // a band of black stone round the floor's open edges
-  if (x > FRONT_X - .32 || y > SIDE_Y - .5) return tone(BORDER, .5 + (noise(x * 2, y * 2) - .5) * .5, ix, iy);
-  // the doormat outside the door
-  if (Math.abs(x - DOOR_X) < .62 && y > WALL.y0 + .62 && y < WALL.y0 + 1.3) {
-    const weave = (Math.floor((x + 9) / .14) + Math.floor((y + 9) / .14)) % 2;
-    return rgb(...(Math.abs(x - DOOR_X) > .52 || y > WALL.y0 + 1.2 ? [118, 82, 48] : weave ? [176, 132, 76] : [162, 120, 68]));
-  }
-  // the taker's spots: faint chalk rings, scuffed half away
+  return terrazzo(x, y, ix, iy, fine);
+}
+// the veranda floor: pale terrazzo, a field of small chips set in cream, laid in large panels divided by thin dark
+// strips, with a darker band round the edge. The chips and the panels keep to close tones, so the dither stays calm
+function terrazzo(x, y, ix, iy, fine) {
+  // the taker's spots, scratched on with a piece of brick: a scuffed ring and a dot
   for (const s of SPOTS) {
     const d = Math.hypot(x - s.x, y - s.y);
-    if (Math.abs(d - .2 * K) < .055 * K && fine > .35) return CHALK_DIM;
-    if (d < .06 * K) return CHALK_DIM;
+    if (Math.abs(d - .2 * K) < .06 * K && fine > .3) return SPOT_MARK;
+    if (d < .07 * K) return SPOT_MARK;
   }
-  // panels laid in a grid, each a shade apart, with fine dark joints between them
-  const px = (x - WALL.x) / TILE, py = (y - WALL.y0) / TILE, cx = Math.floor(px), cy = Math.floor(py);
-  if ((px - cx) * TILE < .05 || (py - cy) * TILE < .05) return rgb(...OXIDE[0].map(c => c * .82));
-  // a hairline crack across one corner
-  const crack = Math.abs(noise(x * .5 + 11, y * .5 + 3) - .5);
-  if (crack < .012 && noise(x * .3 + 5, y * .3) > .55) return rgb(...OXIDE[0].map(c => c * .78));
-  // polished smooth, and worn pale round the spots where every kick starts
-  const worn = clamp(1.4 - nearSpot(x, y) / 1.2, 0, 1);
-  const t = .5 + (hash(cx, cy) - .5) * .3 + (noise(x * .7, y * .7) - .5) * .3 + (fine - .5) * .1;
-  if (worn > fine * .9 + .1) return tone(OXIDE_WORN, t, ix, iy);
-  return tone(OXIDE, t, ix, iy);
+  // the edge band, inset from the walls round the floor, and the strip that bounds it
+  const inset = Math.min(x - WALL.x, y - WALL.y0, FLOOR.x1 - x, FLOOR.y1 - y);
+  const field = inset > BAND;
+  if (Math.abs(inset - BAND) < STRIP / 2) return STRIP_C;
+  // the field's panels, a strip between each; the band is cut into lengths
+  const px = (x - WALL.x - BAND) / PANEL, py = (y - WALL.y0 - BAND) / PANEL;
+  if (field && (Math.abs(px - Math.round(px)) * PANEL < STRIP / 2 || Math.abs(py - Math.round(py)) * PANEL < STRIP / 2)) return STRIP_C;
+  // chips: most a shade off the ground, a few darker or rust, scattered pixel by pixel (seeded by world position, so
+  // they sit still under the camera)
+  const ramp = field ? CREAM : BAND_C, chip = hash(Math.floor(x * 9), Math.floor(y * 9));
+  if (chip > .9) return rgb(...(chip > .98 ? CHIP_RUST : chip > .955 ? CHIP_DARK : CHIP_LIGHT).map((c, k) => field ? c : c * .82 + ramp[0][k] * .18));
+  // each panel a hair different, polished, with a soft cloud through it
+  const cell = field ? hash(Math.floor(px), Math.floor(py)) : .5;
+  const t = .5 + (cell - .5) * .25 + (noise(x * .6, y * .6) - .5) * .35 + (fine - .5) * .1;
+  return tone(ramp, t, ix, iy);
 }
 
 /* ---------- the walls ---------- */
