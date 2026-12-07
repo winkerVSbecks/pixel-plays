@@ -19,7 +19,7 @@ import { stanceAt, walkerAt } from './walker.js';
 export const F = {
   time: 0, frozen: false, paused: false, spot: 0, kick: null, marks: [],
   turn: { stage: 'aim', aim: 0, t0: 0, power: null, strike: null }, lastTurn: null,
-  walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0, walking: false, session: null,
+  walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0, walking: false, session: null, leaving: null,
 };
 
 // the kick's timeline, in seconds from the start of the run-up: the taker's boot meets the ball at STRIKE

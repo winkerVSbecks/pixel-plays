@@ -28,6 +28,8 @@ export const makeSession = (best = 0) => ({ stage: 'start', kicks: [], callout: 
 export function newSession(S) {
   const best = S.session ? S.session.best : 0;
   S.session = { ...makeSession(best), stage: 'play' };
+  // the last session's last ball, still out where it stopped (draw.js ballsOf fades it out as the fresh one is placed)
+  S.leaving = S.kick ? { kick: S.kick, at: S.time } : null;
   S.kick = null;
   S.marks.length = 0;
   S.pending = null;

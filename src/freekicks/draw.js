@@ -8,7 +8,7 @@ import { ballOf, planEnd } from './ball.js';
 import { BALL_R, FRAY, pastGround, SPOTS, WALL } from './geometry.js';
 import { beginFrame, endFrame } from './scene.js';
 import { drawGuides } from './guides.js';
-import { marked } from './state.js';
+import { marked, STRIKE } from './state.js';
 import { PALETTE, takerAt, walkerBody } from './taker.js';
 import { clockOf } from './update.js';
 
@@ -139,11 +139,16 @@ const leaving = (plan, tb) => plan.frayed ? clamp((plan.tGone - GONE_LEAD - tb) 
 /* the balls to draw at the moment S is at: [{ b, fade, kick }], b from ballOf (or a fresh ball on the spot, kick
    null), fade 0 to 1. Between kicks, with a walker (the game, not the stories), the last kick's ball stays out while
    he walks back (turn.js 'walk'): where it came to rest, or, after a skip, rolling on to it, never jumping. Once he
-   is there a fresh ball waits on the spot, and the last one, still rolling or not, fades out over FADE_OUT */
+   is there a fresh ball waits on the spot, and the last one, still rolling or not, fades out over FADE_OUT. On Play
+   again the last session's last ball (S.leaving, session.js newSession) fades out the same way */
 export function ballsOf(S) {
   const k = S.kick, { tb, phase } = clockOf(S), fresh = () => ({ b: { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false }, fade: 1, kick: null });
   if (S.walk && (!k || phase === 'done')) {
-    const out = [], since = k?.cleared ? S.time - (k.clearedAt ?? -Infinity) : 0;
+    const out = [], since = k?.cleared ? S.time - (k.clearedAt ?? -Infinity) : 0, left = S.leaving;
+    if (!k && left && S.time - left.at < FADE_OUT) {
+      const t = Math.min(S.time - left.kick.t0 - STRIKE, planEnd(left.kick.plan));
+      out.push({ b: ballOf(left.kick.plan, t), fade: (1 - (S.time - left.at) / FADE_OUT) * leaving(left.kick.plan, t), kick: left.kick });
+    }
     if (k && since < FADE_OUT) {
       const t = Math.min(tb, planEnd(k.plan));
       out.push({ b: ballOf(k.plan, t), fade: (1 - since / FADE_OUT) * leaving(k.plan, t), kick: k });

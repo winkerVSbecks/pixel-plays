@@ -286,6 +286,38 @@ test('after a skip the old ball fades out over several frames once the fresh bal
   assert.equal(checked, 3);
 });
 
+// Play again with the last kick's ball still out (at the result the taker doesn't walk back, so it is never cleared):
+// it fades out over several frames as the fresh ball is placed on the first spot, never blinking out
+test('Play again fades the last ball out over several frames, never blinking out', async () => {
+  const { ballsOf } = await import('../../src/freekicks/draw.js');
+  const { makeKick } = await import('../../src/freekicks/state.js');
+  const { makeSession, newSession } = await import('../../src/freekicks/session.js');
+  const { newTurn, playOn } = await import('../../src/freekicks/turn.js');
+  const { clockOf } = await import('../../src/freekicks/update.js');
+  const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
+  const params = { spot: 4, aim: 2.6, power: .45, strike: 0 };
+  const S = { time: 0, spot: 4, kick: null, marks: [], turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[4], 0)), pending: null, steer: 0, walking: false, session: null };
+  S.session = { ...makeSession(), stage: 'play', kicks: Array.from({ length: 9 }, () => ({ points: 0 })) };
+  S.kick = makeKick(params, 0);
+  const old = S.kick;
+  while (!old.handed) { S.time += 1 / 60; playOn(S, 1 / 60); }
+  assert.equal(S.session.stage, 'result');
+  for (let i = 0; i < 60; i++) { S.time += 1 / 60; playOn(S, 1 / 60); }
+  assert.ok(ballsOf(S).some(x => x.kick === old && x.fade === 1), 'the last ball is out at the result');
+  newSession(S);
+  const fades = [];
+  for (let i = 0; i < 60; i++) {
+    const balls = ballsOf(S), mine = balls.find(x => x.kick === old);
+    fades.push(mine ? mine.fade : 0);
+    assert.ok(balls.some(x => !x.kick), 'a fresh ball on the spot');
+    S.time += 1 / 60; playOn(S, 1 / 60);
+  }
+  const gone = fades.indexOf(0);
+  assert.ok(gone > 0, `the old ball shows on Play again's frame and goes in the end: ${fades.slice(0, 4)}`);
+  assert.ok(fades.slice(0, gone).filter(f => f < 1).length >= 3, `the old ball fades over at least 3 frames: ${fades.slice(0, gone + 1)}`);
+  assert.equal(clockOf(S).phase, 'waiting');
+});
+
 // the fray hides only what would be on the page: a ball low over it still shows over the near wall, a house front or
 // the floor behind it (the review's example, flying out over the near wall: it was dropped there, its shadow left alone)
 test('a ball going out over the near wall stays drawn over the wall behind it', () => {
