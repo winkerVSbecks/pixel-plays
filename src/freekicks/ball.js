@@ -5,7 +5,7 @@
 //
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
 import {
-  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, POSTS, WALL, WALL_POTS,
+  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, POSTS, ROW_END, WALL, WALL_POTS,
 } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
 import { pixelsSeen, seenShare } from './view.js';
@@ -46,6 +46,8 @@ export const SOLIDS = [
 // drawBall draws none of it over the page while it is low there). It is gone once it is this far past, low enough
 // that none of it can show: every point of its face is then over the page
 const GONE_PAST = FRAY.gone + 1.8, GONE_Z = 1.5;
+// (but not while the right-hand neighbours' house, its front or its end, shows behind it)
+const byHouses = p => p.y < WALL.y0 + 2.5 && p.x < ROW_END + 2.5;
 // it never stops in the fray: it rolls on out at least this fast
 const FRAYED = FRAY.solid - .45;
 // what can hide the ball from the camera (view.js): the solids. And nothing below the floor's level is drawn
@@ -188,7 +190,7 @@ export function planBall(kick) {
     rolled += Math.hypot(p.x - ox, p.y - oy);
     samples.push(p.x, p.y, p.z, rolled);
     if (tRest != null) break;
-    if (!behindWall(p) && pastGround(p.x, p.y) > GONE_PAST && p.z < GONE_Z) { tGone = t; break; }
+    if (!behindWall(p) && pastGround(p.x, p.y) > GONE_PAST && p.z < GONE_Z && !byHouses(p)) { tGone = t; break; }
     if (behindWall(p) && p.z < -BALL_R) break;          // sunk below the floor's level, with no floor under it to come back
   }
   // over the boundary wall it is gone once it is out of sight (behind the wall or the neighbours' house, sunk below the

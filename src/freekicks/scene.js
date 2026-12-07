@@ -17,7 +17,7 @@ import {
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import {
-  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
+  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, ROW_END, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
 } from './geometry.js';
 import { potPlant, scooter, slenderTree, tulsiStand, yardTree } from './props.js';
 
@@ -61,7 +61,7 @@ const LEVEL = {
 const DOOR_X = -3.4 * K;               // the front door, at the back of the porch
 // the right-hand neighbours' house, on the row's line past the near neighbours' wall: its ground floor, the deep
 // slab over it standing out by slab, and the stubs of the floor above, cut away at about cut
-const RIGHT = { x0: HOUSE.x1, x1: HOUSE.x1 + 3.2 * K, d: 1.9 * K, ground: 2.45 * K, slab: .35 * K, cut: 3.2 * K };
+const RIGHT = { x0: HOUSE.x1, x1: ROW_END, d: 1.9 * K, ground: 2.45 * K, slab: .35 * K, cut: 3.2 * K };
 
 /* ---------- the ground ---------- */
 const tone = (ramp, t, ix, iy, dither = .5) => rgb(...ramp[clamp(Math.floor(t * ramp.length + (bayerAt(ix, iy) - .5) * dither), 0, ramp.length - 1)]);

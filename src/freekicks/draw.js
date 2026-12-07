@@ -26,8 +26,8 @@ const showsFloor = i => ground[i] === 1 && bakedZ[i] === groundZ[i];
 // is there, and behind it the picture has only the white page, where a ball falling into the neighbours' yard must
 // not show (view.js seenShare counts the same). Past the drawn ground's edge (geometry.js pastGround: the fray of the
 // street and the near neighbours' floor, and the neighbours' yard, which has none) the ball frays out with the ground:
-// low there, it is drawn only over the floor showing, never over the page or a house front behind it; from FADE_Z up
-// it comes back in a dither until it is all there at FADE_Z + FADE, high in the air. Returns how many pixels of it show
+// low there, none of it is drawn over the page (over the floor, a wall or a house front behind it, it is); from FADE_Z
+// up it comes back over the page in a dither until it is all there at FADE_Z + FADE, high in the air. Returns how many pixels of it show
 const FADE_Z = 1.5, FADE = 1.5;
 export function drawBall(b, fade = 1) {
   const fray = pastGround(b.x, b.y) > FRAY.solid - .45, keep = clamp((b.z - FADE_Z) / FADE, 0, 1);
@@ -44,7 +44,7 @@ export function drawBall(b, fade = 1) {
     if (zb[i] === before[n]) continue;
     // the point of the ball's face this pixel shows (as the engine's sphere draws it), and its height
     const dx = (ix + .5 - p.sx) / rp, dy = (iy + .5 - p.sy) / rp, nz = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
-    if (b.z + BALL_R * (nz * SIN - dy * COS) < 0 || (fray && !showsFloor(i) && bayerAt(ix, iy) >= keep) || bayerAt(ix, iy) >= fade) {
+    if (b.z + BALL_R * (nz * SIN - dy * COS) < 0 || (fray && bakedZ[i] === -1e9 && bayerAt(ix, iy) >= keep) || bayerAt(ix, iy) >= fade) {
       zb[i] = before[n]; pix[i] = before[n + 1]; continue;
     }
     own.add(i);

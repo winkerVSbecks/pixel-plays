@@ -247,3 +247,13 @@ test('after a skip the old ball fades out over several frames once the fresh bal
   }
   assert.equal(checked, 3);
 });
+
+// the fray hides only what would be on the page: a ball low over it still shows over the near wall, a house front or
+// the floor behind it (the review's example, flying out over the near wall: it was dropped there, its shadow left alone)
+test('a ball going out over the near wall stays drawn over the wall behind it', () => {
+  const plan = planBall(launch(EXITS[0]));
+  for (const tb of [2.05, 2.1, 2.15]) {
+    const b = ballOf(plan, tb);
+    assert.ok(!b.gone && drawnOn(b).n > 20, `at ${tb}s (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)}) only ${drawnOn(b).n} pixels`);
+  }
+});
