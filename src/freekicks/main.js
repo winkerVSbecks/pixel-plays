@@ -2,7 +2,7 @@
 // The render target is made first, so the scene bakes into the page's canvas.
 import './screen.js';
 import './page.js';
-import { ctx, fit, image } from '../engine.js';
+import { canvas, ctx, fit, H, image, W } from '../engine.js';
 import { loadAnalytics } from '../analytics.js';
 import { bake } from './scene.js';
 import { frameDt } from './clock.js';
@@ -12,22 +12,27 @@ import { clockOf, update as advanceState } from './update.js';
 import { drawFrame } from './draw.js';
 import { ballOf } from './ball.js';
 import { back, meterOf, playOn, press, setAim, setSpot, stageOf } from './turn.js';
-import './input.js';
+import { inputInUse } from './input.js';
+import { mountPrompt } from './prompt.js';
 
 // the game's state is F (state.js): the clock, the kick playing, the marks on the wall and the player's turn
 function update(dt) {
   advanceState(F, dt);
   playOn(F, dt);
 }
+// the one-line prompt in the canvas's corner (prompt.js), kept up to date with every drawn frame
+let prompt = () => {};
 function draw() {
   drawFrame(F);
   ctx.putImageData(image, 0, 0);
+  prompt(F, inputInUse());
 }
 
 /* ---------- boot ---------- */
 addEventListener('resize', fit);
 fit();
 bake();
+prompt = mountPrompt(canvas, W, H);
 // the sound button: the shell mutes the music on the same click; the label says which it is
 const muteButton = document.getElementById('mute');
 let muted = false;

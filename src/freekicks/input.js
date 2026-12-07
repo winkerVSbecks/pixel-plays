@@ -19,6 +19,11 @@ const STEER = { ArrowLeft: 1, KeyA: 1, ArrowRight: -1, KeyD: -1 };
 const held = new Map();      // steering keys held now, by code, in the order pressed: the last one wins
 const steerNow = () => { F.steer = held.size ? [...held.values()].pop() : 0; };
 
+// the input in use, for the prompt's words (prompt.js): 'keys' | 'mouse' | 'touch'. A touch screen starts on touch
+let using = matchMedia('(hover: none)').matches ? 'touch' : 'keys';
+export const inputInUse = () => using;
+const pointerKind = e => e.pointerType === 'mouse' ? 'mouse' : 'touch';
+
 const blocked = () => !!document.querySelector('dialog[open]');
 // the tap, click or key that closes a popup must not also act: input is ignored for GUARD ms after one closes
 const GUARD = 300;
@@ -31,11 +36,13 @@ function aimOf(e) {
 }
 canvas.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || blocked()) return;
+  using = 'mouse';
   setAim(F, aimOf(e));
 });
 canvas.addEventListener('pointerdown', e => {
   canvas.focus({ preventScroll: true });
   if (blocked() || performance.now() < guardUntil) return;
+  using = pointerKind(e);
   if (e.button === 2) { back(F); return; }
   if (e.button !== 0) return;
   // a tap or a click in the aim stage aims where it is first; in any other stage it is only the press
@@ -51,6 +58,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 let spaceTaken = false;
 addEventListener('keydown', e => {
   if (blocked() || performance.now() < guardUntil || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, a')) return;
+  if (STEER[e.code] != null || e.key === 'Escape' || isPressKey(e)) using = 'keys';
   if (STEER[e.code] != null) {
     e.preventDefault();
     held.delete(e.code); held.set(e.code, STEER[e.code]); steerNow();
