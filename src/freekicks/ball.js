@@ -68,7 +68,7 @@ const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
 // than rolling slows it), so it never comes to rest out of sight
 // This is measured pixel by pixel (view.js pixelsSeen) against everything along those walls as the scene draws it:
 // the planter and its plants, the gateposts and the canopy, the grille gates, and the near wall at the top of
-// its ragged broken-brick edge (scene.js nearWall: up to a quarter over NEAR.h, and the brick on that)
+// its clean ragged edge (scene.js nearWall: up to a quarter over NEAR.h, and .06 more)
 export const LOW_WALLS = [
   PARAPET, PLANTER_BOX, ...POSTS, ...GATES, CANOPY_BOX,
   { ...SOLIDS.find(o => o.name === 'near'), name: 'near top', h: NEAR.h * 1.25 + .06 },

@@ -27,7 +27,7 @@ export function potPlant(x, y, r, seed, base = 0, palette = POT_LEAF, pot = POT)
 
 // low plants in a garden bed from x0 to x1 and y0 to y1, on soil at height z: leafy clumps no higher than rise, and a
 // few marigolds among them, swaying with the wind
-const BED_LEAF = [[52, 96, 56], [76, 122, 64], [110, 148, 76]], MARIGOLD = [[226, 126, 30], [244, 168, 40], [252, 204, 72]];
+const BED_LEAF = [[52, 118, 56], [78, 150, 62], [118, 180, 74]], MARIGOLD = [[226, 126, 30], [244, 168, 40], [252, 204, 72]];
 export function bedPlants(x0, x1, y0, y1, z, rise, seed) {
   const yc = (y0 + y1) / 2, r = (y1 - y0) / 2;
   for (let x = x0 + r, n = 0; x < x1 - r * .6; x += r * 1.5, n++) {
@@ -98,7 +98,7 @@ export function toyBike(o) {
 }
 
 /* ---------- the charpai ---------- */
-const CHARPAI_FRAME = [62, 70, 74], NIWAR = [226, 216, 188], NIWAR_STRIPE = [94, 132, 176];
+const CHARPAI_FRAME = [62, 70, 74], NIWAR = [226, 216, 188], NIWAR_STRIPE = [54, 120, 210];
 // a metal charpai pushed against the house front, in box o: a frame of thin dark steel tube on four plain legs, no
 // headboard, its bed of woven cotton tape (niwar) pale cream with a blue stripe, the weave a fine grid. Only its box
 // is solid; its hard shadow falls on the floor, screen right
@@ -171,7 +171,7 @@ export function scooter(o) {
 
 /* ---------- trees (none of them solid) ---------- */
 const BARK = [96, 82, 70];
-const YARD_LEAF = [[48, 82, 56], [72, 108, 62], [104, 132, 70]];
+const YARD_LEAF = [[50, 104, 56], [76, 136, 62], [112, 166, 72]];
 // a line of bark from a to b, w thick, shaded darker on its far side
 function limb(a, b, w, ramp) {
   const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / .03);

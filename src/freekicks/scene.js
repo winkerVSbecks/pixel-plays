@@ -3,20 +3,20 @@
 // veranda, is the house in the family photograph: a white, flat-fronted modernist block read as a framed box, its
 // ground floor a porch, a bare ledge over it, a full-width railed balcony between two bands of small-paned
 // windows, and a roof terrace with a tall thin railing. The
-// left-hand neighbours' house, lower, plainer and reddish-brown, carries the row on beyond the bare boundary wall with
+// left-hand neighbours' house, lower, plainer and brick-red, carries the row on beyond the bare boundary wall with
 // the goal chalked on it; what lies behind that wall is their front yard, with a tree in it. The right-hand
-// neighbours' house, grey-pink with a deep cantilevered balcony slab, is past the low cut-away wall on the near side,
+// neighbours' house, pink with a deep cantilevered balcony slab, is past the low cut-away wall on the near side,
 // cut away as low as the wall is, so it never hides the taker or the ball. Along the bottom left, the low front wall
 // to the street has a wide grille gate and a narrow one between chunky stone-chip gateposts under a small canopy.
 // Where things stand comes from ./geometry.js (shared with the physics); colours and decoration live here.
 // beginFrame() and endFrame(t) wrap whatever a frame draws on top (figures, the ball); drawGround(t) is both.
 import {
   applyShadows, bakedPix, bakedZ, bakeOcclusion, bayerAt, box, castShadow, clamp, drawLeaves, drawTufts, flushShadows,
-  groundZ, H, hash, KIND_GRASS, kinds, noise, pendingShadows, pix, plot, rampOf, rgb, shadeEdges, shadowMask,
+  ground, groundZ, H, hash, KIND_GRASS, kinds, noise, pendingShadows, pix, plot, rampOf, rgb, shadeEdges, shadowMask,
   staticShadow, STILL, tint, W, WIND_FPS, zb,
 } from '../engine.js';
 import { bakeGround } from '../game/scenes/common.js';
-import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
+import { paint, wallShadow } from '../game/scenes/houses.js';
 import {
   BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, PLANTER, ROW_END, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
 } from './geometry.js';
@@ -29,18 +29,19 @@ const CREAM = [[234, 225, 204], [238, 229, 208], [242, 233, 212], [245, 237, 217
 const BAND_C = [[206, 180, 148], [210, 184, 152], [214, 188, 156], [218, 192, 160]];
 const CHIP_LIGHT = [252, 249, 240], CHIP_DARK = [170, 162, 150], CHIP_RUST = [200, 138, 108], CHIP_GREEN = [146, 162, 136];
 const STRIP_C = rgb(150, 132, 110), SPOT_MARK = rgb(176, 78, 58);  // the strips, and the brick-scratched spots
-const FLOOR_SHADE = [[.86, .82, .87], [.74, .70, .80]];            // the floor's shade: cast, and deeper (two casts)
-const CEMENT = [158, 154, 144];                                     // bare cement: slabs, the tank's stand, the canopy
-const WASH = [234, 220, 180], WASH_RIM = [240, 230, 200];           // the boundary walls' pale yellow colour-wash, coping
-const WHITE = [234, 232, 224];                                      // the family's house, lime-white
-const LEFT_C = [168, 112, 92];                                      // the left-hand neighbours', a reddish brown
-const RIGHT_C = [192, 166, 164], RIGHT_FRAME = [112, 50, 48];       // the right-hand neighbours': grey-pink, dark red
-const ROOF = [176, 170, 160], RIM = [204, 198, 186], BRICK = [164, 112, 92];
-const OXIDE = [[164, 108, 96], [169, 112, 99], [174, 116, 102]];        // the near neighbours' red-oxide floor
-const ROAD = [[128, 124, 120], [134, 130, 125], [140, 136, 130]], KERB = [[176, 168, 154], [182, 174, 160]];
-const GLASS = [44, 48, 62], GRILLE = [208, 210, 200], TANK = [52, 52, 58];
-const TEAL = [96, 176, 184], GREEN_WOOD = [64, 106, 66], PORCH_DOOR = [196, 188, 170], STEEL = [132, 138, 146];
-const CHIPSTONE = [172, 168, 160], GRILLE_METAL = [176, 182, 186], FRONT_C = WASH;
+const FLOOR_SHADE = [[.86, .82, .87], [.74, .70, .80]];
+const SHADE = [[.72, .69, .86], [.56, .53, .76]];                   // shade on the street and the neighbours' floor            // the floor's shade: cast, and deeper (two casts)
+const CEMENT = [196, 192, 182];                                     // bare cement: slabs, the tank's stand, the canopy
+const WASH = [238, 206, 136], WASH_RIM = [246, 230, 188];           // the walls' warm yellow colour-wash, and its coping
+const WHITE = [248, 247, 240];                                      // the family's house, a clean bright white
+const LEFT_C = [212, 112, 82];                                      // the left-hand neighbours', a clean brick red
+const RIGHT_C = [230, 182, 178], RIGHT_FRAME = [158, 52, 46];       // the right-hand neighbours': pink, dark red
+const ROOF = [204, 200, 190], RIM = [232, 228, 216];
+const OXIDE = [[190, 104, 82], [195, 108, 86], [200, 112, 90]];        // the near neighbours' red-oxide floor
+const ROAD = [[150, 146, 140], [156, 152, 146], [162, 158, 152]], KERB = [[202, 196, 182], [208, 202, 188]];
+const GLASS = [52, 62, 82], GRILLE = [236, 238, 230], TANK = [52, 52, 58];
+const TEAL = [64, 190, 200], GREEN_WOOD = [52, 142, 72], PORCH_DOOR = [226, 206, 166], STEEL = [140, 150, 164];
+const CHIPSTONE = [208, 202, 192], GRILLE_METAL = [56, 140, 118], FRONT_C = WASH;
 const SOIL = [92, 70, 54];                                          // the planter's soil
 const CHALK = rgb(250, 249, 244), CHALK_DIM = rgb(234, 232, 224), BIN_DUST = rgb(222, 220, 212);
 
@@ -84,7 +85,7 @@ function groundColor(x, y, ix, iy, i) {
   const out = pastGround(x, y) + (noise(x * 1.1, y * 1.1) - .5) * 1.3;
   if (out > .9) return 0;
   if (out > -.5 && fine < (out + .5) / 1.4) return 0;
-  // the street past the front wall: a kerb of stone along its foot, a few weeds, then dusty tarmac
+  // the street past the front wall: a kerb of stone along its foot, a few weeds, then tarmac
   if (y > SIDE_Y) {
     if (y < SIDE_Y + .45 * K) {
       if (fine < .12 && noise(x * 2, 7) > .45) kinds[i] = KIND_GRASS;
@@ -98,7 +99,7 @@ function groundColor(x, y, ix, iy, i) {
   if (Math.abs(x - DOOR_X) < .45 * K && y > WALL.y0 + .05 * K && y < WALL.y0 + .5 * K) {
     const edge = Math.abs(x - DOOR_X) > .38 * K || y > WALL.y0 + .44 * K || y < WALL.y0 + .11 * K;
     const weave = (Math.floor((x + 20) / .2) + Math.floor((y + 20) / .2)) % 2;
-    return rgb(...(edge ? [112, 76, 46] : weave ? [174, 130, 76] : [160, 118, 68]));
+    return rgb(...(edge ? [184, 60, 50] : weave ? [224, 172, 88] : [210, 156, 76]));
   }
   floor[i] = 1;
   return terrazzo(x, y, ix, iy, fine);
@@ -134,14 +135,8 @@ function terrazzo(x, y, ix, iy, fine) {
 }
 
 /* ---------- the walls ---------- */
-// a wall face's colour with weather on it: the plaster's blotches and damp foot, and rain streaks down from the top
-function weathered(color, stain, top) {
-  const base = plaster(color, stain), ramp = rampOf(color);
-  return (a, z, b) => {
-    const streak = noise(a * 2.3 + stain, 1) > .74 && z > top - .3 - noise(a * 1.7, stain) * 1.1;
-    return streak ? ramp[clamp(b - 1, 0, 4)] : base(a, z, b);
-  };
-}
+// a wall face's colour: freshly painted, one even tone (the face's own shade step) with no stains, streaks or damp
+const fresh = color => { const ramp = rampOf(color); return (a, z, b) => ramp[b]; };
 const scratchy = (fine, c) => fine > .12 ? c : null;
 // the goal chalked on the wall: posts, crossbar, and a rubbed-in square in each top corner (the top bins)
 function chalkGoal() {
@@ -159,12 +154,12 @@ function chalkGoal() {
     return null;
   });
 }
-// the boundary wall with the left-hand neighbours, bare cement with a coping: the goal is chalked on its face, and
+// the boundary wall with the left-hand neighbours, colour-washed a warm yellow, with a coping: the goal is chalked on its face, and
 // the coping's top is WALL.h, the height a ball must clear to go over into their yard
 function boundaryWall() {
   const h = WALL.h, t = WALL_T;
   box(WALL.x - t, WALL.y0, 0, WALL.x, SIDE_Y, h - .15, WASH, 21);
-  paint('x', WALL.x + .01, WALL.y0, SIDE_Y, 0, h - .15, weathered(WASH, 4, h - .15), 2);
+  paint('x', WALL.x + .01, WALL.y0, SIDE_Y, 0, h - .15, fresh(WASH), 3);
   box(WALL.x - t - .08, WALL.y0, h - .15, WALL.x + .08, SIDE_Y + .08, h, WASH_RIM, 22);
   chalkGoal();
   wallShadow('x', WALL.x, WALL.y0, SIDE_Y, h - .35);
@@ -201,12 +196,12 @@ function windowOn(side, face, c, w, z0, z1) {
 
 /* ---------- the row of houses ---------- */
 // the left-hand neighbours' house (NEXT in geometry.js), the next in the row beyond the boundary wall: lower and
-// plainer, two storeys of reddish-brown plaster with grilled windows under chhajjas, a roof parapet and a water tank.
+// plainer, two storeys of fresh brick-red plaster with grilled windows under chhajjas, a roof parapet and a water tank.
 // The boundary wall hides its ground floor and their yard; its upper storey shows over the wall
 function leftHouse() {
   const { x, d, y0, y1, h } = NEXT, x0 = x - d;
   box(x0, y0, 0, x, y1, h, ROOF, 61);
-  paint('y', y1 + .01, x0, x, 0, h, weathered(LEFT_C, 9, h), 3);
+  paint('y', y1 + .01, x0, x, 0, h, fresh(LEFT_C), 3);
   // the slab band between the storeys, and a window on each storey's front
   box(x0, y1, h / 2 - .1, x, y1 + .12, h / 2 + .1, CEMENT, 62);
   for (const c of [x0 + 1 * K, x - 1.2 * K]) for (const z of [.95 * K, h / 2 + .95 * K]) {
@@ -252,7 +247,7 @@ function shutters(at, c, w, z0, z1) {
 function familyHouse() {
   const { x0, x1, d, pier, porch, band } = HOUSE, y = WALL.y0, L = LEVEL;
   const a0 = x0 + pier, a1 = x1 - pier, back = y - porch, y0 = y - d;
-  const wall = weathered(WHITE, 3, L.top);
+  const wall = fresh(WHITE);
   // the block, its roof, and the end that shows past the near neighbours' cut-away house
   box(x0, y0, 0, x1, back, L.top, ROOF, 11);
   paint('x', x1 + .01, y0, y, 0, L.top, wall, 2);
@@ -264,10 +259,10 @@ function familyHouse() {
   paint('y', y + .01, a1, x1, 0, L.top, wall, 3);
   paint('y', y + .01, a0, a1, L.roof, L.top, wall, 3);
   // the porch: a stone plinth, the back wall in shade, the front door, and a grilled window either side
-  box(a0, back, 0, a1, y, L.plinth, [200, 194, 180], 15);
+  box(a0, back, 0, a1, y, L.plinth, [230, 222, 204], 15);
   const shade = rampOf(WHITE);
-  const deep = rampOf([150, 146, 150]);
-  paint('y', back + .01, a0, a1, L.plinth, L.ledge, (a, z, b) => deep[z > L.ledge - .7 ? 0 : 1]);
+  const deep = rampOf([228, 220, 216]);
+  paint('y', back + .01, a0, a1, L.plinth, L.ledge, (a, z, b) => deep[z > L.ledge - .7 ? 1 : 2]);
   const dw = 1.1 * K, dh = 1.75 * K;
   paint('y', back + .03, DOOR_X - dw / 2, DOOR_X + dw / 2, L.plinth, L.plinth + dh, (a, z) => {
     const r = rampOf(PORCH_DOOR), seam = Math.abs(a - DOOR_X) < .05;
@@ -283,7 +278,7 @@ function familyHouse() {
   paneBand(y - band + .03, -1.6 * K, a1 - .25 * K, L.band0 + .1, L.balcony - .1, 3);
   // the balcony's slab, and behind it the first floor in the shade of the band above: green doors and shutters
   box(a0, back, L.balcony, a1, y, L.floor1, WHITE, 18);
-  paint('y', back + .01, a0, a1, L.floor1, L.band1, (a, z) => shade[z > L.band1 - .45 ? 0 : 1]);
+  paint('y', back + .01, a0, a1, L.floor1, L.band1, (a, z) => shade[z > L.band1 - .45 ? 1 : 2]);
   const fz = L.floor1 + .05;
   shutters(back + .02, -3.7 * K, 1.1 * K, fz + .75 * K, fz + 1.55 * K);
   greenDoor(back + .02, -.9 * K, 1.1 * K, fz, fz + 1.6 * K);
@@ -312,13 +307,14 @@ function familyHouse() {
   bars(x0 + ri, y0 + ri, x1 - ri, y0 + ri);
 }
 // the right-hand neighbours' house, on the row's line past the near neighbours' wall, cut away like that wall so it
-// never hides the taker or the ball: grey-pink concrete, a ground floor of dark-red doors and windows in its shade,
+// never hides the taker or the ball: freshly painted pink, a ground floor of dark-red doors and windows in its shade,
 // the deep slab of the balcony over it standing out on two columns, and the floor above cut off just over the slab:
-// the stub of its front wall and of the balcony's low wall, each with a rough top of broken brick
+// the stub of its front wall and of the balcony's low wall, each with a clean, ragged top
 function rightHouse() {
   const { x0, x1, d, ground, slab, cut } = RIGHT, y = WALL.y0, y0 = y - d, out = y + slab;
-  const wall = weathered(RIGHT_C, 13, cut), frame = rampOf(RIGHT_FRAME), set = y - .35 * K, t = .14 * K;
+  const wall = fresh(RIGHT_C), frame = rampOf(RIGHT_FRAME), set = y - .35 * K, t = .14 * K;
   box(x0, y0, 0, x1, set, ground, RIGHT_C, 31);
+  paint('x', x1 + .01, y0, set, 0, ground, fresh(RIGHT_C), 1);   // the open end, as evenly painted
   paint('y', set + .01, x0, x1, 0, ground, (a, z, b) => wall(a, z, b - 1), 3);
   paint('y', set + .03, x0 + .7 * K, x0 + 1.6 * K, .1, 1.8 * K, (a, z) => frame[Math.abs(a - (x0 + 1.15 * K)) < .05 ? 0 : 1]);
   paint('y', set + .03, x0 + 2.1 * K, x0 + 3.1 * K, .8 * K, 1.8 * K, (a, z) => {
@@ -326,26 +322,30 @@ function rightHouse() {
     return bar ? frame[2] : rampOf(GLASS)[1];
   });
   // the columns under the slab's front, and the deep slab
-  for (const c of [x0 + .45 * K, x0 + 2.5 * K]) box(c - .18 * K, out - .4 * K, 0, c + .18 * K, out - .05 * K, ground, RIGHT_C, 32 + c);
+  for (const c of [x0 + .45 * K, x0 + 2.5 * K]) {
+    const c0 = c - .18 * K, c1 = c + .18 * K, d0 = out - .4 * K, d1 = out - .05 * K;
+    box(c0, d0, 0, c1, d1, ground, RIGHT_C, 32 + c);
+    paint('y', d1 + .01, c0, c1, 0, ground, fresh(RIGHT_C), 2);
+    paint('x', c1 + .01, d0, d1, 0, ground, fresh(RIGHT_C), 1);
+  }
   const fl = ground + .2 * K;
   box(x0, y0, ground, x1, out, fl, RIGHT_C, 34);
   // the floor above, cut away: the stub of its front wall over the ground floor's, and of the balcony's low wall
   for (let a = x0; a < x1 - 1e-9; a += .3) {
     const b = Math.min(x1, a + .3), hb = fl + (cut - fl) * (.55 + .45 * noise(a * 1.3, 9)), hf = fl + .25 * K * (.6 + noise(a * 1.7, 4) * .5);
     box(a, set - t, fl, b, set, hb, RIGHT_C, 35 + a);
-    box(a, set - t, hb, b, set, hb + .06, BRICK, 45 + a);
     box(a, out - t, fl, b, out, hf, RIGHT_C, 55 + a);
-    box(a, out - t, hf, b, out, hf + .06, BRICK, 65 + a);
+    paint('y', set + .01, a, b, fl, hb, fresh(RIGHT_C), 2);  // the faces freshly painted, so even in tone
+    paint('y', out + .01, a, b, fl, hf, fresh(RIGHT_C), 2);
   }
   for (let a = x0; a <= x1; a += .45) castShadow(a, out - .2, ground, .4);
 }
 // the near neighbours' wall along the near side, cut away low so it never hides the taker, a spot or the ball:
-// plaster faces and a rough top of broken brick, like a section through the wall
+// freshly washed faces and a clean, ragged top, a step in height every .3 (ball.js LOW_WALLS 'near top' is its highest)
 function nearWall() {
   for (let y = WALL.y0; y < SIDE_Y; y += .3) {
-    const h = NEAR_H * (.75 + noise(y * 1.3, 5) * .5);
+    const h = NEAR_H * (.75 + noise(y * 1.3, 5) * .5) + .06;
     box(FRONT_X, y, 0, FRONT_X + NEAR_T, Math.min(SIDE_Y, y + .3), h, WASH, 81 + y);
-    box(FRONT_X, y, h, FRONT_X + NEAR_T, Math.min(SIDE_Y, y + .3), h + .06, BRICK, 91 + y);
   }
 }
 
@@ -390,7 +390,7 @@ function frontWall() {
   {
     const a = GATE.x1 + POST, b = x1 + NEAR_T, k = 43;
     box(a, y0, 0, b, y1, h - .1, FRONT_C, k);
-    paint('y', y1 + .01, a, b, 0, h - .1, weathered(FRONT_C, k, h - .1), 3);
+    paint('y', y1 + .01, a, b, 0, h - .1, fresh(FRONT_C), 3);
     box(a, y0 - .06, h - .1, b, y1 + .06, h, WASH_RIM, k + 1);
   }
   // the posts and the canopy stand at most .6 above the wall and .3 out from it, so they hide no more of the floor
@@ -411,11 +411,11 @@ function frontWall() {
 function planter() {
   const { x0, x1, y0, y1, h } = PLANTER_BOX, t = PLANTER.wall, soil = h - PLANTER.soil;
   box(x0, y1 - t, 0, x1, y1, h - .06, FRONT_C, 140);                   // the street side
-  paint('y', y1 + .01, x0, x1, 0, h - .06, weathered(FRONT_C, 140, h - .06), 3);
+  paint('y', y1 + .01, x0, x1, 0, h - .06, fresh(FRONT_C), 3);
   box(x0, y0, 0, x1, y0 + t, h - .06, FRONT_C, 141);                   // the veranda side
-  paint('y', y0 + t + .01, x0, x1, 0, h - .06, weathered(FRONT_C, 141, h - .06), 3);
+  paint('y', y0 + t + .01, x0, x1, 0, h - .06, fresh(FRONT_C), 3);
   box(x1 - t, y0, 0, x1, y1, h - .06, FRONT_C, 142);                   // the end at the gatepost
-  paint('x', x1 + .01, y0, y1, 0, h - .06, weathered(FRONT_C, 142, h - .06), 1);
+  paint('x', x1 + .01, y0, y1, 0, h - .06, fresh(FRONT_C), 1);
   // the coping round its top, the soil inside, and the plants
   for (const [a, b, c, d] of [[x0, x1, y1 - t - .04, y1 + .04], [x0, x1, y0 - .04, y0 + t + .04], [x1 - t - .04, x1 + .04, y0 - .04, y1 + .04]]) box(a, c, h - .06, b, d, h, WASH_RIM, 143);
   box(x0, y0 + t, 0, x1 - t, y1 - t, soil, SOIL, 144);
@@ -424,11 +424,11 @@ function planter() {
 }
 
 // the left-hand neighbours' front wall, carrying ours on along the street behind the boundary wall's line, in their
-// house's reddish plaster and coped; the street runs on in front of it until the ground frays out
+// house's brick-red plaster and coped; the street runs on in front of it until the ground frays out
 function nextFrontWall() {
   const { x0, x1, y0, y1, h } = NEXT_FRONT;
   box(x0, y0, 0, x1, y1, h - .1, LEFT_C, 48);
-  paint('y', y1 + .01, x0, x1, 0, h - .1, weathered(LEFT_C, 48, h - .1), 3);
+  paint('y', y1 + .01, x0, x1, 0, h - .1, fresh(LEFT_C), 3);
   box(x0, y0 - .06, h - .1, x1, y1 + .06, h, RIM, 49);
   for (let x = x0 + .2; x <= x1; x += .45) castShadow(x, (y0 + y1) / 2, h * .6, .3);
 }
@@ -453,8 +453,9 @@ export function bake() {
   yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
   finishBake();
 }
-// common.js finishBake, but the terrazzo's static shade is its own: a hard-edged step down that stays light and warm
-// (FLOOR_SHADE), where the engine's shade (applyShadows) would turn it a dull violet-grey. Everything else as usual
+// common.js finishBake, but the static shade is its own: hard-edged and violet-leaning as the engine's (applyShadows)
+// but lighter, so a sunny day's shade still shows the colour under it; on the terrazzo, a closely spaced step down that
+// stays light and warm (FLOOR_SHADE). Everything else as usual
 function finishBake() {
   pendingShadows.length = 0;
   flushShadows();
@@ -462,11 +463,11 @@ function finishBake() {
   staticShadow.set(shadowMask);
   for (let i = 0; i < pix.length; i++) {
     const s = shadowMask[i];
-    if (!s || !floor[i] || zb[i] !== groundZ[i]) continue;
-    tint(i, ...FLOOR_SHADE[s === 1 ? 0 : 1]);
+    if (!s) continue;
     shadowMask[i] = 0;
+    if (!ground[i] || zb[i] !== groundZ[i]) continue;
+    tint(i, ...(floor[i] ? FLOOR_SHADE : SHADE)[s === 1 ? 0 : 1]);
   }
-  applyShadows(groundZ);
   bakedPix.set(pix);
   bakedZ.set(zb);
 }
