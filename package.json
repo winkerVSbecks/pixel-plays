@@ -2,7 +2,7 @@
   "name": "pixel-plays",
   "private": true,
   "version": "1.0.0",
-  "description": "Street cricket between the houses or in the park, shown as an isometric pixel diorama.",
+  "description": "Two games shown as isometric pixel dioramas: Gully Cricket, street cricket between the houses or in the park, and Veranda Freekicks, freekicks at a goal chalked on a veranda wall.",
   "license": "MIT",
   "type": "module",
   "scripts": {
