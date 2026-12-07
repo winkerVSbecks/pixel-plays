@@ -46,42 +46,47 @@ export function tulsiStand(o) {
 }
 
 /* ---------- the scooter ---------- */
-const PAINT = [70, 132, 184], SEAT = [52, 48, 50], TYRE = [40, 40, 44], CHROME = [196, 198, 196], LAMP = [250, 244, 214];
-// a 1990s family scooter, the Bajaj kind, parked on its stand inside box o with its nose towards +x (the viewer):
-// small wheels, a leg shield and a handlebar with the round headlamp facing out, a flat floorboard, and the round
-// cowls over the engine under a long seat. No badges. Only its box is solid; the handlebar's tips stand a little
-// above it
+const PAINT = [104, 160, 196], SEAT = [92, 58, 46], TYRE = [38, 38, 42], CHROME = [200, 202, 198], LAMP = [252, 246, 214];
+const TAIL = [204, 52, 44];
+// a 1990s family scooter, the Bajaj Chetak kind, parked on its stand inside box o, long along x with its nose towards
+// +x, so its whole side shows to the camera on the +y face: two small wheels standing clear under it, the upright leg
+// shield with the handlebar and round headlamp over it, the flat floorboard, and the fat rounded cowl over the engine
+// at the back under a long dark seat. Only its box is solid
 export function scooter(o) {
   const { x0, x1, y0, y1, h } = o, yc = (y0 + y1) / 2, L = x1 - x0, w = (y1 - y0) / 2;
   const at = u => x1 - u * L;                                        // u from the nose (0) to the tail (1)
   const part = (u0, u1, ya, yb, z0, z1, c, seed) => box(at(u1), ya, z0, at(u0), yb, z1, c, seed);
-  const paint = rampOf(PAINT), tyre = rampOf(TYRE);
-  // the wheels: a fat tyre seen side on, a pale hub on the side towards the viewer
+  const paint = rampOf(PAINT), tyre = rampOf(TYRE), chrome = rampOf(CHROME);
+  // the wheels: fat dark tyres side on with a chrome hub, standing clear below the body on both sides
   const wheel = (u, r) => {
-    for (let a = 0; a < 6.283; a += .05) for (let rr = 0; rr <= r; rr += .03) {
-      const x = at(u) + Math.cos(a) * rr, z = r + Math.sin(a) * rr, hub = rr < r * .4;
-      for (let y = yc - .22; y <= yc + .22; y += .44 / 6) plot(x, y, z, hub && y > yc + .2 ? rampOf(CHROME)[3] : tyre[clamp(Math.round(1.5 + Math.sin(a) * .8), 0, 4)]);
+    const cx = at(u);
+    for (let a = 0; a < 6.283; a += .04) for (let rr = 0; rr <= r; rr += .025) {
+      const x = cx + Math.cos(a) * rr, z = r + Math.sin(a) * rr, hub = rr < r * .45;
+      for (let y = yc - .16; y <= yc + .16; y += .04) plot(x, y, z, hub && y > yc + .12 ? chrome[rr < r * .2 ? 2 : 3] : tyre[clamp(Math.round(1.4 + Math.sin(a) * .9), 0, 3)]);
     }
   };
-  wheel(.15, .3); wheel(.8, .3);
-  // the front mudguard over the front wheel, and the floorboard
-  for (let a = .2; a < 2.94; a += .04) for (let y = yc - .2; y <= yc + .2; y += .04) plot(at(.15) + Math.cos(a) * .38, y, .3 + Math.sin(a) * .38, paint[a < 1.57 ? 3 : 2]);
-  part(.25, .52, yc - w * .7, yc + w * .7, .3, .4, SEAT, 61);
-  // the leg shield, its edges curving back, then the steering column, the handlebar and the headlamp on its front
-  part(.2, .25, yc - w * .9, yc + w * .9, .38, 1.12, PAINT, 62);
-  part(.25, .29, yc - w * .9, yc - w * .7, .38, 1.08, PAINT, 63);
-  part(.25, .29, yc + w * .7, yc + w * .9, .38, 1.08, PAINT, 64);
-  part(.19, .25, yc - .1, yc + .1, 1.12, h + .12, PAINT, 65);
-  part(.18, .26, yc - w * 1.05, yc + w * 1.05, h + .1, h + .2, PAINT, 66);
-  for (const s of [-1, 1]) part(.18, .26, yc + s * w * 1.05 - .07, yc + s * w * 1.05 + .07, h + .1, h + .22, SEAT, 67 + s);
-  part(.14, .19, yc - .14, yc + .14, h + .02, h + .28, CHROME, 69);
-  for (let y = yc - .1; y <= yc + .1; y += .03) for (let z = h + .06; z <= h + .24; z += .03) plot(at(.14) + .02, y, z, rampOf(LAMP)[4]);
-  // the cowls over the engine: a fat rounded body from under the seat back to the tail
-  capsule([at(.56), yc, .7], [at(.9), yc, .64], .4, .34, () => PAINT, 'solid');
-  // the seat, and a chrome grab rail behind it
-  part(.5, .86, yc - w * .5, yc + w * .5, h - .22, h - .04, SEAT, 70);
-  part(.86, .95, yc - w * .45, yc + w * .45, h - .2, h - .12, CHROME, 71);
-  for (let u = .1; u <= 1; u += .12) castShadow(at(u), yc, .6, w * 1.1);
+  wheel(.13, .3); wheel(.8, .3);
+  // the front mudguard hugging the front wheel's top
+  for (let a = .15; a < 2.99; a += .035) for (let y = yc - .18; y <= yc + .18; y += .04) plot(at(.13) + Math.cos(a) * .37, y, .3 + Math.sin(a) * .37, paint[a < 1.57 ? 3 : 2]);
+  // the floorboard, low between the wheels
+  part(.22, .52, yc - w * .6, yc + w * .6, .26, .36, [70, 70, 76], 61);
+  // the leg shield, upright with its edges swept back, the steering column, the handlebar and the round headlamp
+  part(.17, .23, yc - w * .85, yc + w * .85, .3, 1.02, PAINT, 62);
+  part(.23, .27, yc - w * .85, yc - w * .65, .34, .98, PAINT, 63);
+  part(.23, .27, yc + w * .65, yc + w * .85, .34, .98, PAINT, 64);
+  part(.17, .22, yc - .1, yc + .1, 1.02, h - .02, PAINT, 65);
+  part(.16, .24, yc - w * 1.05, yc + w * 1.05, h - .1, h, PAINT, 66);
+  for (const s of [-1, 1]) part(.16, .24, yc + s * w * 1.05 - .07, yc + s * w * 1.05 + .07, h - .12, h + .02, SEAT, 67 + s);
+  sphere(at(.12), yc, h - .1, .14, CHROME, 'solid');
+  for (let y = yc - .08; y <= yc + .08; y += .03) for (let z = h - .18; z <= h - .02; z += .03) plot(at(.12) + .1, y, z, rampOf(LAMP)[4]);
+  // the cowl over the engine: a fat rounded body from the floorboard back to the tail, over the rear wheel's top
+  capsule([at(.6), yc, .66], [at(.88), yc, .64], .32, .28, () => PAINT, 'solid');
+  part(.5, .66, yc - w * .6, yc + w * .6, .36, .62, PAINT, 69);
+  // the long seat, and a chrome carrier behind it with the tail lamp under
+  part(.5, .86, yc - w * .42, yc + w * .42, h - .38, h - .24, SEAT, 70);
+  part(.86, .97, yc - w * .4, yc + w * .4, h - .36, h - .3, CHROME, 71);
+  for (let y = yc - .06; y <= yc + .06; y += .03) plot(at(.99), y, .7, rampOf(TAIL)[3]);
+  for (let u = .05; u <= 1; u += .1) castShadow(at(u), yc, .55, w * 1.05);
 }
 
 /* ---------- trees (none of them solid) ---------- */
