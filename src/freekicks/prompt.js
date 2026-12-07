@@ -20,6 +20,16 @@ export function promptOf(S, input, kicks) {
   return S.kick && clockOf(S).phase === 'loose' ? words.skip : '';
 }
 
+/* the line to show now, kick by kick: returns line(S, input), to call every frame. It counts the kicks itself (each
+   new S.kick), and the last of the first kicks keeps its lines (the skip) until it is done; later kicks have none */
+export function promptLine() {
+  let seen = null, kicks = 0;
+  return (S, input) => {
+    if (S.kick && S.kick !== seen) { seen = S.kick; kicks++; }
+    return promptOf(S, input, kicks === PROMPT_KICKS && clockOf(S).phase !== 'done' ? 0 : kicks);
+  };
+}
+
 /* the line on the page, in the status line's style, over the canvas's bottom-left corner: the white page below the
    veranda, which nothing in the scene or in play reaches (from native y 236 down). Returns update(S, input), to call
    every frame. It fades while there is nothing to do, and for good after the first kicks */
@@ -38,11 +48,10 @@ export function mountPrompt(canvas, W, H) {
   new ResizeObserver(place).observe(canvas);
   addEventListener('resize', place);
   place();
-  let seen = null, kicks = 0, shown = '';
+  const line = promptLine();
+  let shown = '';
   return (S, input) => {
-    if (S.kick && S.kick !== seen) { seen = S.kick; kicks++; }
-    // the last of the first kicks keeps its lines (the skip) until it is done; later kicks have none
-    const text = promptOf(S, input, kicks === PROMPT_KICKS && clockOf(S).phase !== 'done' ? 0 : kicks);
+    const text = line(S, input);
     // with nothing to say the line fades out, keeping its last words while it goes
     if (text && text !== shown) el.textContent = shown = text;
     el.style.opacity = text ? '1' : '0';

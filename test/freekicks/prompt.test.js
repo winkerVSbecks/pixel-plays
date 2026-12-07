@@ -28,3 +28,27 @@ test('every line is short, and after the first kicks there is none', () => {
   for (const input of ['keys', 'mouse', 'touch']) assert.ok(promptOf(S, input, 0).length <= 24);
   assert.equal(promptOf(S, 'keys', PROMPT_KICKS), '');
 });
+
+// the line kick by kick, as mountPrompt shows it: lines through the first PROMPT_KICKS kicks (the last of them keeps
+// its skip until it is done), then none, through every phase, for the rest of the session
+test('the prompt stays gone from the third kick on, through the run-up, the flight and the loose ball', async () => {
+  const { promptLine } = await import('../../src/freekicks/prompt.js');
+  const { makeKick } = await import('../../src/freekicks/state.js');
+  const { clockOf } = await import('../../src/freekicks/update.js');
+  const S = fresh(), line = promptLine();
+  const seen = [];
+  for (let n = 1; n <= 5; n++) {
+    S.kick = makeKick({ spot: 0, aim: 0, power: .4, strike: 0 }, S.time);
+    const said = {};
+    for (let i = 0; i < 60 * 8; i++) {
+      const { phase } = clockOf(S), text = line(S, 'keys');
+      if (text) said[phase] = text;
+      if (phase === 'done') break;
+      S.time += 1 / 60;
+    }
+    seen.push(said);
+  }
+  assert.equal(seen[0].loose, 'skip: space');
+  assert.equal(seen[PROMPT_KICKS - 1].loose, 'skip: space');
+  for (const said of seen.slice(PROMPT_KICKS)) assert.deepEqual(said, {});
+});
