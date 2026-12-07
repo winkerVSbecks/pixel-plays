@@ -48,6 +48,20 @@ export function calloutLines(S) {
   return lines.length ? lines : null;
 }
 
+/* show one card of cards (or none, for card null), with focus on its button whenever it is showing, as it does at
+   the start (the start card is up from the first frame, before anything else has focus) and when the result card
+   comes up; focus (active) inside a card that goes away goes back to the canvas */
+export function switchCards(cards, card, canvas, active) {
+  for (const c of cards) {
+    const on = c === card;
+    if (c.hidden === on) {
+      if (!on && c.contains(active)) canvas.focus({ preventScroll: true });
+      c.hidden = !on;
+    }
+    if (on && !c.contains(active)) c.querySelector('button').focus({ preventScroll: true });
+  }
+}
+
 export function mountHud({ canvas, W, H, onPlay }) {
   const total = document.getElementById('total'), kick = document.getElementById('kick'), best = document.getElementById('best');
 
@@ -93,16 +107,7 @@ export function mountHud({ canvas, W, H, onPlay }) {
 
   let was = {};
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-  // show one card (or none), moving focus to its button; focus inside a card that goes back to the canvas
-  function showCard(card) {
-    for (const c of [start, result]) {
-      const on = c === card;
-      if (c.hidden === !on) continue;
-      if (!on && c.contains(document.activeElement)) canvas.focus({ preventScroll: true });
-      c.hidden = !on;
-      if (on) c.querySelector('button').focus({ preventScroll: true });
-    }
-  }
+  const showCard = card => switchCards([start, result], card, canvas, document.activeElement);
   return S => {
     const ss = S.session;
     if (!ss) return;

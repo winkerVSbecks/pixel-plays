@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPOTS } from '../../src/freekicks/geometry.js';
-import { calloutLines } from '../../src/freekicks/hud.js';
+import { calloutLines, switchCards } from '../../src/freekicks/hud.js';
 import { launch } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
 import { calloutOf, makeSession } from '../../src/freekicks/session.js';
@@ -56,4 +56,28 @@ test('a kick locked before the taker has settled at his run-up shows no callout:
   S.kick.handed = true; S.kick.over = true;
   S.pending = { spot: 0, aim: 0, power: .4, strike: 0 };
   assert.equal(calloutLines(S), null);
+});
+
+test('a card that is showing has its button focused: the start card from the first frame, the result card when it comes up', () => {
+  // stand-ins for the two cards and the canvas: what got focus, in order
+  const focused = [];
+  const node = name => ({ name, focus: () => focused.push(name) });
+  const card = (name, hidden) => { const button = node(name + ' button'); return { name, hidden, button, contains: a => a === button, querySelector: () => button }; };
+  const canvas = node('canvas'), page = node('page');
+  const start = card('start', false), result = card('result', true), cards = [start, result];
+  // the start card is up from the start (not hidden), and focus is on the page: Play gets it
+  switchCards(cards, start, canvas, page);
+  assert.deepEqual(focused, ['start button']);
+  assert.equal(start.hidden, false);
+  // Play: no card, focus back to the canvas from inside the start card
+  switchCards(cards, null, canvas, start.button);
+  assert.deepEqual(focused.slice(1), ['canvas']);
+  assert.equal(start.hidden, true);
+  // the result card comes up: Play again gets focus
+  switchCards(cards, result, canvas, canvas);
+  assert.deepEqual(focused.slice(2), ['result button']);
+  assert.equal(result.hidden, false);
+  // a card whose button already has focus is left alone
+  switchCards(cards, result, canvas, result.button);
+  assert.equal(focused.length, 3);
 });
