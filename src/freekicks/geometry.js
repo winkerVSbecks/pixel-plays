@@ -39,7 +39,7 @@ export const BINS = [
 // PLANTER.d deep from the street side; from the gate's far post (x -.3K, geometry's GATE below) on, the low front wall
 // (the parapet), the gates in it.
 export const OBSTACLES = [
-  { kind: 'box', name: 'scooter', x0: 1.7 * K, x1: 3.5 * K, y0: -2.37 * K, y1: -1.7 * K, h: .9 * K },
+  { kind: 'box', name: 'scooter', x0: 1.7 * K, x1: 3.5 * K, y0: -2.37 * K, y1: -1.7 * K, h: .95 * K },
   { kind: 'box', name: 'bike', x0: 2.06 * K, x1: 2.96 * K, y0: 1.4 * K, y1: 2 * K, h: .7 * K },
   { kind: 'box', name: 'bucket', x0: -2.9 * K, x1: -2.45 * K, y0: -4.3 * K, y1: -3.85 * K, h: .45 * K },
   { kind: 'box', name: 'charpai', x0: -1.6 * K, x1: .8 * K, y0: -4.47 * K, y1: -3.47 * K, h: .55 * K },

@@ -33,6 +33,16 @@ function findBinKick(spot, b, strikes = range(-SHANK, SHANK, .05)) {
   return null;
 }
 
+// every straight kick from a spot, on a fine grid (aim step .02, power step .005), that ends in bin b
+function straightIntoBin(spot, b) {
+  const out = [], p0 = powerForHeight(b.z0) - .02, p1 = powerForHeight(b.z1) + .02;
+  for (const aim of range(b.y0 - 1, b.y1 + 1, .02)) for (const power of range(p0, p1, .005)) {
+    const kick = launch({ spot, aim, power, strike: 0 });
+    if (kick.end.how === 'wall' && inBin(b, kick.end.at)) out.push(`aim ${aim.toFixed(2)} power ${power.toFixed(3)}`);
+  }
+  return out;
+}
+
 test('a straight centred kick hits the middle of the goal', () => {
   const kick = launch({ spot: 0, aim: MID, power: powerForHeight(GOAL.bar / 2), strike: 0 });
   assert.equal(kick.end.how, 'wall');
@@ -122,8 +132,10 @@ test('from a wide spot a low obstacle blocks the straight line to the far corner
       assert.ok(BLOCKERS.includes(straight.end.obstacle.name), straight.end.obstacle.name);
       assert.equal(score(straight).points, 0);
     }
-    // no straight kick at all reaches that bin from here
-    assert.equal(findBinKick(spot, far, [0]), null, `spot ${spot}: a straight kick reached the far bin`);
+    // no straight kick at all reaches that bin from here: a fine grid of aims across it and powers for every height
+    // in it, from below its bottom to above its top
+    const hits = straightIntoBin(spot, far);
+    assert.equal(hits.length, 0, `spot ${spot}: ${hits.length} straight kicks reached the far bin, e.g. ${hits.slice(0, 3).join('; ')}`);
     const bent = findBinKick(spot, far);
     assert.ok(bent, `spot ${spot}: no bent kick reached the far bin`);
     assert.ok(Math.abs(bent.strike) > 0 && score(bent).points >= 70);
