@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 globalThis.matchMedia ??= () => ({ matches: false });
 const eng = await import('../../src/engine.js');
 eng.useTarget(eng.createTarget({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }));
-const { bake } = await import('../../src/freekicks/scene.js');
-const { ballShadow } = await import('../../src/freekicks/draw.js');
+const { bake, beginFrame } = await import('../../src/freekicks/scene.js');
+const { ballShadow, drawBall } = await import('../../src/freekicks/draw.js');
 const { SOLIDS, ballOf, planBall, planEnd } = await import('../../src/freekicks/ball.js');
 const { launch } = await import('../../src/freekicks/kick.js');
-const { BALL_R, FRONT_X, OBSTACLES, WALL } = await import('../../src/freekicks/geometry.js');
+const { BALL_R, FRONT_X, OBSTACLES, SPOTS, WALL } = await import('../../src/freekicks/geometry.js');
 const { VIEW } = await import('../../src/freekicks/view.js');
 bake();
 
@@ -69,4 +69,46 @@ test('the ball\'s shadow lands only on the floor: never on the front wall, its g
       if (!b.gone) assert.equal(shadowOf(b).off, 0, `${JSON.stringify(params)}: shadow off the floor at ${tb.toFixed(2)}s`);
     }
   }
+});
+
+// the ball's pixels, drawn over the baked veranda: how many, and how many show a part of it below the floor's level,
+// where the picture has nothing (in front of the boundary wall the floor; behind it, only the white page)
+function ballPixels(b) {
+  beginFrame();
+  const before = Float32Array.from(eng.zb);
+  drawBall(b);
+  const p = eng.project(b.x, b.y, b.z), rp = BALL_R * eng.S;
+  let n = 0, under = 0;
+  for (let i = 0; i < eng.W * eng.H; i++) {
+    if (eng.zb[i] === before[i]) continue;
+    n++;
+    // the point of the ball's face that pixel shows (as the engine's sphere: its middle is nz towards the camera)
+    const dx = (i % eng.W + .5 - p.sx) / rp, dy = ((i / eng.W | 0) + .5 - p.sy) / rp, nz = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
+    if (b.z + BALL_R * (-dy * eng.COS + nz * eng.SIN) < -1e-6) under++;
+  }
+  return { n, under };
+}
+const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
+
+test('over the wall, no part of the ball is drawn once it is below the floor\'s level: never on the page under the scene', () => {
+  // the reviewer's example: it fell behind the wall and was drawn whole on the page below the floor, 2.2 to 2.6 s on
+  const plan = planBall(launch({ spot: 4, aim: -3, power: .96, strike: 0 }));
+  for (let tb = 2.2; tb <= 2.6; tb += 1 / 60) {
+    const b = ballOf(plan, tb);
+    if (!b.gone) assert.equal(ballPixels(b).n, 0, `drawn at ${tb.toFixed(2)}s, z ${b.z.toFixed(2)}`);
+  }
+  let n = 0;
+  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-7.5, 7.5, 2.5)) for (const strike of [-.6, 0, .6]) for (const power of range(.76, 1, .04)) {
+    const k = launch({ spot, aim, power, strike });
+    if (k.end.how !== 'over' && !(k.end.how === 'wide' && !k.end.house)) continue;
+    n++;
+    const plan = planBall(k);
+    for (let tb = k.t; tb <= planEnd(plan); tb += 1 / 30) {
+      const b = ballOf(plan, tb);
+      if (b.gone) break;
+      const px = ballPixels(b);
+      assert.equal(px.under, 0, `spot ${spot}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}: ${px.under} pixels below the floor at ${tb.toFixed(2)}s`);
+    }
+  }
+  assert.ok(n > 100);
 });

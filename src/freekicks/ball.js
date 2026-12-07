@@ -36,10 +36,10 @@ export const SOLIDS = [
 // past these the ball has left the picture over the near neighbours' wall or into the street, where the ground the
 // scene draws dissolves into the page
 const OUT = { x: FRONT_X + 2.2 * K, y: PARAPET.y1 + 2.6 * K };
-// what can hide the ball from the camera (view.js): the solids, and the ground the scene draws, which runs from the
-// boundary wall and the house front out under the near neighbours' wall and the front wall (drawn wider than this).
-// Behind the boundary wall the picture has no ground, only the page: a ball over it falls until something hides it
-export const SCREENS = [...SOLIDS, { kind: 'box', name: 'ground', x0: WALL.x, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, z0: -1e3, h: 0 }];
+// what can hide the ball from the camera (view.js): the solids. And nothing below the floor's level is drawn
+// (seenShare counts it unseen): behind the boundary wall the picture has no ground, only the page, so a ball falling
+// there is out of sight once it has sunk below the floor's level, if nothing hid it before that
+export const SCREENS = SOLIDS;
 const behindWall = p => p.x < WALL_BOX.x0;
 // the props a ball must not come to rest behind: it rolls on until they hide no more than a third of it. The tulsi
 // plant's leaves are drawn over the stand (props.js tulsiStand, about .55 out from its middle and 1.3 up from its
@@ -164,7 +164,7 @@ export function planBall(kick) {
     samples.push(p.x, p.y, p.z, rolled);
     if (tRest != null) break;
     if (!behindWall(p) && (p.x > OUT.x || p.y > OUT.y)) { tGone = t; break; }
-    if (behindWall(p) && p.z < -40) break;               // fallen far below the bottom of the canvas
+    if (behindWall(p) && p.z < -BALL_R) break;          // sunk below the floor's level, with no floor under it to come back
   }
   // over the boundary wall it is gone once it is out of sight (behind the wall, the neighbours' house or the ground,
   // or off the canvas) from some moment on to the end. Until then it is drawn, so it never blinks out where it could

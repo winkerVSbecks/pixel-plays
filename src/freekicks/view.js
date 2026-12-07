@@ -27,9 +27,10 @@ function blocks(o, p) {
   return true;
 }
 
-/* how much of a ball of radius r centred at p the camera sees, 0 to 1, with solids (boxes) in the way (a box with a
-   z0 below the floor stands for ground the picture draws, which hides whatever is under it): the share of
-   nine points on its face (its middle and eight round its edge) that are on the canvas with nothing drawn over them */
+/* how much of a ball of radius r centred at p the camera sees, 0 to 1, with solids (boxes) in the way: the share of
+   nine points on its face (its middle and eight round its edge) that are on the canvas, at or above the floor's level,
+   with nothing drawn over them. Nothing below the floor's level is drawn (draw.js drawBall): in front of the boundary
+   wall the floor hides it, and behind it the picture has only the page, so a ball falling there sinks out of sight */
 export function seenShare(p, r, solids) {
   let seen = 0;
   for (let k = 0; k < 9; k++) {
@@ -39,7 +40,7 @@ export function seenShare(p, r, solids) {
       y: p.y + r * (e * (Math.cos(a) * RIGHT.y + Math.sin(a) * UP.y) + f * VIEW.y),
       z: p.z + r * (e * (Math.cos(a) * RIGHT.z + Math.sin(a) * UP.z) + f * VIEW.z),
     };
-    if (onCanvas(q) && !solids.some(o => blocks(o, q))) seen++;
+    if (q.z >= 0 && onCanvas(q) && !solids.some(o => blocks(o, q))) seen++;
   }
   return seen / 9;
 }
