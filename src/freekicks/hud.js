@@ -32,6 +32,9 @@ export function calloutLines(S) {
   const ss = S.session, st = stageOf(S);
   if (!ss) return null;
   if (ss.stage === 'result' ? cardUp(S) : ss.stage !== 'play' || (st !== 'kick' && st !== 'walk')) return null;
+  // a kick locked and waiting for him to settle at his run-up is the next kick: S.kick is still the last one, so its
+  // callout would come back until the run-up starts
+  if (S.pending) return null;
   const c = ss.callout, k = S.kick, lines = [];
   // this kick's callout once it is counted (k.scored), and on the walk after it
   if (c && k && k.scored) {

@@ -48,3 +48,12 @@ test('the walk shows the last kick\'s callout only: the next kick\'s number is i
   const lines = calloutLines(S);
   assert.ok(lines.every(l => !/kick \d+ of/.test(l.text)), JSON.stringify(lines));
 });
+
+test('a kick locked before the taker has settled at his run-up shows no callout: the last kick\'s is not brought back', () => {
+  const { S } = after({ spot: 0, aim: 0, power: .4, strike: 0 });
+  assert.ok(calloutLines(S), 'the kick\'s own callout while the ball is loose');
+  // the last kick played out and handed over; the next is aimed, powered and struck, waiting for him to settle
+  S.kick.handed = true; S.kick.over = true;
+  S.pending = { spot: 0, aim: 0, power: .4, strike: 0 };
+  assert.equal(calloutLines(S), null);
+});
