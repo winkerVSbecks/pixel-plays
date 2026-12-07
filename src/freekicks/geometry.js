@@ -23,17 +23,20 @@ export const BINS = [
 ];
 
 // solid things in the way. A cylinder: { kind: 'cylinder', x, y, r, h }. A box: { kind: 'box', x0, x1, y0, y1, h }.
-// The two pillars hold up the roof, so they stand the wall's full height. From each widest spot one of them blocks
+// Two low things stand out on the floor, one in front of each widest spot. From each widest spot one of them blocks
 // the straight line to the far top bin, and nothing else: from every spot the straight lines to the goal's centre and
-// its near half are open (the tests check both). The parapet runs along the garden edge, out of every kick's way.
+// its near half are open (the tests check both). They are low, so a ball goes over them only with power that takes
+// it over the bar too: into the far bin, it has to bend round. The scooter is parked on the house side (y < 0), the
+// tulsi plant's masonry stand (its chaura) is on the street side; the leaves above it are not solid. The low front
+// wall (the parapet) runs along the street, out of every kick's way.
 export const OBSTACLES = [
-  { kind: 'cylinder', name: 'pillar', x: 2.35 * K, y: -2.8 * K, r: .35 * K, h: WALL.h },
-  { kind: 'cylinder', name: 'pillar', x: 2.35 * K, y: 2.8 * K, r: .35 * K, h: WALL.h },
+  { kind: 'box', name: 'scooter', x0: 1.85 * K, x1: 3.65 * K, y0: -3.07 * K, y1: -2.4 * K, h: .9 * K },
+  { kind: 'box', name: 'tulsi', x0: 2.12 * K, x1: 2.88 * K, y0: 2.37 * K, y1: 3.13 * K, h: .83 * K },
   { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * K, y1: 6.1 * K, h: .9 * K },
 ];
 
 // the five kick spots, two kicks from each: nearest and most central first, the widest last. The widest stay far
-// enough in from the parapet that it never hides a spot or the taker's feet
+// enough in from the front wall that it never hides a spot or the taker's feet
 export const SPOTS = [
   { x: 2.5 * K, y: 0 },
   { x: 3 * K, y: 1.6 * K },

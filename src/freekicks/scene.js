@@ -12,7 +12,7 @@ import {
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import { BINS, GOAL, K, OBSTACLES, SPOTS, WALL } from './geometry.js';
-import { potPlant } from './props.js';
+import { potPlant, scooter, tulsiStand } from './props.js';
 
 /* ---------- colours ---------- */
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
@@ -28,12 +28,11 @@ const OXIDE = [[164, 108, 96], [169, 112, 99], [174, 116, 102]];        // the n
 const ROAD = [[128, 124, 120], [134, 130, 125], [140, 136, 130]], KERB = [[176, 168, 154], [182, 174, 160]];
 const GLASS = [44, 48, 62], GRILLE = [208, 210, 200], WOOD = [120, 76, 48], GATE_IRON = [46, 84, 70];
 const TANK = [52, 52, 58], RAILING = [66, 70, 76];
-const PILLAR = [234, 228, 214];
 const CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(222, 220, 212), BIN_DUST = rgb(196, 194, 186);
 
 /* ---------- layout, beyond what the physics needs (scaled by K, as geometry.js is) ---------- */
 const PARAPET_BOX = OBSTACLES.find(o => o.name === 'parapet'); // the physics' name for the low front wall
-const PILLARS = OBSTACLES.filter(o => o.name === 'pillar');
+const SCOOTER = OBSTACLES.find(o => o.name === 'scooter'), TULSI = OBSTACLES.find(o => o.name === 'tulsi');
 const FRONT_X = 5 * K;                 // the near neighbours' wall (bottom right): the floor ends at its inner face
 const NEAR_T = .25 * K, NEAR_H = .4 * K; // that wall's thickness, and the height it is cut away at
 const SIDE_Y = PARAPET_BOX.y1;         // the front wall's outer face (bottom left), the street beyond
@@ -79,7 +78,7 @@ function terrazzo(x, y, ix, iy, fine) {
   // the taker's spots, scratched on with a piece of brick: a scuffed ring and a dot
   for (const s of SPOTS) {
     const d = Math.hypot(x - s.x, y - s.y);
-    if (Math.abs(d - .2 * K) < .06 * K && fine > .3) return SPOT_MARK;
+    if (Math.abs(d - .2 * K) < .06 * K && fine > .15) return SPOT_MARK;
     if (d < .07 * K) return SPOT_MARK;
   }
   // the edge band, inset from the walls round the floor, and the strip that bounds it
@@ -227,17 +226,6 @@ function nearWall() {
     box(FRONT_X, y, h, FRONT_X + NEAR_T, Math.min(SIDE_Y, y + .3), h + .06, BRICK, 91 + y);
   }
 }
-// a round pillar: a square plinth, a fluted shaft, and a square capital under the (unseen) roof
-function pillar({ x, y, r, h }, seed) {
-  const ramp = rampOf(PILLAR), step = .04;
-  box(x - r - .12, y - r - .12, 0, x + r + .12, y + r + .12, .4, PILLAR, seed);
-  for (let a = 0; a < 6.283; a += .02) for (let z = .4; z <= h - .3; z += step) {
-    const nx = Math.cos(a), ny = Math.sin(a), flute = Math.cos(a * 12) > .7 ? -1 : 0;
-    plot(x + nx * r, y + ny * r, z, ramp[clamp(Math.round(2.4 + .9 * nx + .8 * ny - .3) + flute, 0, 4)]);
-  }
-  box(x - r - .1, y - r - .1, h - .3, x + r + .1, y + r + .1, h, PILLAR, seed + 1);
-  for (let z = .3; z <= h; z += .3) castShadow(x, y, z, r + .05);
-}
 // the low front wall to the street, plastered and coped, with an iron gate between two gateposts
 function frontWall() {
   const { x0, x1, y0, y1, h } = PARAPET_BOX;
@@ -267,7 +255,8 @@ export function bake() {
   boundaryWall();
   nearWall();
   frontWall();
-  PILLARS.forEach((p, k) => pillar(p, 50 + k * 3));
+  scooter(SCOOTER);
+  tulsiStand(TULSI);
   const top = PARAPET_BOX.h, onWall = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
   potPlant(-3.6 * K, onWall, .26 * K, 3, top);
   potPlant(-1.3 * K, onWall, .24 * K, 5, top);

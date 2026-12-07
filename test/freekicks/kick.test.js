@@ -11,11 +11,13 @@ const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v
 const binCentre = b => ({ y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 });
 const inBin = (b, at) => at.y >= b.y0 && at.y <= b.y1 && at.z >= b.z0 && at.z <= b.z1;
 // aims along the goal's centre and near half as the taker on a spot sees it (from the centre spot, just the centre):
-// no pillar should stand in the way of these
+// nothing solid should stand in the way of these
 function openAims(spot) {
   const side = Math.sign(SPOTS[spot].y), post = side > 0 ? GOAL.right : GOAL.left;
   return side === 0 ? [MID] : range(0, 1, .1).map(f => MID + (post - MID) * f);
 }
+// the low things that block a widest spot's straight line to its far bin (geometry.js OBSTACLES)
+const BLOCKERS = ['scooter', 'tulsi'];
 // the top bin across the goal from a spot
 const farBin = spot => BINS.reduce((a, b) => Math.abs(binCentre(b).y - SPOTS[spot].y) > Math.abs(binCentre(a).y - SPOTS[spot].y) ? b : a);
 
@@ -92,7 +94,7 @@ test('full power clears the wall', () => {
   }
 });
 
-test('the pillars leave the centre and near half open from every spot, and block only the far bin from the widest', () => {
+test('the scooter and the tulsi stand leave the centre and near half open from every spot, and block only the far bin from the widest', () => {
   // straight kicks at every height up to the bar
   const heights = range(BALL_R + .1, GOAL.bar - .1, .2);
   for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) for (const h of heights) {
@@ -105,19 +107,19 @@ test('the pillars leave the centre and near half open from every spot, and block
     for (const h of heights) {
       const kick = launch({ spot, aim: c.y, power: powerForHeight(h), strike: 0 });
       assert.equal(kick.end.how, 'obstacle', `spot ${spot} far bin, height ${h}: ${kick.end.how}`);
-      assert.equal(kick.end.obstacle.kind, 'cylinder');
+      assert.ok(BLOCKERS.includes(kick.end.obstacle.name), kick.end.obstacle.name);
     }
   }
 });
 
-test('from a wide spot a pillar blocks the straight line to the far corner, but bend gets round it', () => {
+test('from a wide spot a low obstacle blocks the straight line to the far corner, but bend gets round it', () => {
   // the widest spots are the last two; the far bin is the one across the goal from the spot
   for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
     const far = farBin(spot), c = binCentre(far);
     for (const dz of [-.3, 0, .3]) {
       const straight = launch({ spot, aim: c.y, power: powerForHeight(c.z + dz), strike: 0 });
       assert.equal(straight.end.how, 'obstacle', `spot ${spot}: straight kick ended ${straight.end.how}`);
-      assert.equal(straight.end.obstacle.kind, 'cylinder');
+      assert.ok(BLOCKERS.includes(straight.end.obstacle.name), straight.end.obstacle.name);
       assert.equal(score(straight).points, 0);
     }
     // no straight kick at all reaches that bin from here
@@ -125,6 +127,21 @@ test('from a wide spot a pillar blocks the straight line to the far corner, but 
     const bent = findBinKick(spot, far);
     assert.ok(bent, `spot ${spot}: no bent kick reached the far bin`);
     assert.ok(Math.abs(bent.strike) > 0 && score(bent).points >= 70);
+  }
+});
+
+test('the blockers are low: a straight kick clears one only with power that takes it over the bar', () => {
+  for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
+    const c = binCentre(farBin(spot));
+    // the least power whose straight kick at the far bin gets past the blocker
+    let clear = null;
+    for (const power of range(0, 1, .01)) {
+      const kick = launch({ spot, aim: c.y, power, strike: 0 });
+      if (kick.end.how !== 'obstacle' && kick.end.how !== 'short') { clear = kick; break; }
+    }
+    assert.ok(clear, `spot ${spot}: nothing clears the blocker`);
+    assert.ok(clear.power < powerForHeight(WALL.h), `spot ${spot}: only a kick over the wall clears it`);
+    assert.ok(clear.end.at.z > GOAL.bar, `spot ${spot}: a kick that clears it is still under the bar`);
   }
 });
 
