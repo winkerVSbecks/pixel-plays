@@ -176,3 +176,42 @@ test('the review\'s examples rest in view: behind the left gatepost, and behind 
     assert.ok(sceneShare(b) >= .5, `${JSON.stringify(params)} rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) ${(sceneShare(b) * 100).toFixed(0)}% in view`);
   }
 });
+
+// the ball drawn alone over the baked veranda: its pixels, and how many of them are on the blank page
+function drawnOn(b) {
+  beginFrame();
+  const before = Float32Array.from(eng.zb);
+  drawBall(b);
+  let n = 0, blank = 0;
+  for (let i = 0; i < eng.W * eng.H; i++) if (eng.zb[i] !== before[i]) { n++; if (eng.bakedZ[i] === -1e9) blank++; }
+  return { n, blank };
+}
+// the review's examples: off the street side of the shared wall, and back out over the front wall to the camera
+const EXITS = [{ spot: 2, aim: -2.66, power: .698, strike: .01 }, { spot: 4, aim: -6.58, power: .76, strike: -.4 }];
+test('a ball that leaves the veranda is never on the blank page near the floor, and is gone only once none of it shows', async () => {
+  const { mulberry32 } = await import('../../src/random.js');
+  const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+  const kicks = [...EXITS];
+  const r = mulberry32(21);
+  for (let i = 0; i < 500; i++) kicks.push({ spot: Math.floor(r() * SPOTS.length), aim: AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power: .15 + r() * .85, strike: r() * 2 - 1 });
+  const bad = [];
+  let left = 0;
+  for (const params of kicks) {
+    const plan = planBall(launch(params)), name = `spot ${params.spot}, aim ${params.aim.toFixed(2)}, power ${params.power.toFixed(3)}, strike ${params.strike.toFixed(3)}`;
+    let outside = false;
+    for (let tb = 0; tb <= planEnd(plan) + 1 / 60; tb += 1 / 60) {
+      const b = ballOf(plan, tb);
+      if (b.x > FRONT_X + .5 || b.y > PARAPET.y1 || b.x < WALL.x) outside = true;
+      if (b.gone) {
+        const n = drawnOn({ ...b, gone: false }).n;
+        if (n) bad.push(`${name}: gone at ${tb.toFixed(2)}s with ${n} pixels showing at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`);
+        break;
+      }
+      const d = drawnOn(b);
+      if (d.blank && b.z < 1.5) { bad.push(`${name}: ${d.blank} pixels on the blank page at ${tb.toFixed(2)}s, (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`); break; }
+    }
+    if (outside) left++;
+  }
+  assert.deepEqual(bad.slice(0, 12), []);
+  assert.ok(left > 40, `only ${left} kicks left the veranda`);
+});

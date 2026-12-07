@@ -83,3 +83,19 @@ export const GATES = [
 ];
 // the two potted plants on the front wall's coping, along x (r: the pot's size, as props.js potPlant takes it)
 export const WALL_POTS = [{ x: -3.6 * K, r: .26 * K, seed: 3 }, { x: -1.3 * K, r: .24 * K, seed: 5 }];
+
+// the ground the scene draws past the veranda: the near neighbours' floor out to x1, the street out to y1, and the
+// street on along the front of the left-hand neighbours' plot, behind the boundary wall's line, to x0. Past these
+// lines it frays into the page over FRAY (scene.js groundColor), so nothing is solid underfoot from FRAY on. Their
+// front wall carries ours on along the street to x0 (NEXT_FRONT); their yard behind it has no ground drawn
+export const GROUND = { x0: WALL.x - 3 * K, x1: FRONT_X + 1.6 * K, y1: PARAPET.y1 + 2 * K };
+export const FRAY = { solid: -1.15, gone: 1.55 };
+export const NEXT_FRONT = { kind: 'box', name: 'next front', x0: GROUND.x0, x1: WALL.x - WALL_T, y0: PARAPET.y0, y1: PARAPET.y1, h: PARAPET.h };
+// the left-hand neighbours' yard: behind the boundary wall and inside their front wall
+export const inYard = (x, y) => x < WALL.x - WALL_T && y < PARAPET.y0;
+/* how far (x, y) on the floor is past the drawn ground's edge, before the fray's noise: up to FRAY.solid it is
+   always drawn, from FRAY.gone never; Infinity in the yard and inside the houses, which have none */
+export function pastGround(x, y) {
+  if (inYard(x, y) || y < WALL.y0) return Infinity;
+  return Math.max(x - GROUND.x1, y - GROUND.y1, x < WALL.x ? GROUND.x0 - x : -Infinity);
+}

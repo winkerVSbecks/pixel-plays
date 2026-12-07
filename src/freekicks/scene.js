@@ -17,7 +17,7 @@ import {
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import {
-  BINS, CANOPY, FRONT_X, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
+  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
 } from './geometry.js';
 import { potPlant, scooter, slenderTree, tulsiStand, yardTree } from './props.js';
 
@@ -45,7 +45,6 @@ const SCOOTER = OBSTACLES.find(o => o.name === 'scooter'), TULSI = OBSTACLES.fin
 // the near neighbours' wall (bottom right; the floor ends at its inner face at FRONT_X): thickness, cut-away height
 const NEAR_T = NEAR.t, NEAR_H = NEAR.h;
 const SIDE_Y = PARAPET_BOX.y1;         // the front wall's outer face (bottom left), the street beyond
-const EDGE_X = FRONT_X + 1.1 * K, EDGE_Y = SIDE_Y + 2 * K; // where the neighbours' floor and the street fade out
 // the gates in the front wall's middle (geometry.js GATE, PIER, POST, WICKET), clear of every spot's line of sight
 const FLOOR = { x1: FRONT_X, y1: PARAPET_BOX.y0 }; // the floor's open edges
 const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge band's width, and the strips
@@ -67,10 +66,11 @@ const RIGHT = { x0: HOUSE.x1, x1: HOUSE.x1 + 3.2 * K, d: 1.9 * K, ground: 2.45 *
 /* ---------- the ground ---------- */
 const tone = (ramp, t, ix, iy, dither = .5) => rgb(...ramp[clamp(Math.floor(t * ramp.length + (bayerAt(ix, iy) - .5) * dither), 0, ramp.length - 1)]);
 function groundColor(x, y, ix, iy, i) {
-  if (x < WALL.x || y < WALL.y0) return 0;
+  // nothing behind the boundary wall but the street (geometry.js GROUND): the neighbours' yard has no ground drawn
+  if (y < WALL.y0 || (x < WALL.x && y <= SIDE_Y)) return 0;
   const fine = hash(ix, iy);
-  // only the open sides dissolve: a ragged, dithered edge into the white page
-  const out = Math.max(x - EDGE_X, y - EDGE_Y) + (noise(x * 1.1, y * 1.1) - .5) * 1.3;
+  // only the open sides dissolve: a ragged, dithered edge into the white page (geometry.js pastGround, FRAY)
+  const out = pastGround(x, y) + (noise(x * 1.1, y * 1.1) - .5) * 1.3;
   if (out > .9) return 0;
   if (out > -.5 && fine < (out + .5) / 1.4) return 0;
   // the street past the front wall: a kerb of stone along its foot, a few weeds, then dusty tarmac
@@ -394,6 +394,16 @@ function frontWall() {
   for (let x = x0; x <= x1; x += .45) castShadow(x, y, h * .6, .3);
 }
 
+// the left-hand neighbours' front wall, carrying ours on along the street behind the boundary wall's line, in their
+// house's reddish plaster and coped; the street runs on in front of it until the ground frays out
+function nextFrontWall() {
+  const { x0, x1, y0, y1, h } = NEXT_FRONT;
+  box(x0, y0, 0, x1, y1, h - .1, LEFT_C, 48);
+  paint('y', y1 + .01, x0, x1, 0, h - .1, weathered(LEFT_C, 48, h - .1), 3);
+  box(x0, y0 - .06, h - .1, x1, y1 + .06, h, RIM, 49);
+  for (let x = x0 + .2; x <= x1; x += .45) castShadow(x, (y0 + y1) / 2, h * .6, .3);
+}
+
 /* ---------- bake and draw ---------- */
 export function bake() {
   bakeGround(groundColor);
@@ -403,6 +413,7 @@ export function bake() {
   boundaryWall();
   nearWall();
   frontWall();
+  nextFrontWall();
   scooter(SCOOTER);
   tulsiStand(TULSI);
   // the slender tree in the veranda by the house front, rising past the balcony, and a tree in the left-hand

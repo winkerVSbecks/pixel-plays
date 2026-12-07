@@ -2,10 +2,10 @@
 // on the wall, and a flash where the ball knocks the scooter or the tulsi stand. drawFrame(S) is a whole frame
 // (main.js and the stories call it); the parts go between the scene's beginFrame() and endFrame(t), so the taker
 // and the ball sit in the depth buffer with everything baked, and their shadows land with the rest.
-import { bakedZ, clamp, COS, dynamicAdd, ground, groundZ, hash, H, pix, plot, project, rgb, S, shadowMask, SHADOW_X, SHADOW_Y, SIN, sphere, W, zb } from '../engine.js';
+import { bakedZ, bayerAt, clamp, COS, dynamicAdd, ground, groundZ, hash, H, pix, plot, project, rgb, S, shadowMask, SHADOW_X, SHADOW_Y, SIN, sphere, W, zb } from '../engine.js';
 import { drawBody } from '../game/figures.js';
 import { ballOf, planEnd } from './ball.js';
-import { BALL_R, SPOTS, WALL } from './geometry.js';
+import { BALL_R, FRAY, pastGround, SPOTS, WALL } from './geometry.js';
 import { beginFrame, endFrame } from './scene.js';
 import { drawGuides } from './guides.js';
 import { marked } from './state.js';
@@ -18,11 +18,19 @@ const DUST = rgb(226, 224, 214), DUST_DIM = rgb(192, 190, 182);
 const FLASH = rgb(255, 250, 226), FLASH_WARM = rgb(255, 214, 120);
 
 /* ---------- the ball ---------- */
+// does pixel i show the floor itself, with nothing baked in front of it (the front wall, the gate, a stand)? Its baked
+// depth is still the ground's own
+const showsFloor = i => ground[i] === 1 && bakedZ[i] === groundZ[i];
 // drawn as a figure is (flat bands, no dither); the pixels it wins in the depth buffer are its own, and its patches
 // and rim go only on those. Nothing of it below the floor's level is drawn: in front of the boundary wall the floor
 // is there, and behind it the picture has only the white page, where a ball falling into the neighbours' yard must
-// not show (view.js seenShare counts the same). Returns how many pixels of it show
+// not show (view.js seenShare counts the same). Past the drawn ground's edge (geometry.js pastGround: the fray of the
+// street and the near neighbours' floor, and the neighbours' yard, which has none) the ball frays out with the ground:
+// low there, it is drawn only over the floor showing, never over the page or a house front behind it; from FADE_Z up
+// it comes back in a dither until it is all there at FADE_Z + FADE, high in the air. Returns how many pixels of it show
+const FADE_Z = 1.5, FADE = 1.5;
 export function drawBall(b) {
+  const fray = pastGround(b.x, b.y) > FRAY.solid - .45, keep = clamp((b.z - FADE_Z) / FADE, 0, 1);
   const p = project(b.x, b.y, b.z), rp = BALL_R * 10;
   const x0 = Math.max(0, Math.floor(p.sx - rp) - 1), x1 = Math.min(W - 1, Math.ceil(p.sx + rp) + 1);
   const y0 = Math.max(0, Math.floor(p.sy - rp) - 1), y1 = Math.min(H - 1, Math.ceil(p.sy + rp) + 1);
@@ -36,7 +44,9 @@ export function drawBall(b) {
     if (zb[i] === before[n]) continue;
     // the point of the ball's face this pixel shows (as the engine's sphere draws it), and its height
     const dx = (ix + .5 - p.sx) / rp, dy = (iy + .5 - p.sy) / rp, nz = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
-    if (b.z + BALL_R * (nz * SIN - dy * COS) < 0) { zb[i] = before[n]; pix[i] = before[n + 1]; continue; }
+    if (b.z + BALL_R * (nz * SIN - dy * COS) < 0 || (fray && !showsFloor(i) && bayerAt(ix, iy) >= keep)) {
+      zb[i] = before[n]; pix[i] = before[n + 1]; continue;
+    }
     own.add(i);
   }
   // the rim first: the ball's upper-left edge, where none of the ball is above or to the left
@@ -54,9 +64,6 @@ export function drawBall(b) {
   }
   return own.size;
 }
-// does pixel i show the floor itself, with nothing baked in front of it (the front wall, the gate, a stand)? Its baked
-// depth is still the ground's own
-const showsFloor = i => ground[i] === 1 && bakedZ[i] === groundZ[i];
 // a round shadow on the floor, as the engine's castShadow (no dither) but only on pixels that show the floor: the
 // shadow pass darkens whatever is drawn at a ground pixel, so a disc spilling past the foot of the front wall would
 // land on its face or the gate. (Not a test of the floor's depth at the middle with some slack: across one pixel the

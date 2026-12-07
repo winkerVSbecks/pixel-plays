@@ -4,7 +4,9 @@
 // over a wall. No DOM and no engine: it runs in Node.
 //
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
-import { BALL_R, CANOPY_BOX, FRONT_X, GATES, GRAVITY, K, NEAR, NEXT, OBSTACLES, POSTS, WALL, WALL_POTS } from './geometry.js';
+import {
+  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, POSTS, WALL, WALL_POTS,
+} from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
 import { pixelsSeen, seenShare } from './view.js';
 
@@ -25,7 +27,8 @@ const KICK_OUT = 1.6 * ROLL;    // while the low front wall hides most of a roll
 const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
 // everything solid the loose ball can meet, as boxes from the floor up to h: the physics' obstacles, the boundary
 // wall (kick.js's WALL_BOX, the same box its flight is judged against), the family's house front along y = WALL.y0,
-// the near neighbours' cut-away wall, the left-hand neighbours' house behind the boundary wall, and on the front wall
+// the near neighbours' cut-away wall, the left-hand neighbours' house and their front wall along the street (behind
+// the boundary wall's line), and on the front wall
 // its gateposts, the canopy over the middle one and the two grille gates (a box from z0 up, the canopy; the rest
 // stand on the floor)
 export const SOLIDS = [
@@ -37,15 +40,20 @@ export const SOLIDS = [
   { kind: 'box', name: 'house', x0: -100, x1: FRONT_X + NEAR.t, y0: -100, y1: WALL.y0, h: 100 },
   { kind: 'box', name: 'near', x0: FRONT_X, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, h: NEAR.h },
   { kind: 'box', name: 'next', x0: NEXT.x - NEXT.d, x1: NEXT.x, y0: NEXT.y0, y1: NEXT.y1, h: NEXT.h },
+  NEXT_FRONT,
 ];
-// past these the ball has left the picture over the near neighbours' wall or into the street, where the ground the
-// scene draws dissolves into the page
-const OUT = { x: FRONT_X + 2.2 * K, y: PARAPET.y1 + 2.6 * K };
+// past the drawn ground's ragged edge (geometry.js pastGround) the ball frays out of the picture with it (draw.js
+// drawBall draws none of it over the page while it is low there). It is gone once it is this far past, low enough
+// that none of it can show: every point of its face is then over the page
+const GONE_PAST = FRAY.gone + 1.8, GONE_Z = 1.5;
+// it never stops in the fray: it rolls on out at least this fast
+const FRAYED = FRAY.solid - .45;
 // what can hide the ball from the camera (view.js): the solids. And nothing below the floor's level is drawn
-// (seenShare counts it unseen): behind the boundary wall the picture has no ground, only the page, so a ball falling
-// there is out of sight once it has sunk below the floor's level, if nothing hid it before that
+// (seenShare counts it unseen): the left-hand neighbours' yard behind the boundary wall has no ground in the picture,
+// only the page, so a ball falling there is out of sight once it has sunk below the floor's level, if nothing hid it
+// before that
 export const SCREENS = SOLIDS;
-const behindWall = p => p.x < WALL_BOX.x0;
+const behindWall = p => inYard(p.x, p.y);
 // the props a ball must not come to rest behind: it rolls on until they hide no more than a third of it. The tulsi
 // plant's leaves are drawn over the stand (props.js tulsiStand, about .55 out from its middle and 1.3 up from its
 // top); not solid, but they hide a ball just as well, so they count here as a box a little inside that
@@ -112,7 +120,7 @@ function bounce(v, n, e) {
      far end), once it is behind it.
    samples: x, y, z, rolled for each DT from t0 (rolled: how far it has rolled, in units, for the drawing).
    tRest: when it came to rest (or null); tGone: when it left the picture for good, or null. Over the boundary wall
-     that is when it went out of sight for good; into the street or over the near wall, where the ground ends.
+     that is when it went out of sight for good; past the drawn ground's ragged edge, once none of it can show there.
    events: [{ t, kind: 'wall' | 'thump' | 'bounce', at, speed, name }]: hits on the wall, the solids and the floor.
    mark: the chalk-dust mark it leaves on the boundary wall, { t, y, z }, or null */
 export function planBall(kick) {
@@ -144,7 +152,8 @@ export function planBall(kick) {
     const ox = p.x, oy = p.y;
     p.x += v.x * DT; p.y += v.y * DT; p.z += v.z * DT;
     let supported = false;
-    // the floor (the veranda, the street, the near neighbours' veranda: all level). None behind the boundary wall
+    // the floor (the veranda, the street, the near neighbours' veranda: all level, and on under the fray, out of
+    // sight). None in the neighbours' yard behind the boundary wall
     if (p.z < BALL_R && !behindWall(p)) {
       p.z = BALL_R;
       if (v.z < -SETTLE) { const s = -v.z; v.z = s * E_FLOOR; v.x *= SKID; v.y *= SKID; if (s > THUMP_MIN) hit(t, 'bounce', s, 'floor'); }
@@ -172,14 +181,14 @@ export function planBall(kick) {
     if (supported && Math.abs(v.z) < 1e-6) {
       const sp = Math.hypot(v.x, v.y);
       let slow = Math.max(0, sp - ROLL * DT);
-      if (slow < CREEP && sp > 0 && tucked(p)) slow = CREEP;
+      if (slow < CREEP && sp > 0 && (tucked(p) || pastGround(p.x, p.y) > FRAYED)) slow = CREEP;
       if (sp > 0) { v.x *= slow / sp; v.y *= slow / sp; }
       if (!kickOut(p, v) && slow < REST) { v.x = v.y = 0; tRest = t; }
     }
     rolled += Math.hypot(p.x - ox, p.y - oy);
     samples.push(p.x, p.y, p.z, rolled);
     if (tRest != null) break;
-    if (!behindWall(p) && (p.x > OUT.x || p.y > OUT.y)) { tGone = t; break; }
+    if (!behindWall(p) && pastGround(p.x, p.y) > GONE_PAST && p.z < GONE_Z) { tGone = t; break; }
     if (behindWall(p) && p.z < -BALL_R) break;          // sunk below the floor's level, with no floor under it to come back
   }
   // over the boundary wall it is gone once it is out of sight (behind the wall or the neighbours' house, sunk below the
