@@ -44,3 +44,25 @@ export function seenShare(p, r, solids) {
   }
   return seen / 9;
 }
+
+/* how many pixels of a ball of radius r centred at p the engine would draw with the solids in the way, from the pixels
+   its sphere covers on the canvas (each pixel's middle within its screen circle, as engine.js sphere draws it): those
+   that show a point of its face at or above the floor's level with no solid between it and the camera. Exact at the
+   canvas's edges, so a ball counts as off the canvas only once all of its circle is off */
+export function pixelsSeen(p, r, solids) {
+  const s = screenOf(p), rp = Math.max(r * S, .75);
+  const y0 = Math.max(0, Math.floor(s.sy - rp)), y1 = Math.min(H - 1, Math.ceil(s.sy + rp));
+  const x0 = Math.max(0, Math.floor(s.sx - rp)), x1 = Math.min(W - 1, Math.ceil(s.sx + rp));
+  let seen = 0;
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const dx = (ix + .5 - s.sx) / rp, dy = (iy + .5 - s.sy) / rp, nn = dx * dx + dy * dy;
+    if (nn > 1) continue;
+    const nz = Math.sqrt(1 - nn), q = {
+      x: p.x + r * (dx * RIGHT.x - dy * UP.x + nz * VIEW.x),
+      y: p.y + r * (dx * RIGHT.y - dy * UP.y + nz * VIEW.y),
+      z: p.z + r * (dx * RIGHT.z - dy * UP.z + nz * VIEW.z),
+    };
+    if (q.z >= 0 && !solids.some(o => blocks(o, q))) seen++;
+  }
+  return seen;
+}

@@ -6,7 +6,7 @@
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
 import { BALL_R, FRONT_X, GRAVITY, K, NEAR, NEXT, OBSTACLES, WALL } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
-import { seenShare } from './view.js';
+import { pixelsSeen, seenShare } from './view.js';
 
 const DT = 1 / 240;             // the simulation's step, and the spacing of the samples it keeps
 const MAX_T = 7;                // stop simulating this long after the strike, resting or not
@@ -166,12 +166,12 @@ export function planBall(kick) {
     if (!behindWall(p) && (p.x > OUT.x || p.y > OUT.y)) { tGone = t; break; }
     if (behindWall(p) && p.z < -BALL_R) break;          // sunk below the floor's level, with no floor under it to come back
   }
-  // over the boundary wall it is gone once it is out of sight (behind the wall, the neighbours' house or the ground,
-  // or off the canvas) from some moment on to the end. Until then it is drawn, so it never blinks out where it could
-  // be seen; the path stops where it went out of sight
+  // over the boundary wall it is gone once it is out of sight (behind the wall or the neighbours' house, sunk below the
+  // floor's level, or all of it off the canvas) from some moment on to the end: not one pixel of it would show. Until
+  // then it is drawn, so it never blinks out where it could be seen; the path stops where it went out of sight
   const n = samples.length / 4, at = i => ({ x: samples[i * 4], y: samples[i * 4 + 1], z: samples[i * 4 + 2] });
   let i = n;
-  while (tGone == null && i > 0 && behindWall(at(i - 1)) && seenShare(at(i - 1), BALL_R, SCREENS) === 0) i--;
+  while (tGone == null && i > 0 && behindWall(at(i - 1)) && pixelsSeen(at(i - 1), BALL_R, SCREENS) === 0) i--;
   if (i < n) {
     tGone = t0 + i * DT;
     if (tRest != null && tRest > tGone) tRest = null;

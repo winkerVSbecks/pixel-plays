@@ -112,3 +112,19 @@ test('over the wall, no part of the ball is drawn once it is below the floor\'s 
   }
   assert.ok(n > 100);
 });
+
+test('over the wall, the ball is gone only once not one pixel of it would show, at the canvas edge or anywhere', () => {
+  let n = 0;
+  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-7.5, 7.5, 2.5)) for (const strike of [-.6, 0, .6]) for (const power of range(.76, 1, .04)) {
+    const k = launch({ spot, aim, power, strike });
+    if (k.end.how !== 'over' && !(k.end.how === 'wide' && !k.end.house)) continue;
+    const plan = planBall(k);
+    if (plan.tGone == null) continue;
+    n++;
+    for (let tb = plan.tGone; tb <= plan.tGone + .5; tb += 1 / 60) {
+      const b = ballOf(plan, tb), px = ballPixels(b);
+      assert.equal(px.n, 0, `spot ${spot}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}: gone at ${tb.toFixed(2)}s with ${px.n} pixels showing at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`);
+    }
+  }
+  assert.ok(n > 100);
+});

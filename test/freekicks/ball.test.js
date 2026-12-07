@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BALL_R, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
 import { ballAt, launch } from '../../src/freekicks/kick.js';
 import { PROPS, SCREENS, SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
-import { seenShare } from '../../src/freekicks/view.js';
+import { pixelsSeen, seenShare } from '../../src/freekicks/view.js';
 
 const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
 // a spread of kicks from every spot: every way a kick can end
@@ -106,7 +106,7 @@ test('kick.js and the drawn ball agree on clearing the wall, right across its to
   assert.ok(seen.has('over') && seen.has('wall'));
 });
 
-// over the wall, the ball is drawn until it is out of sight: it never blinks out while the camera could see it
+// over the wall, the ball is drawn until it is out of sight: it never blinks out while the camera could see a pixel of it
 test('over the wall the ball is gone only once nothing of it can be seen, and stays out of sight', () => {
   let n = 0;
   for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 1)) for (const strike of [-.6, 0, .6]) {
@@ -118,7 +118,7 @@ test('over the wall the ball is gone only once nothing of it can be seen, and st
       assert.ok(plan.tGone != null || plan.tRest != null, `${where}: never settles`);
       for (let tb = k.t; tb <= planEnd(plan) + .5; tb += 1 / 60) {
         const b = ballOf(plan, tb);
-        if (b.gone) assert.equal(seenShare(b, BALL_R, SCREENS), 0, `${where}: gone at ${tb.toFixed(2)}s while in sight at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`);
+        if (b.gone) assert.equal(pixelsSeen(b, BALL_R, SCREENS), 0, `${where}: gone at ${tb.toFixed(2)}s while in sight at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`);
       }
     }
   }
