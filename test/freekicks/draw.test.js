@@ -215,3 +215,35 @@ test('a ball that leaves the veranda is never on the blank page near the floor, 
   assert.deepEqual(bad.slice(0, 12), []);
   assert.ok(left > 40, `only ${left} kicks left the veranda`);
 });
+
+// a skip with the ball still rolling when the taker is back on his spot: the old ball goes on rolling and fades out
+// over several frames, as the fresh one is placed; it never blinks out
+test('after a skip the old ball fades out over several frames once the fresh ball is placed, never blinking out', async () => {
+  const { ballsOf } = await import('../../src/freekicks/draw.js');
+  const { makeKick } = await import('../../src/freekicks/state.js');
+  const { newTurn, playOn, press } = await import('../../src/freekicks/turn.js');
+  const { clockOf } = await import('../../src/freekicks/update.js');
+  const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
+  let checked = 0;
+  for (const params of [{ spot: 0, aim: 0, power: .55, strike: 0 }, { spot: 2, aim: -1.14, power: .733, strike: -.31 }, { spot: 4, aim: 2.6, power: .45, strike: 0 }]) {
+    const S = { time: 0, spot: params.spot, kick: null, marks: [], turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[params.spot], 0)), pending: null, steer: 0, walking: false, session: null };
+    S.kick = makeKick(params, 0);
+    const old = S.kick;
+    while (clockOf(S).phase !== 'loose') { S.time += 1 / 60; playOn(S, 1 / 60); }
+    S.time += .05; playOn(S, 1 / 60);
+    assert.equal(press(S), 'skip');
+    const fades = [];
+    for (let i = 0; i < 60 * 6; i++) {
+      S.time += 1 / 60; playOn(S, 1 / 60);
+      const balls = ballsOf(S), mine = balls.find(x => x.kick === old);
+      fades.push(mine ? mine.fade : 0);
+      if (old.cleared) assert.ok(balls.some(x => !x.kick), 'a fresh ball on the spot once he is back');
+    }
+    assert.ok(old.cleared, 'the taker got back');
+    const gone = fades.indexOf(0);
+    assert.ok(gone > 0, 'the old ball goes in the end');
+    assert.ok(fades.slice(0, gone).filter(f => f < 1).length >= 3, `the old ball fades over at least 3 frames, not at once: ${fades.slice(gone - 5, gone + 1)}`);
+    checked++;
+  }
+  assert.equal(checked, 3);
+});

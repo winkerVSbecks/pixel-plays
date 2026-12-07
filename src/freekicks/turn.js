@@ -133,7 +133,7 @@ export function playOn(S, dt) {
   if (S.walking && settled(S.walk, stance)) {
     S.walking = false;
     S.walk.pace = 1;
-    if (S.kick) S.kick.cleared = true;
+    if (S.kick) { S.kick.cleared = true; S.kick.clearedAt = S.time; }
   }
   if (S.pending && settled(S.walk, stance)) {
     startKick(S, S.pending);

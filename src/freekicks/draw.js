@@ -29,7 +29,7 @@ const showsFloor = i => ground[i] === 1 && bakedZ[i] === groundZ[i];
 // low there, it is drawn only over the floor showing, never over the page or a house front behind it; from FADE_Z up
 // it comes back in a dither until it is all there at FADE_Z + FADE, high in the air. Returns how many pixels of it show
 const FADE_Z = 1.5, FADE = 1.5;
-export function drawBall(b) {
+export function drawBall(b, fade = 1) {
   const fray = pastGround(b.x, b.y) > FRAY.solid - .45, keep = clamp((b.z - FADE_Z) / FADE, 0, 1);
   const p = project(b.x, b.y, b.z), rp = BALL_R * 10;
   const x0 = Math.max(0, Math.floor(p.sx - rp) - 1), x1 = Math.min(W - 1, Math.ceil(p.sx + rp) + 1);
@@ -44,7 +44,7 @@ export function drawBall(b) {
     if (zb[i] === before[n]) continue;
     // the point of the ball's face this pixel shows (as the engine's sphere draws it), and its height
     const dx = (ix + .5 - p.sx) / rp, dy = (iy + .5 - p.sy) / rp, nz = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
-    if (b.z + BALL_R * (nz * SIN - dy * COS) < 0 || (fray && !showsFloor(i) && bayerAt(ix, iy) >= keep)) {
+    if (b.z + BALL_R * (nz * SIN - dy * COS) < 0 || (fray && !showsFloor(i) && bayerAt(ix, iy) >= keep) || bayerAt(ix, iy) >= fade) {
       zb[i] = before[n]; pix[i] = before[n + 1]; continue;
     }
     own.add(i);
@@ -129,29 +129,40 @@ function thumpFlash(e, age) {
 // for measuring scripts only: with show.ball false the frame is drawn without the ball (or its shadow), so the depth
 // buffers of two frames differ exactly in the ball's visible pixels
 export const show = { ball: true };
+// how long the last kick's ball takes to fade out once a fresh one is on the spot
+export const FADE_OUT = .3;
+/* the balls to draw at the moment S is at: [{ b, fade, kick }], b from ballOf (or a fresh ball on the spot, kick
+   null), fade 0 to 1. Between kicks, with a walker (the game, not the stories), the last kick's ball stays out while
+   he walks back (turn.js 'walk'): where it came to rest, or, after a skip, rolling on to it, never jumping. Once he
+   is there a fresh ball waits on the spot, and the last one, still rolling or not, fades out over FADE_OUT */
+export function ballsOf(S) {
+  const k = S.kick, { tb, phase } = clockOf(S), fresh = () => ({ b: { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false }, fade: 1, kick: null });
+  if (S.walk && (!k || phase === 'done')) {
+    const out = [], since = k?.cleared ? S.time - (k.clearedAt ?? -Infinity) : 0;
+    if (k && since < FADE_OUT) out.push({ b: ballOf(k.plan, Math.min(tb, planEnd(k.plan))), fade: 1 - since / FADE_OUT, kick: k });
+    if (!k || k.cleared) out.push(fresh());
+    return out;
+  }
+  if (!k) return [fresh()];
+  return [{ b: ballOf(k.plan, tb), fade: 1, kick: k }];
+}
+function placeBall({ b, fade }) {
+  if (b.gone || !show.ball) return;
+  if (drawBall(b, fade) && fade > .5) ballShadow(b);
+}
 // the moment S is at: the taker, the ball and the marks, between beginFrame and endFrame
 export function drawPlay(S) {
-  const k = S.kick, { s, tb, phase } = clockOf(S);
+  const k = S.kick, { s, phase } = clockOf(S);
   for (const m of S.marks) wallMark(m);
   if (k && marked(k, S.time)) {
-    const age = tb - k.plan.mark.t;
+    const age = clockOf(S).tb - k.plan.mark.t;
     wallMark(k.plan.mark, clamp(1 - age / .6, 0, 1));
     wallPuff(k.plan.mark, age);
   }
-  // between kicks, with a walker (the game, not the stories), he stands or steps at the top of his run-up. The last
-  // kick's ball stays out there while he walks back (turn.js 'walk'): where it came to rest, or, after a skip, rolling
-  // on to it, never jumping; once he is there it is cleared and a fresh ball waits on the spot
-  if (S.walk && (!k || phase === 'done')) {
-    drawBody(walkerBody(S.walk, S.time), PALETTE, dynamicAdd);
-    const b = k && !k.cleared ? ballOf(k.plan, Math.min(tb, planEnd(k.plan))) : { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false };
-    if (!b.gone && show.ball && drawBall(b)) ballShadow(b);
-    return;
-  }
-  const spot = k ? k.launch.spot : SPOTS[S.spot];
-  drawBody(k ? takerAt(spot, k.aim, k.strike, s) : takerAt(spot, 0, 0, 0), PALETTE, dynamicAdd);
-  const b = k ? ballOf(k.plan, tb) : { ...spot, z: BALL_R, rolled: 0, gone: false };
-  if (b.gone || !show.ball) return;
-  if (drawBall(b)) ballShadow(b);
+  // between kicks, with a walker, he stands or steps at the top of his run-up; in a kick, he runs up and strikes
+  if (S.walk && (!k || phase === 'done')) drawBody(walkerBody(S.walk, S.time), PALETTE, dynamicAdd);
+  else drawBody(k ? takerAt(k.launch.spot, k.aim, k.strike, s) : takerAt(SPOTS[S.spot], 0, 0, 0), PALETTE, dynamicAdd);
+  for (const ball of ballsOf(S)) placeBall(ball);
 }
 // drawn over the finished frame: the flash of a knock, and the guides for the player's turn
 export function drawOverlay(S) {
