@@ -81,3 +81,25 @@ test('over the wall it is gone into the neighbours\' yard, and does not come bac
 test('the obstacles the ball collides with after the flight include the physics ones', () => {
   for (const o of OBSTACLES) assert.ok(SOLIDS.includes(o));
 });
+
+// every kick from the power where it starts clearing the wall up to full, from every spot: kick.js's verdict and the drawn
+// ball agree. Over (or wide) and it never comes back into the veranda; on the wall and it does
+function* acrossTheTop() {
+  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 1.5)) for (const strike of [-.5, 0, .5]) {
+    for (let power = .76; power <= 1 + 1e-9; power += .0025) yield launch({ spot, aim, power, strike });
+  }
+}
+test('kick.js and the drawn ball agree on clearing the wall, right across its top edge', () => {
+  const seen = new Set();
+  for (const k of acrossTheTop()) {
+    const plan = planBall(k), last = ballOf(plan, planEnd(plan)), how = k.end.how;
+    seen.add(how);
+    const where = `${how} from spot (${k.spot.x}, ${k.spot.y}), aim ${k.aim}, power ${k.power.toFixed(4)}, strike ${k.strike}`;
+    if (how === 'over') {
+      for (let tb = k.t; tb <= planEnd(plan); tb += 1 / 120) assert.ok(ballOf(plan, tb).x < WALL.x + BALL_R + 1e-6, `${where}: came back`);
+      assert.ok(last.x < WALL.x - WALL_T, `${where}: ends at x ${last.x.toFixed(2)}`);
+    }
+    if (how === 'wall') assert.ok(last.x > WALL.x, `${where}: went over`);
+  }
+  assert.ok(seen.has('over') && seen.has('wall'));
+});

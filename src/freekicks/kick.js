@@ -1,7 +1,7 @@
 // A free kick's flight, worked out whole at the moment of the kick: no DOM and no engine, so it runs in Node.
 // launch() takes the three presses and returns the kick: its path (ballAt) and how it ended. The flight has no drag:
 // a steady pace towards the wall, gravity, and a steady sideways push from the spin that bends it.
-import { BALL_R, GRAVITY, K, OBSTACLES, SPOTS, WALL } from './geometry.js';
+import { BALL_R, GRAVITY, K, OBSTACLES, SPOTS, WALL, WALL_T } from './geometry.js';
 
 // Power sets pace and height. The height is the ball's centre where it meets the wall's plane, if nothing stops it:
 // from below the floor at no power (it lands short) to over the top of the wall at full power. Lengths scale with the
@@ -17,8 +17,23 @@ export const SHANK = .85;                            // further off than this ei
 export const FULL_BEND = BEND * .7;
 
 const STEP = 1 / 240;                                // seconds between checks for an obstacle in the way
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+
+// The boundary wall as a solid: its face at WALL.x, WALL_T thick behind it, the coping's top at WALL.h, along y from
+// the house front to the far side of the front wall. This is the one test of whether a ball touches the wall: the
+// flight's verdict (wall or over) comes from it here, and ball.js collides the loose ball with the same box.
+export const WALL_BOX = { kind: 'box', name: 'wall', x0: WALL.x - WALL_T, x1: WALL.x, y0: WALL.y0, y1: OBSTACLES.find(o => o.name === 'parapet').y1, h: WALL.h };
+// is a ball centred at p touching the wall (its face, its top edge or its far end)?
+export function touchesWall(p) {
+  const o = WALL_BOX, c = { x: clamp(p.x, o.x0, o.x1), y: clamp(p.y, o.y0, o.y1), z: clamp(p.z, 0, o.h) };
+  return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < BALL_R;
+}
+// is a ball centred at p touching the family's house front, the plane y = WALL.y0 along the veranda's house side?
+export const touchesHouse = p => p.y - BALL_R < WALL.y0;
+// the time a flight that reaches the wall's plane at tWall is past the wall for good (behind its back face)
+export const pastWall = k => (WALL_BOX.x0 - BALL_R - k.p0.x) / k.v.x;
 
 // the height at the wall a power gives (before any shank), and the power for a height
 export const heightFor = power => lerp(LOW, WALL.h + HIGH_OVER, clamp(power, 0, 1));
@@ -34,6 +49,7 @@ export const powerForHeight = h => clamp((h - LOW) / (WALL.h + HIGH_OVER - LOW),
      { how: 'short', at }      came down on the floor before the wall
      { how: 'over', at }       cleared the top of the wall (gone)
      { how: 'wide', at }       went past the end of the wall (gone)
+     { how: 'wide', at, house: true }   wide into the family's house front, which it meets first (it bounces off)
    bend: how far the spin moved the ball sideways by then, in units (always >= 0). */
 export function launch({ spot = 0, aim = 0, power = .5, strike = 0 }) {
   const s0 = typeof spot === 'number' ? SPOTS[spot] : spot;
@@ -63,9 +79,21 @@ export function launch({ spot = 0, aim = 0, power = .5, strike = 0 }) {
   else if (t < tWall) end = { how: 'short', at: flight(kick, t) };
   else {
     const at = flight(kick, t);
-    end = { how: at.y < WALL.y0 || at.y > WALL.y1 ? 'wide' : at.z > WALL.h ? 'over' : 'wall', at };
+    const along = at.y >= WALL.y0 && at.y <= WALL.y1;
+    if (along && at.z <= WALL.h) end = { how: 'wall', at };
+    else {
+      // above the wall at its face, or past its end: over or wide, unless on the way it clips the coping's top edge
+      // or the wall's far end, which counts as the wall (off target, and it comes back)
+      const clip = firstTouch(kick, t, pastWall(kick), touchesWall);
+      if (clip == null) end = { how: along ? 'over' : 'wide', at };
+      else { t = clip; end = { how: 'wall', at: flight(kick, t) }; }
+    }
   }
-  if (end.how === 'wall' || end.how === 'over' || end.how === 'wide') end.at.x = WALL.x + BALL_R;
+  if (t === tWall) end.at.x = WALL.x + BALL_R;
+  // the house front first (wide on that side, or a shank spraying that way): it ends there, wide, with end.house set.
+  // Checked up to the wall's back face for a ball that clears it, so nothing judged over meets the house on the way
+  const tHouse = firstTouch(kick, 0, end.how === 'over' || end.how === 'wide' ? pastWall(kick) : t, touchesHouse);
+  if (tHouse != null) { t = tHouse; end = { how: 'wide', at: flight(kick, t), house: true }; }
   kick.t = t; kick.end = end; kick.bend = Math.abs(side) * t * t / 2;
   return kick;
 }
@@ -96,6 +124,17 @@ function touches(o, p) {
   if (o.kind === 'cylinder') return Math.hypot(p.x - o.x, p.y - o.y) < o.r + BALL_R;
   const cx = clamp(p.x, o.x0, o.x1), cy = clamp(p.y, o.y0, o.y1);
   return Math.hypot(p.x - cx, p.y - cy) < BALL_R;
+}
+// the first moment from tStart to tEnd the flight makes test(p) true, to within a hair, or null
+function firstTouch(kick, tStart, tEnd, test) {
+  for (let t = tStart + STEP; t < tEnd + STEP; t += STEP) {
+    const tt = Math.min(t, tEnd);
+    if (!test(flight(kick, tt))) continue;
+    let a = tt - STEP, b = tt;
+    for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (test(flight(kick, m))) b = m; else a = m; }
+    return b;
+  }
+  return null;
 }
 // the first moment before tEnd the ball meets an obstacle, to within a hair, or null
 function obstacleBefore(kick, tEnd) {
