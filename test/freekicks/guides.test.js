@@ -8,8 +8,8 @@ const eng = await import('../../src/engine.js');
 eng.useTarget(eng.createTarget({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }));
 const { bake, beginFrame, endFrame } = await import('../../src/freekicks/scene.js');
 const { drawPlay } = await import('../../src/freekicks/draw.js');
-const { drawGuides, drawPanel, ICON_R, iconColumn, ZONE_PX } = await import('../../src/freekicks/guides.js');
-const { AIM_RANGE, zoneOf } = await import('../../src/freekicks/meters.js');
+const { BAR, drawGuides, drawPanel, ICON_R, iconColumn, ZONE_PX } = await import('../../src/freekicks/guides.js');
+const { AIM_RANGE, powerAt, strikeAt, zoneOf } = await import('../../src/freekicks/meters.js');
 const { SPOTS, WALL } = await import('../../src/freekicks/geometry.js');
 const { newTurn } = await import('../../src/freekicks/turn.js');
 const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
@@ -78,4 +78,16 @@ test('the aim line lies on the floor only where the floor shows: the scooter, th
     assert.equal(hidden, 0, `spot ${spot}, aim ${aim.toFixed(1)}: ${hidden} dots drawn over something standing on the floor`);
     assert.ok(dots >= 8, `spot ${spot}, aim ${aim.toFixed(1)}: the line shows (${dots} px)`);
   }
+});
+
+test('at 60 fps the power level and the strike marker move at most 2 px a frame, so the meters look smooth, not stepped', () => {
+  // the power bar's level as powerBar draws it (BAR.h - 2 rows), and the marker's column across the strike icon
+  const level = v => Math.round(v * (BAR.h - 3));
+  let bar = 0, col = 0;
+  for (let t = 0; t < 3; t += 1 / 60) {
+    bar = Math.max(bar, Math.abs(level(powerAt(t + 1 / 60)) - level(powerAt(t))));
+    col = Math.max(col, Math.abs(iconColumn(strikeAt(t + 1 / 60)) - iconColumn(strikeAt(t))));
+  }
+  assert.ok(bar <= 2, `the power level jumps ${bar} px in a frame`);
+  assert.ok(col <= 2, `the strike marker jumps ${col} columns in a frame`);
 });

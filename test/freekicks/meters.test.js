@@ -10,8 +10,8 @@ import { BINS, GOAL, WALL } from '../../src/freekicks/geometry.js';
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 
 test('the meters sweep there and back at their named speeds', () => {
-  assert.equal(POWER_SWEEP, 1.1);
-  assert.equal(STRIKE_SWEEP, .9);
+  assert.equal(POWER_SWEEP, .7);
+  assert.equal(STRIKE_SWEEP, .52);
   assert.equal(sweep(0, 1), 0);
   assert.ok(near(sweep(.25, 1), .25));
   assert.ok(near(sweep(1, 1), 1));
@@ -64,4 +64,13 @@ test('a pointer column maps onto the wall the way the engine projects it, within
   }
   assert.equal(aimFromColumn(-1000, OX, S), AIM_RANGE.y1);
   assert.equal(aimFromColumn(1000, OX, S), AIM_RANGE.y0);
+});
+
+test('the timing windows are tight but fair: about a tenth of a second for the sweet zone, two thirds of that for a strike into a bin', () => {
+  // the time the power bar spends in the sweet zone, and the time a strike stays inside a bin's width (the bend moves
+  // the landing BEND along the wall per unit of strike), in ms
+  const power = (POWER_SWEET[1] - POWER_SWEET[0]) * POWER_SWEEP * 1000;
+  const bin = (BINS[0].y1 - BINS[0].y0) / (BEND * 2 / STRIKE_SWEEP) * 1000;
+  assert.ok(power > 95 && power < 120, `power sweet zone ${power.toFixed(0)} ms`);
+  assert.ok(bin > 55 && bin < 70, `strike into a bin ${bin.toFixed(0)} ms`);
 });

@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPOTS, GOAL } from '../../src/freekicks/geometry.js';
+import { POWER_SWEEP, STRIKE_SWEEP } from '../../src/freekicks/meters.js';
 import { IN_THE_WAY, launch, powerForHeight } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
 import { newTurn, playOn, press, stageOf } from '../../src/freekicks/turn.js';
@@ -19,12 +20,13 @@ function run(S, dt) {
 }
 const until = (S, ok, max = 15) => { let t = 0; while (!ok() && t < max) { run(S, 1 / 60); t += 1 / 60; } };
 // one kick by the three presses, with the meters stopped at these times into each; skip: press once the ball is loose
-function kickOnce(S, { aim = 0, powerT = .45, strikeT = .45, skip = false } = {}) {
+// a played kick: the power and strike it means (pressed as the meters reach them, on their first sweep)
+function kickOnce(S, { aim = 0, power = .41, strike = 0, skip = false } = {}) {
   until(S, () => stageOf(S) === 'aim');
   S.turn.aim = aim;
   assert.equal(press(S), 'aim');
-  S.time += powerT; assert.equal(press(S), 'power');
-  S.time += strikeT; assert.equal(press(S), 'strike');
+  S.time += power * POWER_SWEEP; assert.equal(press(S), 'power');
+  S.time += (strike + 1) / 2 * STRIKE_SWEEP; assert.equal(press(S), 'strike');
   until(S, () => S.kick && !S.pending && clockOf(S).phase !== 'runup' && clockOf(S).phase !== 'waiting');
   if (skip) { until(S, () => clockOf(S).phase === 'loose' || clockOf(S).phase === 'done'); if (clockOf(S).phase === 'loose') assert.equal(press(S), 'skip'); }
   until(S, () => S.kick.handed);
@@ -39,7 +41,7 @@ test('ten kicks, two from each spot in SPOTS order, the nearest and most central
   const spots = [];
   for (let i = 0; i < KICKS; i++) {
     assert.equal(kickNumber(S), i + 1);
-    kickOnce(S, { aim: (i % 3) - 1, powerT: .3 + .05 * i, skip: i % 2 === 1 });
+    kickOnce(S, { aim: (i % 3) - 1, power: .27 + .045 * i, skip: i % 2 === 1 });
     spots.push(S.kick.spot);
   }
   assert.deepEqual(spots, [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
@@ -51,7 +53,7 @@ test('the total is the sum of the kicks, each scored as score.js scores its flig
   press(S);
   let sum = 0;
   for (let i = 0; i < KICKS; i++) {
-    kickOnce(S, { aim: [2.2, -2.2, 0][i % 3], powerT: [.5, .55, .3][i % 3], strikeT: .45, skip: i % 3 === 0 });
+    kickOnce(S, { aim: [2.2, -2.2, 0][i % 3], power: [.45, .5, .27][i % 3], strike: 0, skip: i % 3 === 0 });
     const want = score(S.kick.launch).points;
     assert.equal(S.session.kicks[i].points, want, `kick ${i + 1}`);
     sum += want;
@@ -65,7 +67,7 @@ test('the result: a new best is kept, a lower total keeps the old best; the resu
   const S = fresh();
   S.session.best = 0;
   press(S);
-  for (let i = 0; i < KICKS; i++) kickOnce(S, { aim: 2.2, powerT: .5, skip: true });
+  for (let i = 0; i < KICKS; i++) kickOnce(S, { aim: 2.2, power: .45, skip: true });
   const total = totalOf(S.session);
   assert.equal(S.session.newBest, total > 0);
   assert.equal(S.session.best, total);
@@ -179,7 +181,7 @@ test('the last callout stays up CALLOUT_HOLD s before the result card, even afte
   for (const skip of [true, false]) {
     const S = fresh();
     press(S);
-    for (let i = 0; i < KICKS; i++) kickOnce(S, { aim: 2.2, powerT: .5, skip });
+    for (let i = 0; i < KICKS; i++) kickOnce(S, { aim: 2.2, power: .45, skip });
     const ss = S.session;
     assert.equal(ss.stage, 'result');
     assert.equal(cardAt(ss), Math.max(ss.endedAt, ss.callout.at + CALLOUT_HOLD));

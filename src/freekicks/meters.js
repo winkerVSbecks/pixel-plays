@@ -4,9 +4,11 @@ import { BALL_R, BINS, GOAL, WALL } from './geometry.js';
 import { BEND, heightFor, powerForHeight, SHANK } from './kick.js';
 
 // seconds for one sweep of each meter, one way: the power bar from empty to full (or back), the strike marker from
-// one edge of the ball to the other
-export const POWER_SWEEP = 1.1;
-export const STRIKE_SWEEP = .9;
+// one edge of the ball to the other. Tuned by simulating kicks at a top bin from every spot: a practised player whose
+// presses are off by up to 50 ms puts about two in three in for 70 or more, and one off by up to 100 ms scores about
+// 300 in a first session. That leaves about 106 ms for the power's sweet zone and 62 ms for a strike into a bin
+export const POWER_SWEEP = .7;
+export const STRIKE_SWEEP = .52;
 // the aim marker, moved by a held key: units along the wall a second, and how far it can go (in from the wall's
 // ends, which are the house front and the front wall's corner)
 export const AIM_SPEED = 5.5;

@@ -113,7 +113,7 @@ After the tenth kick the result card shows the total out of 1000, a verdict for 
 - The session: `newSession()`, and `session()` for its stage, kick number, total, best, callout and kicks.
 - `state()` says where the kick and the ball are; `F` is the game state itself.
 
-To play a kick the way the player does, with `const f = window.__freekicks`: `f.freeze(); f.newSession(); f.until(() => f.stage().stage === 'aim'); f.aim(1.5); f.press(); f.advance(.5); f.press(); f.advance(.45); f.press(); f.until('hit')`. The meters run on the game clock, so the advances set the power and the strike; the run-up starts once the taker stands still.
+To play a kick the way the player does, with `const f = window.__freekicks`: `f.freeze(); f.newSession(); f.until(() => f.stage().stage === 'aim'); f.aim(1.5); f.press(); f.advance(.33); f.press(); f.advance(.26); f.press(); f.until('hit')`. The meters run on the game clock, so the advances set the power and the strike; the run-up starts once the taker stands still.
 
 ## Run
 Requires [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
