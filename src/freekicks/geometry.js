@@ -1,8 +1,9 @@
 // The veranda's layout in world units (the engine's: +x runs to the bottom right of the screen, +y to the bottom left,
 // z up). Pure numbers, no imports, so the physics runs in Node. The scene may retune these values; keep the names and shapes.
 //
-// The house wall is the plane x = WALL.x along the top left, its face towards +x. The taker kicks from the spots at
-// +x (bottom right) towards it, so a kick's forward is -x and its sideways is y.
+// The boundary wall the goal is chalked on (the neighbours') is the plane x = WALL.x along the top left, its face
+// towards +x. The taker kicks from the spots at +x (bottom right) towards it, so a kick's forward is -x and its
+// sideways is y.
 
 // the whole veranda's scale: every length below is K times its first layout, so the veranda fills the canvas.
 // kick.js scales its paces, heights and bend by K too, so a kick's timing and bend against the goal stay the same
