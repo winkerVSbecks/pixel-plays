@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 globalThis.matchMedia ??= () => ({ matches: false });
 const { SPOTS } = await import('../../src/freekicks/geometry.js');
 const { bodyOf, bodyPoints } = await import('../../src/freekicks/taker.js');
-const { newTurn, playOn, press } = await import('../../src/freekicks/turn.js');
+const { newTurn, playOn, press, stageOf } = await import('../../src/freekicks/turn.js');
 const { clockOf } = await import('../../src/freekicks/update.js');
 const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
 
@@ -94,5 +94,17 @@ test('a skip at any moment the ball is loose blends him out of his follow-throug
     if (clockOf(S).phase === 'loose') assert.equal(press(S), 'skip');
     w.run(5);
     w.check(`spot ${K.spot}, skip ${skip} s after the ball got loose`);
+  }
+});
+
+test('walking or running to the next spot, and hurried there by a press, he never jumps', () => {
+  for (const [from, to] of [[0, 1], [1, 2], [2, 3], [3, 4]]) for (const hurry of [false, true]) {
+    const { S, w } = aimAndKick({ ...KICKS[from], spot: from });
+    w.run(.2);
+    if (clockOf(S).phase === 'loose') press(S);
+    S.spot = to; S.turn.aim = 0;
+    if (hurry) { w.run(.3); assert.equal(press(S), stageOf(S) === 'walk' ? 'hurry' : null); }
+    w.run(6);
+    w.check(`spot ${from} to ${to}${hurry ? ', hurried' : ''}`);
   }
 });

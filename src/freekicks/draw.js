@@ -4,7 +4,7 @@
 // and the ball sit in the depth buffer with everything baked, and their shadows land with the rest.
 import { bakedZ, clamp, COS, dynamicAdd, ground, groundZ, hash, H, pix, plot, project, rgb, S, shadowMask, SHADOW_X, SHADOW_Y, SIN, sphere, W, zb } from '../engine.js';
 import { drawBody } from '../game/figures.js';
-import { ballOf } from './ball.js';
+import { ballOf, planEnd } from './ball.js';
 import { BALL_R, SPOTS, WALL } from './geometry.js';
 import { beginFrame, endFrame } from './scene.js';
 import { drawGuides } from './guides.js';
@@ -128,12 +128,13 @@ export function drawPlay(S) {
     wallMark(k.plan.mark, clamp(1 - age / .6, 0, 1));
     wallPuff(k.plan.mark, age);
   }
-  // between kicks, with a walker (the game, not the stories), he stands or steps at the top of his run-up and a
-  // fresh ball waits on the spot
+  // between kicks, with a walker (the game, not the stories), he stands or steps at the top of his run-up. The last
+  // kick's ball stays out there while he walks back (turn.js 'walk'): where it came to rest, or, after a skip, rolling
+  // on to it, never jumping; once he is there it is cleared and a fresh ball waits on the spot
   if (S.walk && (!k || phase === 'done')) {
     drawBody(walkerBody(S.walk, S.time), PALETTE, dynamicAdd);
-    const b = { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false };
-    if (drawBall(b)) ballShadow(b);
+    const b = k && !k.cleared ? ballOf(k.plan, Math.min(tb, planEnd(k.plan))) : { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false };
+    if (!b.gone && drawBall(b)) ballShadow(b);
     return;
   }
   const spot = k ? k.launch.spot : SPOTS[S.spot];

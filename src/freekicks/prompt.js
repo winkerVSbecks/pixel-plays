@@ -16,7 +16,7 @@ export const PROMPT_KICKS = 2;
 export function promptOf(S, input, kicks) {
   if (kicks >= PROMPT_KICKS) return '';
   const words = PROMPTS[input] || PROMPTS.keys, st = stageOf(S);
-  if (st !== 'kick') return words[st];
+  if (st !== 'kick') return words[st] || '';
   return S.kick && clockOf(S).phase === 'loose' ? words.skip : '';
 }
 

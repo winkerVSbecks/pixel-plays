@@ -54,9 +54,38 @@ test('a press during the run-up or flight does nothing; once the ball is loose i
   const turn = { ...S.turn };
   assert.equal(press(S), 'skip');
   assert.equal(clockOf(S).phase, 'done');
-  assert.equal(stageOf(S), 'aim', 'readied for the next kick');
+  assert.equal(stageOf(S), 'walk', 'he walks back for the next kick');
   assert.deepEqual(S.turn, turn, 'the skip did not also lock the aim');
+  assert.equal(press(S), 'hurry', 'a press on the walk hurries him');
+  assert.equal(press(S), null, 'and does nothing more');
+  assert.deepEqual(S.turn, turn, 'nor locks the aim');
+  let t = 0;
+  while (stageOf(S) === 'walk' && t < 5) { run(S, 1 / 60); t += 1 / 60; }
+  assert.equal(stageOf(S), 'aim', 'readied for the next kick once he stands at the top of his run-up');
+  assert.ok(S.kick.cleared, 'the last ball is cleared away only then');
   assert.equal(press(S), 'aim', 'the next press locks the aim');
+});
+
+test('the walk back holds the old ball until he arrives, and a hurried walk is quicker', () => {
+  const walkTime = hurry => {
+    const S = fresh();
+    press(S); S.time += .4; press(S); S.time += .45; press(S);
+    run(S, 1 / 60);
+    while (clockOf(S).phase !== 'loose') run(S, 1 / 60);
+    press(S);
+    S.spot = 4; S.turn.aim = 0;
+    if (hurry) assert.equal(press(S), 'hurry');
+    let t = 0;
+    while (stageOf(S) === 'walk' && t < 10) {
+      assert.ok(!S.kick.cleared);
+      run(S, 1 / 60); t += 1 / 60;
+    }
+    assert.equal(stageOf(S), 'aim');
+    return t;
+  };
+  const plain = walkTime(false), quick = walkTime(true);
+  assert.ok(plain < 3.5, `the walk to the widest spot takes ${plain.toFixed(2)} s`);
+  assert.ok(quick < plain * .9, `hurried ${quick.toFixed(2)} s against ${plain.toFixed(2)} s`);
 });
 
 test('a kick that plays out readies the next turn by itself, keeping the aim', () => {
@@ -97,10 +126,13 @@ test('a held aim key slides the marker at AIM_SPEED, only while aiming, and stay
   assert.equal(S.turn.aim, a, 'locked');
 });
 
-test('the spot keys (temporary) change the spot only while aiming', () => {
+test('setSpot (for scripts) changes the spot only while aiming, and he walks there', () => {
   const S = fresh();
   assert.ok(setSpot(S, 3));
   assert.equal(S.spot, 3);
+  assert.equal(stageOf(S), 'walk');
+  run(S, 5);
+  assert.equal(stageOf(S), 'aim');
   assert.equal(setSpot(S, 7), false);
   press(S);
   assert.equal(setSpot(S, 1), false);

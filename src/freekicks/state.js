@@ -9,6 +9,8 @@
 //   walk    where the taker stands and steps between kicks (walker.js)
 //   pending a locked kick waiting for the taker to stand still at the top of his run-up, or null
 //   steer   an aim key held: -1, 0 or 1 (towards -y or +y along the wall)
+//   walking the taker is walking back after a kick, or on to the next spot; the last ball stays until he is there
+//   session the ten-kick session (session.js), or null outside one (the stories and some tests)
 import { launch } from './kick.js';
 import { planBall } from './ball.js';
 import { SPOTS } from './geometry.js';
@@ -17,7 +19,7 @@ import { stanceAt, walkerAt } from './walker.js';
 export const F = {
   time: 0, frozen: false, paused: false, spot: 0, kick: null, marks: [],
   turn: { stage: 'aim', aim: 0, t0: 0, power: null, strike: null }, lastTurn: null,
-  walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0,
+  walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0, walking: false, session: null,
 };
 
 // the kick's timeline, in seconds from the start of the run-up: the taker's boot meets the ball at STRIKE

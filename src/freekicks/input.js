@@ -1,7 +1,7 @@
 // Input for Veranda Freekicks: keys, the mouse and touch, mapped onto the player's turn (turn.js). A kick is three
 // presses of the same button: aim, power, strike.
 //   Keyboard: Left and Right (or A and D) slide the aim along the wall; Space or Enter is the press; Escape steps
-//     back one stage before the kick. 1 to 5 change the spot (temporary, see below).
+//     back one stage before the kick.
 //   Mouse: the aim follows the pointer across the wall; a click is the press; a right-click steps back.
 //   Touch (and a pen): a tap aims at the wall above or below it and locks it at once; after that a tap anywhere is
 //     the press.
@@ -11,7 +11,7 @@ import './screen.js';
 import { canvas, OX, S as SCALE, W } from '../engine.js';
 import { F } from './state.js';
 import { aimFromColumn } from './meters.js';
-import { back, press, setAim, setSpot, stageOf } from './turn.js';
+import { back, press, setAim, stageOf } from './turn.js';
 
 const isPressKey = e => e.code === 'Space' || e.key === ' ' || e.key === 'Enter';
 // screen left along the wall is +y
@@ -66,9 +66,6 @@ addEventListener('keydown', e => {
   }
   // one step back for each press: a held Escape's auto-repeat does nothing more
   if (e.key === 'Escape') { if (!e.repeat) back(F); return; }
-  // TEMPORARY until the session task sets the spots: 1 to 5 choose the spot, so every spot can be played
-  const digit = /^Digit([1-5])$/.exec(e.code);
-  if (digit) { setSpot(F, Number(digit[1]) - 1); return; }
   if (!isPressKey(e)) return;
   if (e.key === 'Enter' && e.target.closest('button')) return;
   e.preventDefault();

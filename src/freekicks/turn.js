@@ -7,14 +7,20 @@
 //   'power'   the bar fills and empties (meters.js); a press locks the power
 //   'strike'  the marker sweeps across the ball; a press locks where the boot meets it, and the kick is on
 //   'kick'    the taker is settling or running up, or the ball is in the air or loose: no aim or meter. Once the
-//             ball is loose (clockOf's phase 'loose'), a press skips to the end of the kick and readies the next one.
-//             When the kick is 'done' the next turn's 'aim' has begun
-// One press does one thing: the skip readies the next kick and stops there, so it never also locks an aim.
+//             ball is loose (clockOf's phase 'loose'), a press skips to the end of the kick.
+//   'walk'    the kick is done and the taker walks back to the top of his run-up, or to the next spot (S.walking).
+//             The last kick's ball stays where it finished until he gets there; then a fresh ball is on the spot and
+//             'aim' begins. A press hurries him (quicker steps, never a jump)
+//   'start', 'result'   a session's start card or result card is up (session.js): a press on the start card is Play;
+//             the result card takes only its own Play again button
+// One press does one thing: the skip ends the kick and stops there, a press on the walk only hurries, and Play only
+// starts the session, so none of them is ever also an aim lock.
 import { SPOTS } from './geometry.js';
 import { AIM_SPEED, clampAim, powerAt, strikeAt } from './meters.js';
 import { startKick } from './state.js';
 import { clockOf } from './update.js';
-import { endStance, settled, stanceAt, walkerAt, walkTo } from './walker.js';
+import { endStance, HURRY, settled, stanceAt, walkerAt, walkTo } from './walker.js';
+import { afterKick, newSession, scoreKick } from './session.js';
 
 // a fresh turn, aiming at aim along the wall
 export const newTurn = (aim = 0) => ({ stage: 'aim', aim, t0: 0, power: null, strike: null });
@@ -22,7 +28,10 @@ export const newTurn = (aim = 0) => ({ stage: 'aim', aim, t0: 0, power: null, st
 // is the kick S is showing still going (the run-up, the flight, the ball loose)?
 const kickOn = S => !!S.kick && clockOf(S).phase !== 'done';
 export function stageOf(S) {
+  const ss = S.session;
+  if (ss && ss.stage !== 'play') return ss.stage;
   if (S.pending || kickOn(S)) return 'kick';
+  if (S.walking) return 'walk';
   return S.turn.stage;
 }
 // the meter's reading now, for the stage it is in (0 to 1 for power, -1 to 1 for strike), or null
@@ -38,7 +47,8 @@ function finish(S) {
   k.over = true;
   handOver(S);
 }
-// from the kick's taker to the walker: he stands as the kick left him. The kick's own pose carries on from where it
+// from the kick's taker to the walker: he stands as the kick left him, and walks back (or on to the next spot: the
+// session moves on here, session.js afterKick). The kick's own pose carries on from where it
 // was (s, seconds into the run-up) and blends into the walker's (walkerBody), so a skip mid follow-through doesn't
 // snap him to his standing pose
 function handOver(S) {
@@ -47,11 +57,20 @@ function handOver(S) {
   k.handed = true;
   S.walk = walkerAt(endStance(k.launch.spot, k.aim), S.time);
   S.walk.from = { spot: k.launch.spot, aim: k.aim, strike: k.strike, s: clockOf(S).s, t0: S.time };
+  S.walking = afterKick(S) !== 'result';
 }
 
-/* a press of the one button. Returns what it did: 'skip' | 'aim' | 'power' | 'strike', or null (nothing to do now:
-   the taker settling or running up, the ball in the air) */
+/* a press of the one button. Returns what it did: 'play' | 'skip' | 'hurry' | 'aim' | 'power' | 'strike', or null
+   (nothing to do now: the taker settling or running up, the ball in the air, the result card up) */
 export function press(S) {
+  const st = stageOf(S);
+  if (st === 'start') { newSession(S); return 'play'; }
+  if (st === 'result') return null;
+  if (st === 'walk') {
+    if (S.walk.pace === HURRY) return null;
+    S.walk.pace = HURRY;
+    return 'hurry';
+  }
   if (S.pending) return null;
   if (kickOn(S)) {
     if (clockOf(S).phase !== 'loose') return null;
@@ -89,24 +108,33 @@ export function setAim(S, y) {
   S.turn.aim = clampAim(y);
   return true;
 }
-// TEMPORARY, until the session task chooses the spots: another spot to kick from (aim stage only), aiming at the
-// middle again. Returns whether it took
+// for scripts and stories only (the session sets the spots in play): another spot to kick from (aim stage only),
+// aiming at the middle again. The taker walks there. Returns whether it took
 export function setSpot(S, i) {
   if (stageOf(S) !== 'aim' || !SPOTS[i]) return false;
   S.spot = i;
   S.turn.aim = 0;
+  S.walking = true;
   return true;
 }
 
 /* move the turn on after the clock has gone on by dt: a held aim key slides the marker (S.steer: -1, 0 or 1, towards
    -y or +y along the wall); a kick that has played out hands the taker to the walker; between kicks he steps to the
-   top of the run-up for the aim; and a locked kick starts once he stands there */
+   top of the run-up for the aim; once he stands there after a kick the walk is over (the last ball is cleared away,
+   a fresh one is on the spot); and a locked kick starts once he stands there */
 export function playOn(S, dt) {
   if (S.steer && stageOf(S) === 'aim') S.turn.aim = clampAim(S.turn.aim + S.steer * AIM_SPEED * dt);
+  // the kick counts (and its callout shows) as soon as its outcome is known: the ball has hit something or landed
+  if (S.kick && !S.kick.scored) scoreKick(S);
   if (S.kick && !S.kick.handed && clockOf(S).phase === 'done') handOver(S);
   if (kickOn(S) || !S.walk) return;
   const spot = SPOTS[S.pending ? S.pending.spot : S.spot], stance = stanceAt(spot, S.pending ? S.pending.aim : S.turn.aim);
   walkTo(S.walk, stance, S.time);
+  if (S.walking && settled(S.walk, stance)) {
+    S.walking = false;
+    S.walk.pace = 1;
+    if (S.kick) S.kick.cleared = true;
+  }
   if (S.pending && settled(S.walk, stance)) {
     startKick(S, S.pending);
     S.pending = null;

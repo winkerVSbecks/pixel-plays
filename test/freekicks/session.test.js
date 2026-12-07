@@ -1,0 +1,147 @@
+// Veranda Freekicks: a session of ten kicks, headless. The order of the spots, the total, the callouts, the result
+// and the best kept in the browser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SPOTS, GOAL } from '../../src/freekicks/geometry.js';
+import { launch } from '../../src/freekicks/kick.js';
+import { score } from '../../src/freekicks/score.js';
+import { newTurn, playOn, press, stageOf } from '../../src/freekicks/turn.js';
+import { clockOf } from '../../src/freekicks/update.js';
+import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
+import { BEST_KEY, calloutOf, KICKS, kickNumber, loadBest, makeSession, saveBest, spotOf, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
+
+const fresh = () => ({
+  time: 0, frozen: true, paused: false, spot: 0, kick: null, marks: [], session: makeSession(120),
+  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0,
+});
+function run(S, dt) {
+  for (let left = dt; left > 1e-9; left -= 1 / 60) { const d = Math.min(1 / 60, left); S.time += d; playOn(S, d); }
+}
+const until = (S, ok, max = 15) => { let t = 0; while (!ok() && t < max) { run(S, 1 / 60); t += 1 / 60; } };
+// one kick by the three presses, with the meters stopped at these times into each; skip: press once the ball is loose
+function kickOnce(S, { aim = 0, powerT = .45, strikeT = .45, skip = false } = {}) {
+  until(S, () => stageOf(S) === 'aim');
+  S.turn.aim = aim;
+  assert.equal(press(S), 'aim');
+  S.time += powerT; assert.equal(press(S), 'power');
+  S.time += strikeT; assert.equal(press(S), 'strike');
+  until(S, () => S.kick && !S.pending && clockOf(S).phase !== 'runup' && clockOf(S).phase !== 'waiting');
+  if (skip) { until(S, () => clockOf(S).phase === 'loose' || clockOf(S).phase === 'done'); if (clockOf(S).phase === 'loose') assert.equal(press(S), 'skip'); }
+  until(S, () => S.kick.handed);
+}
+
+test('ten kicks, two from each spot in SPOTS order, the nearest and most central first', () => {
+  assert.deepEqual(Array.from({ length: KICKS }, (_, i) => spotOf(i)), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  const S = fresh();
+  assert.equal(stageOf(S), 'start');
+  assert.equal(press(S), 'play', 'a press on the start card is Play');
+  assert.equal(S.turn.stage, 'aim', 'and nothing more');
+  const spots = [];
+  for (let i = 0; i < KICKS; i++) {
+    assert.equal(kickNumber(S), i + 1);
+    kickOnce(S, { aim: (i % 3) - 1, powerT: .3 + .05 * i, skip: i % 2 === 1 });
+    spots.push(S.kick.spot);
+  }
+  assert.deepEqual(spots, [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.equal(stageOf(S), 'result');
+});
+
+test('the total is the sum of the kicks, each scored as score.js scores its flight', () => {
+  const S = fresh();
+  press(S);
+  let sum = 0;
+  for (let i = 0; i < KICKS; i++) {
+    kickOnce(S, { aim: [2.2, -2.2, 0][i % 3], powerT: [.5, .55, .3][i % 3], strikeT: .45, skip: i % 3 === 0 });
+    const want = score(S.kick.launch).points;
+    assert.equal(S.session.kicks[i].points, want, `kick ${i + 1}`);
+    sum += want;
+  }
+  assert.equal(S.session.kicks.length, KICKS);
+  assert.equal(totalOf(S.session), sum);
+  assert.ok(sum > 0, 'some kicks scored');
+});
+
+test('the result: a new best is kept, a lower total keeps the old best; the result card takes no press', () => {
+  const S = fresh();
+  S.session.best = 0;
+  press(S);
+  for (let i = 0; i < KICKS; i++) kickOnce(S, { aim: 2.2, powerT: .5, skip: true });
+  const total = totalOf(S.session);
+  assert.equal(S.session.newBest, total > 0);
+  assert.equal(S.session.best, total);
+  assert.equal(press(S), null, 'a stray press does not dismiss the result card');
+  assert.equal(stageOf(S), 'result');
+
+  const T = fresh();
+  T.session.best = 1000;
+  press(T);
+  for (let i = 0; i < KICKS; i++) kickOnce(T, { skip: true });
+  assert.equal(T.session.newBest, false);
+  assert.equal(T.session.best, 1000);
+});
+
+test('a press on the walk to the next spot hurries him and never locks the aim; the number shown is the next kick', () => {
+  const S = fresh();
+  press(S);
+  kickOnce(S); kickOnce(S);
+  assert.equal(S.spot, 1, 'off to the second spot');
+  assert.equal(stageOf(S), 'walk');
+  assert.equal(kickNumber(S), 3);
+  const turn = { ...S.turn };
+  assert.equal(press(S), 'hurry');
+  assert.deepEqual(S.turn, turn);
+  assert.equal(S.turn.aim, 0, 'a new spot aims at the middle');
+  until(S, () => stageOf(S) === 'aim');
+  assert.equal(S.turn.stage, 'aim');
+});
+
+test('the callouts say what each kick did; over the wall says where it went the first time only', () => {
+  const firsts = [];
+  const say = params => { const k = launch(params); const c = calloutOf(k, score(k), firsts); if (c.extra) firsts.push(c.key); return c; };
+  const over = say({ spot: 0, aim: 0, power: .95, strike: 0 });
+  assert.equal(over.said, 'over the wall');
+  assert.equal(over.extra, 'gone to the neighbours');
+  assert.equal(say({ spot: 0, aim: 0, power: .95, strike: 0 }).extra, '', 'the first time only');
+  assert.equal(say({ spot: 0, aim: 0, power: .05, strike: 0 }).said, 'short');
+  assert.equal(say({ spot: 0, aim: 0, power: .4, strike: 1 }).said, 'shanked');
+  const bins = [];
+  for (let a = -4; a <= 4; a += .1) for (const p of [.45, .5, .55]) {
+    const k = launch({ spot: 0, aim: a, power: p, strike: 0 });
+    if (score(k).topBins) bins.push(calloutOf(k, score(k)));
+  }
+  assert.ok(bins.length && bins.every(c => c.said === 'top bins' && c.points >= 70));
+  // the blockers: a straight kick at the far top bin from each widest spot
+  const yBin = s => SPOTS[s].y > 0 ? GOAL.left + .7 : GOAL.right - .7;
+  assert.equal(say({ spot: 3, aim: yBin(3), power: .5, strike: 0 }).said, 'off the tulsi');
+  assert.equal(say({ spot: 4, aim: yBin(4), power: .5, strike: 0 }).said, 'off the scooter');
+});
+
+test('the verdict bands cover every total, and the best survives a reload through the store', () => {
+  for (let t = 0; t <= 1000; t += 5) assert.ok(verdictOf(t));
+  assert.equal(verdictOf(0), VERDICTS.at(-1)[1]);
+  assert.ok(VERDICTS.every(([, v]) => v.length <= 64), 'short');
+  const store = new Map();
+  const fake = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  assert.equal(loadBest(fake), 0);
+  saveBest(640, fake);
+  assert.equal(store.get(BEST_KEY), '640');
+  assert.equal(loadBest(fake), 640);
+  assert.equal(loadBest({ getItem() { throw new Error('blocked'); } }), 0);
+  assert.equal(loadBest(undefined), 0);
+});
+
+test('a kick counts once, as soon as the ball has hit something, before he walks back', () => {
+  const S = fresh();
+  press(S);
+  until(S, () => stageOf(S) === 'aim');
+  press(S); S.time += .45; press(S); S.time += .45; press(S);
+  until(S, () => S.kick && !S.pending && clockOf(S).phase === 'loose');
+  run(S, 1 / 60);
+  assert.equal(S.session.kicks.length, 1, 'counted while the ball is loose');
+  assert.equal(S.session.callout.n, 1);
+  assert.ok(!S.kick.handed);
+  assert.equal(kickNumber(S), 1, 'still kick 1 until he walks back');
+  until(S, () => S.kick.handed);
+  assert.equal(S.session.kicks.length, 1, 'and only once');
+  assert.equal(kickNumber(S), 2);
+});

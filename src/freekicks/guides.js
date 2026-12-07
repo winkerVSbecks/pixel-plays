@@ -146,7 +146,7 @@ function strikeIcon(cx, cy, strike, live) {
 export function drawGuides(S) {
   if (!S.turn) return;
   const st = stageOf(S);
-  if (st === 'kick') return;
+  if (st !== 'aim' && st !== 'power' && st !== 'strike') return;
   const T = S.turn, v = meterOf(S);
   aimGuide(S, T.aim, st === 'aim');
   if (st === 'aim') return;

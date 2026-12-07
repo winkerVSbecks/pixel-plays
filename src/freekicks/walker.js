@@ -63,7 +63,12 @@ export function endFeet(spot, yaw) {
    The walker: { L, R, yaw, step, hipOff, hipT0, toe, last }. step is the foot in the air, or null with both down:
    { foot: 'L' | 'R', from, to, yaw0, yaw1, t0, dur }. A planted foot never moves. */
 export const STEP_T = .22, STEP_FAR = .6, NEAR = .04, TURN = .06;
+// a hurried walker (W.pace = HURRY) takes each walking or jogging step in this share of the time: quicker, never a
+// jump. (A run is as quick as he goes)
+export const HURRY = .75;
 const JOG_T = .16, JOG_FAR = .95, JOG_FROM = 3;      // a quicker, longer stride when the stance is far off
+const RUN_T = .14, RUN_FAR = 1.4, RUN_FROM = 4;     // and a run across the veranda, to a spot on its far side
+const EASE_TO = 1.2;                                  // jogging or running in, he keeps jogging until this near
 const TURN_MAX = .9;                                  // the most his body turns in one step
 const FACE_FROM = 1.4;                                // further off than this he faces where he is going
 
@@ -105,13 +110,16 @@ export function walkTo(W, stance, t) {
   const from = W[foot], goal = stance[foot], d = dist(from, goal);
   const mid = { x: (W.L.x + W.R.x) / 2, y: (W.L.y + W.R.y) / 2 };
   const far = dist(mid, { x: (stance.L.x + stance.R.x) / 2, y: (stance.L.y + stance.R.y) / 2 });
-  const jog = far > JOG_FROM, reach = jog ? JOG_FAR : STEP_FAR;
+  // the gait the distance asks for (0 walk, 1 jog, 2 run), stepping up at most one gait a step from standing
+  const pace = far > RUN_FROM ? 2 : far > JOG_FROM || (W.gait > 0 && far > EASE_TO) ? 1 : 0;
+  W.gait = Math.min(pace, (W.gait || 0) + 1);
+  const run = W.gait === 2, jog = W.gait >= 1, reach = run ? RUN_FAR : jog ? JOG_FAR : STEP_FAR;
   const u = d > reach ? reach / d : 1;
   const to = { x: from.x + (goal.x - from.x) * u, y: from.y + (goal.y - from.y) * u };
   // facing: where he is going while he is a way off, then the stance's way
   const want = far > FACE_FROM ? Math.atan2(goal.y - from.y, goal.x - from.x) : stance.yaw;
   const turn = Math.max(-TURN_MAX, Math.min(TURN_MAX, angDiff(W.yaw, want)));
-  W.step = { foot, from: { ...from }, to, yaw0: W.yaw, yaw1: W.yaw + turn, t0: t, dur: jog ? JOG_T : STEP_T };
+  W.step = { foot, from: { ...from }, to, yaw0: W.yaw, yaw1: W.yaw + turn, t0: t, dur: run ? RUN_T : (jog ? JOG_T : STEP_T) * (W.pace || 1) };
   W.last = foot;
   return W;
 }
