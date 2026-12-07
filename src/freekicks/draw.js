@@ -2,7 +2,7 @@
 // on the wall, and a flash where the ball knocks the scooter or the tulsi stand. drawFrame(S) is a whole frame
 // (main.js and the stories call it); the parts go between the scene's beginFrame() and endFrame(t), so the taker
 // and the ball sit in the depth buffer with everything baked, and their shadows land with the rest.
-import { bakedZ, castShadow, clamp, dynamicAdd, hash, H, pix, plot, project, rgb, SHADOW_X, SHADOW_Y, sphere, W, zb } from '../engine.js';
+import { bakedZ, clamp, dynamicAdd, ground, groundZ, hash, H, pix, plot, project, rgb, S, shadowMask, SHADOW_X, SHADOW_Y, SIN, sphere, W, zb } from '../engine.js';
 import { drawBody } from '../game/figures.js';
 import { ballOf } from './ball.js';
 import { BALL_R, SPOTS, WALL } from './geometry.js';
@@ -45,20 +45,31 @@ function drawBall(b) {
   }
   return own.size;
 }
-// is the floor at (x, y) in view, with nothing baked in front of it (the front wall, the gate, a stand)?
-function floorSeen(x, y) {
-  const p = project(x, y, 0), ix = Math.floor(p.sx), iy = Math.floor(p.sy);
-  if (ix < 0 || iy < 0 || ix >= W || iy >= H) return false;
-  return bakedZ[iy * W + ix] <= p.d + .05;
+// does pixel i show the floor itself, with nothing baked in front of it (the front wall, the gate, a stand)? Its baked
+// depth is still the ground's own
+const showsFloor = i => ground[i] === 1 && bakedZ[i] === groundZ[i];
+// a round shadow on the floor, as the engine's castShadow (no dither) but only on pixels that show the floor: the
+// shadow pass darkens whatever is drawn at a ground pixel, so a disc spilling past the foot of the front wall would
+// land on its face or the gate. (Not a test of the floor's depth at the middle with some slack: across one pixel the
+// ground's depth runs over about .17, so any slack either drops the shadow on open floor or lets it onto the wall)
+function floorShadow(x, y, z, r, strength) {
+  const p = project(x + SHADOW_X * z, y + SHADOW_Y * z, 0);
+  const rx = r * S * 1.05, ry = rx * SIN + 1;
+  const y0 = Math.max(0, Math.floor(p.sy - ry)), y1 = Math.min(H - 1, Math.ceil(p.sy + ry));
+  const x0 = Math.max(0, Math.floor(p.sx - rx)), x1 = Math.min(W - 1, Math.ceil(p.sx + rx));
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const dx = (ix + .5 - p.sx) / rx, dy = (iy + .5 - p.sy) / ry, i = iy * W + ix;
+    if (dx * dx + dy * dy > 1 || !showsFloor(i)) continue;
+    if (shadowMask[i] < strength) shadowMask[i] = strength;
+  }
 }
-// its shadow, and a dark contact patch when it is low. Behind the boundary wall the wall takes the light first.
-// None while the ball itself is hidden, and none where the floor it would fall on is: the shadow pass darkens
-// whatever is drawn at that spot, so it would land on the front wall's face as a black ball
-function ballShadow(b) {
+// its shadow, and a dark contact patch when it is low, on whatever floor is in view. Behind the boundary wall the
+// wall takes the light first. (draws nothing while the ball itself is hidden: drawPlay calls it only when it shows)
+export function ballShadow(b) {
   if (b.x < WALL.x && b.z - (WALL.x - b.x) / SHADOW_X < WALL.h) return;
   const lift = b.z - BALL_R;
-  if (floorSeen(b.x + SHADOW_X * lift, b.y + SHADOW_Y * lift)) castShadow(b.x, b.y, lift, BALL_R * .96, 1, 0);
-  if (b.z < BALL_R + .3 && floorSeen(b.x, b.y)) castShadow(b.x, b.y, 0, BALL_R * .8, 2, 0);
+  floorShadow(b.x, b.y, lift, BALL_R * .96, 1);
+  if (b.z < BALL_R + .3) floorShadow(b.x, b.y, 0, BALL_R * .8, 2);
 }
 
 /* ---------- marks ---------- */

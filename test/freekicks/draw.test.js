@@ -1,0 +1,72 @@
+// Veranda Freekicks: draw.js against the baked veranda, headless (a stand-in canvas: the engine only needs buffers).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+globalThis.matchMedia ??= () => ({ matches: false });
+const eng = await import('../../src/engine.js');
+eng.useTarget(eng.createTarget({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }));
+const { bake } = await import('../../src/freekicks/scene.js');
+const { ballShadow } = await import('../../src/freekicks/draw.js');
+const { SOLIDS, ballOf, planBall, planEnd } = await import('../../src/freekicks/ball.js');
+const { launch } = await import('../../src/freekicks/kick.js');
+const { BALL_R, FRONT_X, OBSTACLES, WALL } = await import('../../src/freekicks/geometry.js');
+const { VIEW } = await import('../../src/freekicks/view.js');
+bake();
+
+const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
+// a floor point the camera sees with room to spare: nothing solid on its line of sight, or within .4 of it (.6 above:
+// the gateposts stand that much above the front wall). Away from the house front, where the door step and other
+// dressing that isn't solid stand on the floor
+function open(x, y) {
+  if (y < WALL.y0 + 1.2) return false;
+  for (let d = 0; d < 30; d += .05) {
+    const q = { x: x + VIEW.x * d, y: y + VIEW.y * d, z: VIEW.z * d };
+    if (SOLIDS.some(o => q.x > o.x0 - .4 && q.x < o.x1 + .4 && q.y > o.y0 - .4 && q.y < o.y1 + .4 && q.z < o.h + .6)) return false;
+  }
+  return true;
+}
+// the ball's shadow pixels: how many, and how many of them are not the floor showing (they would darken whatever is
+// baked there: the front wall's face, the gate, a stand)
+function shadowOf(b) {
+  eng.shadowMask.fill(0);
+  ballShadow(b);
+  let n = 0, off = 0;
+  for (let i = 0; i < eng.W * eng.H; i++) {
+    if (!eng.shadowMask[i]) continue;
+    n++;
+    if (!eng.ground[i] || eng.bakedZ[i] !== eng.groundZ[i]) off++;
+  }
+  eng.shadowMask.fill(0);
+  return { n, off };
+}
+
+test('on open floor the ball always has a shadow, low or in the air, so it never flickers', () => {
+  let n = 0;
+  for (let x = WALL.x + .5; x < FRONT_X - .5; x += .13) for (let y = WALL.y0 + .5; y < PARAPET.y0 - .5; y += .12) {
+    if (!open(x, y)) continue;
+    n++;
+    for (const z of [BALL_R, BALL_R + .2, 1.5]) {
+      // the ball over the spot its shadow falls on
+      const b = { x: x - eng.SHADOW_X * (z - BALL_R), y: y - eng.SHADOW_Y * (z - BALL_R), z };
+      if (b.x < WALL.x + BALL_R) continue;
+      assert.ok(shadowOf(b).n > 0, `no shadow for the ball at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${z.toFixed(2)})`);
+    }
+  }
+  assert.ok(n > 1000);
+});
+
+test('the ball\'s shadow lands only on the floor: never on the front wall, its gate or anything baked over the floor', () => {
+  // resting all along the inside of the front wall, and in the air beside it
+  for (let x = PARAPET.x0 + .4; x < PARAPET.x1 - .4; x += .05) for (const z of [BALL_R, 1]) {
+    const s = shadowOf({ x, y: PARAPET.y0 - BALL_R, z });
+    assert.equal(s.off, 0, `shadow on the front wall at x ${x.toFixed(2)}, z ${z}`);
+  }
+  // played kicks, from the strike to rest
+  for (const params of [{ spot: 4, aim: 0, power: .4, strike: 0 }, { spot: 4, aim: 2.6, power: .4, strike: 0 }, { spot: 3, aim: 0, power: .4, strike: 0 }, { spot: 0, aim: 0, power: .4, strike: 0 }]) {
+    const plan = planBall(launch(params));
+    for (let tb = 0; tb <= planEnd(plan); tb += 1 / 60) {
+      const b = ballOf(plan, tb);
+      if (!b.gone) assert.equal(shadowOf(b).off, 0, `${JSON.stringify(params)}: shadow off the floor at ${tb.toFixed(2)}s`);
+    }
+  }
+});
