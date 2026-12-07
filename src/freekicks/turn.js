@@ -72,6 +72,14 @@ export function press(S) {
   S.turn = newTurn(T.aim);
   return 'strike';
 }
+// one step back before the kick: strike to power (the bar starts again), power to aim. Returns the stage it went
+// back to, or null
+export function back(S) {
+  const st = stageOf(S), T = S.turn;
+  if (st === 'strike') { T.stage = 'power'; T.t0 = S.time; T.power = null; return 'power'; }
+  if (st === 'power') { T.stage = 'aim'; return 'aim'; }
+  return null;
+}
 // aim at y along the wall (aim stage only). Returns whether it took
 export function setAim(S, y) {
   if (stageOf(S) !== 'aim') return false;

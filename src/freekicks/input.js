@@ -1,17 +1,17 @@
 // Input for Veranda Freekicks: keys, the mouse and touch, mapped onto the player's turn (turn.js). A kick is three
 // presses of the same button: aim, power, strike.
-//   Keyboard: Left and Right (or A and D) slide the aim along the wall; Space or Enter is the press. 1 to 5 change
-//     the spot (temporary, see below).
-//   Mouse: the aim follows the pointer across the wall; a click is the press.
+//   Keyboard: Left and Right (or A and D) slide the aim along the wall; Space or Enter is the press; Escape steps
+//     back one stage before the kick. 1 to 5 change the spot (temporary, see below).
+//   Mouse: the aim follows the pointer across the wall; a click is the press; a right-click steps back.
 //   Touch (and a pen): a tap aims at the wall above or below it and locks it at once; after that a tap anywhere is
 //     the press.
 // Once the ball is loose, the press skips to the end of the kick instead. Nothing reaches the game while a popup is
-// open.
+// open; the meters run on the game clock, which stops while a popup is open or the page is hidden.
 import './screen.js';
 import { canvas, OX, S as SCALE, W } from '../engine.js';
 import { F } from './state.js';
 import { aimFromColumn } from './meters.js';
-import { press, setAim, setSpot, stageOf } from './turn.js';
+import { back, press, setAim, setSpot, stageOf } from './turn.js';
 
 const isPressKey = e => e.code === 'Space' || e.key === ' ' || e.key === 'Enter';
 // screen left along the wall is +y
@@ -20,6 +20,9 @@ const held = new Map();      // steering keys held now, by code, in the order pr
 const steerNow = () => { F.steer = held.size ? [...held.values()].pop() : 0; };
 
 const blocked = () => !!document.querySelector('dialog[open]');
+// the tap, click or key that closes a popup must not also act: input is ignored for GUARD ms after one closes
+const GUARD = 300;
+let guardUntil = 0;
 
 // the wall's y under a pointer event (the screen column it is in)
 function aimOf(e) {
@@ -32,23 +35,28 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerdown', e => {
   canvas.focus({ preventScroll: true });
-  if (blocked() || e.button !== 0) return;
+  if (blocked() || performance.now() < guardUntil) return;
+  if (e.button === 2) { back(F); return; }
+  if (e.button !== 0) return;
   // a tap or a click in the aim stage aims where it is first; in any other stage it is only the press
   if (stageOf(F) === 'aim') setAim(F, aimOf(e));
   press(F);
 });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 /* keys work wherever focus is on the page, except in a text field or on a link. Space belongs to the game outside a
    popup: it never scrolls and never presses a focused button (the browser presses a button on Space's keyup, so that
-   is cancelled too). Enter on a button still presses it */
+   is cancelled too). Enter on a button still presses it. Heard in the capture phase, before a popup's own Escape
+   closes it, so the Escape that closes a popup does not also step back */
 let spaceTaken = false;
 addEventListener('keydown', e => {
-  if (blocked() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, a')) return;
+  if (blocked() || performance.now() < guardUntil || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, a')) return;
   if (STEER[e.code] != null) {
     e.preventDefault();
     held.delete(e.code); held.set(e.code, STEER[e.code]); steerNow();
     return;
   }
+  if (e.key === 'Escape') { back(F); return; }
   // TEMPORARY until the session task sets the spots: 1 to 5 choose the spot, so every spot can be played
   const digit = /^Digit([1-5])$/.exec(e.code);
   if (digit) { setSpot(F, Number(digit[1]) - 1); return; }
@@ -58,12 +66,19 @@ addEventListener('keydown', e => {
   if (e.key !== 'Enter') spaceTaken = true;
   if (e.repeat) return;
   press(F);
-});
+}, true);
 addEventListener('keyup', e => {
   if (held.delete(e.code)) steerNow();
   if (spaceTaken && (e.code === 'Space' || e.key === ' ')) { spaceTaken = false; e.preventDefault(); }
 });
 const letGo = () => { held.clear(); steerNow(); };
 addEventListener('blur', letGo);
-// a popup opening lets go of the keys too (its keyup goes to the popup)
-new MutationObserver(() => { if (blocked()) letGo(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+document.addEventListener('visibilitychange', letGo);
+// a popup opening lets go of the keys too (its keyup goes to the popup); the last one closing starts the guard
+let wasOpen = false;
+new MutationObserver(() => {
+  const open = blocked();
+  if (open) letGo();
+  else if (wasOpen) guardUntil = performance.now() + GUARD;
+  wasOpen = open;
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AIM_RANGE, powerAt, strikeAt } from '../../src/freekicks/meters.js';
-import { meterOf, newTurn, playOn, press, setAim, setSpot, stageOf } from '../../src/freekicks/turn.js';
+import { back, meterOf, newTurn, playOn, press, setAim, setSpot, stageOf } from '../../src/freekicks/turn.js';
 import { clockOf } from '../../src/freekicks/update.js';
 import { SPOTS } from '../../src/freekicks/geometry.js';
 import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
@@ -67,6 +67,20 @@ test('a kick that plays out readies the next turn by itself, keeping the aim', (
   assert.equal(clockOf(S).phase, 'done');
   assert.equal(stageOf(S), 'aim');
   assert.equal(S.turn.aim, -1);
+});
+
+test('Escape steps back one stage before the kick, and not after it', () => {
+  const S = fresh();
+  assert.equal(back(S), null);
+  press(S); S.time += .4; press(S);
+  assert.equal(back(S), 'power');
+  assert.equal(S.turn.power, null);
+  assert.equal(S.turn.t0, S.time, 'the bar starts again');
+  assert.equal(back(S), 'aim');
+  assert.equal(stageOf(S), 'aim');
+  press(S); press(S); press(S);
+  assert.equal(stageOf(S), 'kick');
+  assert.equal(back(S), null);
 });
 
 test('a held aim key slides the marker at AIM_SPEED, only while aiming, and stays on the wall', () => {
