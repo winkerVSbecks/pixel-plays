@@ -12,7 +12,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "art": "node scripts/make-art.js",
-    "tune": "node scripts/tune-targets.js"
+    "tune": "node scripts/tune-targets.js",
+    "test": "node --test \"test/**/*.test.js\""
   },
   "devDependencies": {
     "@storybook/addon-docs": "^10.6.9",

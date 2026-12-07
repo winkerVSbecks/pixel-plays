@@ -1,0 +1,154 @@
+// Veranda Freekicks' kick physics and scoring, headless. Expectations come from geometry.js, so the scene can move
+// things without breaking these.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BALL_R, BINS, GOAL, SPOTS, WALL } from '../../src/freekicks/geometry.js';
+import { BEND, FULL_BEND, SHANK, ballAt, launch, powerForHeight } from '../../src/freekicks/kick.js';
+import { score } from '../../src/freekicks/score.js';
+
+const MID = (GOAL.left + GOAL.right) / 2;
+const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
+const binCentre = b => ({ y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 });
+const inBin = (b, at) => at.y >= b.y0 && at.y <= b.y1 && at.z >= b.z0 && at.z <= b.z1;
+
+// the first kick from a spot that ends in bin b, searching aim and strike (and a spread of powers around its height)
+function findBinKick(spot, b, strikes = range(-SHANK, SHANK, .05)) {
+  const c = binCentre(b), half = (b.z1 - b.z0) / 2;
+  for (const strike of strikes) for (const aim of range(WALL.y0, WALL.y1, .1)) {
+    for (const dz of [0, -half / 2, half / 2]) {
+      const kick = launch({ spot, aim, power: powerForHeight(c.z + dz), strike });
+      if (kick.end.how === 'wall' && inBin(b, kick.end.at)) return kick;
+    }
+  }
+  return null;
+}
+
+test('a straight centred kick hits the middle of the goal', () => {
+  const kick = launch({ spot: 0, aim: MID, power: powerForHeight(GOAL.bar / 2), strike: 0 });
+  assert.equal(kick.end.how, 'wall');
+  assert.ok(Math.abs(kick.end.at.y - MID) < .01, `y ${kick.end.at.y}`);
+  assert.ok(Math.abs(kick.end.at.z - GOAL.bar / 2) < .01, `z ${kick.end.at.z}`);
+  assert.equal(kick.bend, 0);
+  const s = score(kick);
+  assert.ok(s.onTarget && !s.topBins && s.points >= 10 && s.points < 70 && s.bonus === 0, JSON.stringify(s));
+});
+
+test('the path starts at the spot, ends where the kick ended, and flies on when gone', () => {
+  const kick = launch({ spot: 1, aim: MID, power: .4, strike: .3 });
+  const start = ballAt(kick, 0), end = ballAt(kick, kick.t), later = ballAt(kick, kick.t + 1);
+  assert.deepEqual(start, { x: SPOTS[1].x, y: SPOTS[1].y, z: BALL_R });
+  assert.ok(Math.hypot(end.x - kick.end.at.x, end.y - kick.end.at.y, end.z - kick.end.at.z) < 1e-9);
+  assert.deepEqual(later, end);
+  const over = launch({ spot: 0, aim: MID, power: 1, strike: 0 });
+  assert.ok(ballAt(over, over.t + .2).x < WALL.x, 'a ball over the wall carries on past it');
+});
+
+test('left and right strikes bend opposite ways, by the same amount', () => {
+  const power = powerForHeight(GOAL.bar / 2);
+  const right = launch({ spot: 0, aim: MID, power, strike: .5 }), left = launch({ spot: 0, aim: MID, power, strike: -.5 });
+  assert.ok(right.end.at.y > MID + .5, `right strike ends at ${right.end.at.y}`);
+  assert.ok(left.end.at.y < MID - .5, `left strike ends at ${left.end.at.y}`);
+  assert.ok(Math.abs((right.end.at.y - MID) + (left.end.at.y - MID)) < .01);
+  assert.ok(right.bend > 0 && Math.abs(right.bend - left.bend) < 1e-9);
+  // further off bends more, and takes a little pace off
+  const more = launch({ spot: 0, aim: MID, power, strike: .8 });
+  assert.ok(more.end.at.y > right.end.at.y);
+  assert.ok(more.t > right.t && right.t > launch({ spot: 0, aim: MID, power, strike: 0 }).t);
+});
+
+test('a shank misses, whatever the aim and power', () => {
+  for (const spot of SPOTS.keys()) for (const strike of [SHANK + .01, .92, 1, -SHANK - .01, -.92, -1]) {
+    for (const aim of range(WALL.y0, WALL.y1, .25)) for (const power of range(0, 1, .05)) {
+      const kick = launch({ spot, aim, power, strike });
+      assert.ok(kick.shank);
+      assert.equal(score(kick).points, 0, `spot ${spot} aim ${aim} power ${power} strike ${strike}: ${kick.end.how}`);
+    }
+  }
+});
+
+test('low power falls short', () => {
+  for (const spot of SPOTS.keys()) for (const aim of [GOAL.left, MID, GOAL.right]) {
+    const kick = launch({ spot, aim, power: 0, strike: 0 });
+    // from a wide spot, aimed across the goal, a pillar may stop it first
+    if (spot >= SPOTS.length - 2 && kick.end.how === 'obstacle') continue;
+    assert.equal(kick.end.how, 'short', `spot ${spot} aim ${aim}`);
+    assert.ok(kick.end.at.x > WALL.x + BALL_R && Math.abs(kick.end.at.z - BALL_R) < 1e-9);
+    assert.equal(score(kick).points, 0);
+  }
+});
+
+test('full power clears the wall', () => {
+  for (const spot of SPOTS.keys()) {
+    const kick = launch({ spot, aim: MID, power: 1, strike: 0 });
+    // a wide spot may lose it on a pillar on the way; from a clear line it is over
+    if (kick.end.how === 'obstacle') continue;
+    assert.equal(kick.end.how, 'over', `spot ${spot}`);
+    assert.ok(kick.end.at.z > WALL.h);
+    assert.equal(score(kick).points, 0);
+  }
+  assert.equal(launch({ spot: 0, aim: MID, power: 1, strike: 0 }).end.how, 'over');
+});
+
+test('from a wide spot a pillar blocks the straight line to the far corner, but bend gets round it', () => {
+  // the widest spots are the last two; the far bin is the one across the goal from the spot
+  for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
+    const s = SPOTS[spot];
+    const far = BINS.reduce((a, b) => Math.abs(binCentre(b).y - s.y) > Math.abs(binCentre(a).y - s.y) ? b : a);
+    const c = binCentre(far);
+    for (const dz of [-.3, 0, .3]) {
+      const straight = launch({ spot, aim: c.y, power: powerForHeight(c.z + dz), strike: 0 });
+      assert.equal(straight.end.how, 'obstacle', `spot ${spot}: straight kick ended ${straight.end.how}`);
+      assert.equal(straight.end.obstacle.kind, 'cylinder');
+      assert.equal(score(straight).points, 0);
+    }
+    // no straight kick at all reaches that bin from here
+    assert.equal(findBinKick(spot, far, [0]), null, `spot ${spot}: a straight kick reached the far bin`);
+    const bent = findBinKick(spot, far);
+    assert.ok(bent, `spot ${spot}: no bent kick reached the far bin`);
+    assert.ok(Math.abs(bent.strike) > 0 && score(bent).points >= 70);
+  }
+});
+
+test('from every spot some kick reaches each top bin', () => {
+  for (const spot of SPOTS.keys()) for (const [i, b] of BINS.entries()) {
+    const kick = findBinKick(spot, b);
+    assert.ok(kick, `spot ${spot} cannot reach bin ${i}`);
+    const s = score(kick);
+    assert.ok(s.topBins && s.goal === 70, JSON.stringify(s));
+  }
+});
+
+test('a top-bin hit with strong bend scores 100', () => {
+  const strong = range(FULL_BEND / BEND, SHANK, .025).flatMap(s => [s, -s]);
+  for (const b of BINS) {
+    const kick = findBinKick(0, b, strong);
+    assert.ok(kick, 'no strongly bent kick reached the bin');
+    assert.ok(kick.bend >= FULL_BEND - 1e-9);
+    assert.deepEqual(score(kick), { points: 100, onTarget: true, topBins: true, goal: 70, bonus: 30 });
+  }
+});
+
+test('scores: a miss is 0, a goal is 10 to 70 by the nearer top corner, and the bonus only on target', () => {
+  const power = powerForHeight(GOAL.bar / 2);
+  // on the wall but outside the posts, even bent hard
+  const wide = launch({ spot: 0, aim: GOAL.right + 1 - BEND * .6, power, strike: .6 });
+  assert.equal(wide.end.how, 'wall');
+  assert.ok(wide.bend > 0);
+  assert.deepEqual(score(wide), { points: 0, onTarget: false, topBins: false, goal: 0, bonus: 0 });
+  // above the bar
+  const high = launch({ spot: 0, aim: MID, power: powerForHeight((GOAL.bar + WALL.h) / 2), strike: 0 });
+  assert.equal(high.end.how, 'wall');
+  assert.equal(score(high).points, 0);
+  // nearer a top corner scores more than the middle; every goal scores 10 to 70, never over 100 with bonus
+  const low = score(launch({ spot: 0, aim: MID, power: powerForHeight(BALL_R + .05), strike: 0 }));
+  const middle = score(launch({ spot: 0, aim: MID, power, strike: 0 }));
+  const corner = score(launch({ spot: 0, aim: GOAL.right - .9, power: powerForHeight(GOAL.bar - .9), strike: 0 }));
+  assert.ok(low.onTarget && low.goal >= 10 && low.goal < middle.goal && middle.goal < corner.goal && corner.goal <= 70);
+  for (const aim of range(GOAL.left - 1, GOAL.right + 1, .2)) for (const h of range(0, GOAL.bar + .5, .2)) {
+    for (const strike of [-.8, -.3, 0, .3, .8]) {
+      const s = score(launch({ spot: 0, aim: aim - BEND * strike, power: powerForHeight(h), strike }));
+      assert.ok(s.points === 0 || (s.goal >= 10 && s.goal <= 70 && s.bonus <= 30 && s.points <= 100), JSON.stringify(s));
+    }
+  }
+});
+
