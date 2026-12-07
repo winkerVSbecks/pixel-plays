@@ -1,0 +1,156 @@
+// The ball's whole path for one kick, worked out at the moment of the kick so any instant of it can be drawn (the
+// stories scrub it with a time control). Up to the end of the flight it is kick.js's; after that a fixed-step
+// simulation bounces it off what it hit, along the floor and off the walls until it rests, or until it is gone
+// over a wall. No DOM and no engine: it runs in Node.
+//
+// Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
+import { BALL_R, FRONT_X, GRAVITY, K, NEAR, NEXT, OBSTACLES, WALL, WALL_T } from './geometry.js';
+import { ballAt } from './kick.js';
+
+const DT = 1 / 240;             // the simulation's step, and the spacing of the samples it keeps
+const MAX_T = 5;                // stop simulating this long after the strike, resting or not
+const E_WALL = .5;              // how much of its pace the ball keeps off the boundary wall, straight back
+const E_THUMP = .42;            // off the scooter or the tulsi stand (a dull thump), and the other solids
+const E_DEAD = 0;               // off the neighbours' house behind the wall: it drops dead into their yard, never back over
+const E_FLOOR = .52;            // off the terrazzo
+const SKID = .86;               // the share of its pace along a surface a bounce keeps
+const SETTLE = 1.6 * K;         // a bounce slower than this (units a second) stops bouncing and rolls
+const ROLL = 2.4 * K;           // rolling slows down this much a second
+const REST = .1 * K;            // slower than this, rolling, it stops
+const THUMP_MIN = 1.5 * K;      // a knock harder than this counts as a hit (for the marks and, later, sound)
+
+const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
+// everything solid the loose ball can meet, as boxes from the floor up to h: the physics' obstacles, the boundary
+// wall (its face at WALL.x, the goal's wall), the family's house front along y = WALL.y0, the near neighbours'
+// cut-away wall, and the left-hand neighbours' house behind the boundary wall
+export const SOLIDS = [
+  ...OBSTACLES,
+  { kind: 'box', name: 'wall', x0: WALL.x - WALL_T, x1: WALL.x, y0: WALL.y0, y1: PARAPET.y1, h: WALL.h },
+  { kind: 'box', name: 'house', x0: -100, x1: FRONT_X + NEAR.t, y0: -100, y1: WALL.y0, h: 100 },
+  { kind: 'box', name: 'near', x0: FRONT_X, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, h: NEAR.h },
+  { kind: 'box', name: 'next', x0: NEXT.x - NEXT.d, x1: NEXT.x, y0: NEXT.y0, y1: NEXT.y1, h: NEXT.h },
+];
+// past these the ball has left the picture (into the street, or over the near neighbours' wall and away)
+const OUT = { x: FRONT_X + 2.2 * K, y: PARAPET.y1 + 2.6 * K, back: NEXT.x - NEXT.d };
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+// the ball's velocity on the flight at time t
+const flightV = (k, t) => ({ x: k.v.x, y: k.v.y + k.side * t, z: k.v.z - GRAVITY * t });
+
+// the surface normal where a ball centred at p touches solid o, and how deep it is in (or null if it isn't).
+// near: give the normal of the nearest point even when not touching (kick.js finds a hit by the distance across the
+// floor alone, so a ball grazing a top edge can end its flight a hair short of touching it here)
+function contact(o, p, near = false) {
+  const c = { x: clamp(p.x, o.x0, o.x1), y: clamp(p.y, o.y0, o.y1), z: clamp(p.z, 0, o.h) };
+  const d = { x: p.x - c.x, y: p.y - c.y, z: p.z - c.z }, dist = Math.hypot(d.x, d.y, d.z);
+  if (dist >= BALL_R && !near) return null;
+  if (dist > 1e-9) return { n: { x: d.x / dist, y: d.y / dist, z: d.z / dist }, depth: Math.max(0, BALL_R - dist) };
+  // the centre got inside: out by the nearest face
+  const faces = [[p.x - o.x0, -1, 0, 0], [o.x1 - p.x, 1, 0, 0], [p.y - o.y0, 0, -1, 0], [o.y1 - p.y, 0, 1, 0], [o.h - p.z, 0, 0, 1]];
+  faces.sort((a, b) => a[0] - b[0]);
+  const [gap, x, y, z] = faces[0];
+  return { n: { x, y, z }, depth: gap + BALL_R };
+}
+// bounce velocity v off a surface with normal n: e of the pace into it comes back, SKID of the pace along it stays
+function bounce(v, n, e) {
+  const vn = dot(v, n);
+  if (vn >= 0) return 0;
+  const t = { x: v.x - vn * n.x, y: v.y - vn * n.y, z: v.z - vn * n.z };
+  v.x = t.x * SKID - e * vn * n.x; v.y = t.y * SKID - e * vn * n.y; v.z = t.z * SKID - e * vn * n.z;
+  return -vn;
+}
+
+/* planBall(kick) → plan:
+   { kick, t0, samples, tRest, tGone, events, mark }
+   t0: when the flight ends and the simulation takes over (kick.t, or earlier for a ball wide into the house front).
+   samples: x, y, z, rolled for each DT from t0 (rolled: how far it has rolled, in units, for the drawing).
+   tRest: when it came to rest (or null); tGone: when it left the picture for good (or null).
+   events: [{ t, kind: 'wall' | 'thump' | 'bounce', at, speed, name }]: hits on the wall, the solids and the floor.
+   mark: the chalk-dust mark it leaves on the boundary wall, { t, y, z }, or null */
+export function planBall(kick) {
+  const end = kick.end;
+  let t0 = kick.t;
+  // into the house front (wide on that side, or a shank spraying that way): kick.js doesn't know the house, so the
+  // flight ends where it met it
+  if (ballAt(kick, t0).y - BALL_R < WALL.y0) {
+    let a = 0, b = kick.t;
+    for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (ballAt(kick, m).y - BALL_R > WALL.y0) a = m; else b = m; }
+    t0 = b;
+  }
+  const p = ballAt(kick, t0), v = flightV(kick, t0), events = [];
+  let mark = null;
+  const hit = (t, kind, speed, name) => {
+    events.push({ t, kind, at: { ...p }, speed, name });
+    if (name === 'wall' && !mark && p.x > WALL.x && p.x < WALL.x + BALL_R + .05 && p.z < WALL.h) mark = { t, y: p.y, z: p.z };
+  };
+  // the impact that ended the flight
+  if (t0 < kick.t) { const s = bounce(v, { x: 0, y: 1, z: 0 }, E_THUMP); hit(t0, 'wall', s, 'house'); }
+  else if (end.how === 'wall') { const s = bounce(v, { x: 1, y: 0, z: 0 }, E_WALL); hit(t0, 'wall', s, 'wall'); }
+  else if (end.how === 'obstacle') {
+    const c = contact(end.obstacle, p, true);
+    hit(t0, 'thump', bounce(v, c.n, E_THUMP), end.obstacle.name);
+  }
+  // (a short ball meets the floor on the simulation's first step; over and wide fly on into it)
+
+  const samples = [p.x, p.y, p.z, 0];
+  let t = t0, rolled = 0, tRest = null, tGone = null;
+  while (t < t0 + MAX_T) {
+    t += DT;
+    v.z -= GRAVITY * DT;
+    const ox = p.x, oy = p.y;
+    p.x += v.x * DT; p.y += v.y * DT; p.z += v.z * DT;
+    let supported = false;
+    // the floor (the veranda, the street, the neighbours' yards: all level)
+    if (p.z < BALL_R) {
+      p.z = BALL_R;
+      if (v.z < -SETTLE) { const s = -v.z; v.z = s * E_FLOOR; v.x *= SKID; v.y *= SKID; if (s > THUMP_MIN) hit(t, 'bounce', s, 'floor'); }
+      else if (v.z < 0) v.z = 0;
+      supported = true;
+    }
+    for (const o of SOLIDS) {
+      const c = contact(o, p);
+      if (!c) continue;
+      p.x += c.n.x * c.depth; p.y += c.n.y * c.depth; p.z += c.n.z * c.depth;
+      const into = -dot(v, c.n);
+      if (c.n.z > .7 && into < SETTLE) {                     // resting or rolling on its top
+        if (into > 0) { v.x += into * c.n.x; v.y += into * c.n.y; v.z += into * c.n.z; }
+        supported = true;
+        continue;
+      }
+      const s = bounce(v, c.n, o.name === 'wall' ? E_WALL : o.name === 'next' ? E_DEAD : E_THUMP);
+      if (s > THUMP_MIN) hit(t, o.name === 'wall' ? 'wall' : o.name === 'house' || o.name === 'next' || o.name === 'near' ? 'wall' : 'thump', s, o.name);
+    }
+    // rolling: it slows to a stop
+    if (supported && Math.abs(v.z) < 1e-6) {
+      const sp = Math.hypot(v.x, v.y), slow = Math.max(0, sp - ROLL * DT);
+      if (sp > 0) { v.x *= slow / sp; v.y *= slow / sp; }
+      if (slow < REST) { v.x = v.y = 0; tRest = t; }
+    }
+    rolled += Math.hypot(p.x - ox, p.y - oy);
+    samples.push(p.x, p.y, p.z, rolled);
+    if (tRest != null) break;
+    if (p.x > OUT.x || p.y > OUT.y || p.x < OUT.back) { tGone = t; break; }
+  }
+  return { kick, t0, samples: Float32Array.from(samples), tRest, tGone, events, mark };
+}
+
+// when the ball stops moving for good: at rest, gone, or the end of the simulation
+export const planEnd = plan => plan.tRest ?? plan.tGone ?? plan.t0 + (plan.samples.length / 4 - 1) * DT;
+
+/* the ball tb seconds after the strike: { x, y, z, rolled, gone }. Before the strike it sits on the spot;
+   gone: it has left the picture (it is still placed where it left, so it can be drawn hidden behind something) */
+export function ballOf(plan, tb) {
+  const k = plan.kick;
+  if (tb <= 0) return { ...k.p0, rolled: 0, gone: false };
+  if (tb < plan.t0) {
+    const p = ballAt(k, tb);
+    return { ...p, rolled: Math.hypot(p.x - k.p0.x, p.y - k.p0.y), gone: false };
+  }
+  const s = plan.samples, n = s.length / 4, f = Math.min(n - 1, (tb - plan.t0) / DT), i = Math.min(n - 2, Math.floor(f)), u = f - i;
+  if (n < 2) return { x: s[0], y: s[1], z: s[2], rolled: s[3], gone: plan.tGone != null };
+  const at = j => s[i * 4 + j] + (s[i * 4 + 4 + j] - s[i * 4 + j]) * u;
+  return { x: at(0), y: at(1), z: at(2), rolled: at(3) + Math.hypot(k.p0.x - s[0], k.p0.y - s[1]), gone: plan.tGone != null && tb >= plan.tGone };
+}
+// the events that have happened by tb
+export const eventsBy = (plan, tb) => plan.events.filter(e => e.t <= tb);

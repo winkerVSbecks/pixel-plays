@@ -1,0 +1,83 @@
+// Veranda Freekicks: the ball after its flight (ball.js). Rebounds, rolls and resting places, headless.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BALL_R, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
+import { ballAt, launch } from '../../src/freekicks/kick.js';
+import { SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
+
+const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
+// a spread of kicks from every spot: every way a kick can end
+function* kicks() {
+  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 3)) for (const power of [.1, .35, .5, .7, .95]) {
+    for (const strike of [-.95, -.5, 0, .5, .95]) yield launch({ spot, aim, power, strike });
+  }
+}
+const depthIn = (o, p) => {
+  const c = { x: Math.max(o.x0, Math.min(o.x1, p.x)), y: Math.max(o.y0, Math.min(o.y1, p.y)), z: Math.max(0, Math.min(o.h, p.z)) };
+  return BALL_R - Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+};
+
+test('every kick ends: the ball rests or leaves the picture, and never sinks into anything solid', () => {
+  const ends = new Set();
+  for (const k of kicks()) {
+    const plan = planBall(k);
+    ends.add(k.end.how);
+    assert.ok(plan.tRest != null || plan.tGone != null, `${k.end.how} from (${k.spot.x}, ${k.spot.y}) never settles`);
+    for (let tb = plan.t0; tb <= planEnd(plan); tb += 1 / 60) {
+      const b = ballOf(plan, tb);
+      assert.ok(b.z >= BALL_R - 1e-3, 'under the floor');
+      for (const o of SOLIDS) assert.ok(depthIn(o, b) < .03, `inside ${o.name} at ${tb.toFixed(2)}s`);
+    }
+  }
+  for (const how of ['wall', 'obstacle', 'short', 'over']) assert.ok(ends.has(how), `no kick ended ${how}`);
+});
+
+test('the path carries on from the flight without a jump', () => {
+  for (const k of kicks()) {
+    const plan = planBall(k), a = ballAt(k, plan.t0 - 1e-6), b = ballOf(plan, plan.t0 + 1e-6);
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < .05);
+  }
+});
+
+test('off the wall it comes back out into the veranda, and leaves a mark where it hit', () => {
+  const k = launch({ spot: 0, aim: 0, power: .4, strike: 0 }), plan = planBall(k);
+  assert.equal(k.end.how, 'wall');
+  assert.ok(Math.abs(plan.mark.y - k.end.at.y) < 1e-6 && Math.abs(plan.mark.z - k.end.at.z) < 1e-6);
+  assert.equal(plan.mark.t, k.t);
+  assert.ok(ballOf(plan, k.t + .3).x > WALL.x + 1, 'it rebounds away from the wall');
+  assert.ok(ballOf(plan, planEnd(plan)).x > WALL.x + BALL_R);
+});
+
+test('a blocked ball pops up off the scooter or the tulsi stand, back into view over it', () => {
+  for (const [spot, aims] of [[4, range(1.5, 3.5, .5)], [3, range(-3.5, -1.5, .5)]]) for (const aim of aims) for (const power of [.3, .45, .6]) {
+    const k = launch({ spot, aim, power, strike: 0 });
+    if (k.end.how !== 'obstacle') continue;
+    const o = k.end.obstacle, plan = planBall(k);
+    assert.ok(o.name === 'scooter' || o.name === 'tulsi');
+    assert.equal(plan.events[0].kind, 'thump');
+    // its bottom is clear above the top of what it hit within a fifth of a second
+    assert.ok(ballOf(plan, k.t + .2).z - BALL_R > o.h, `${o.name} from spot ${spot}, aim ${aim}, power ${power}`);
+  }
+});
+
+test('over the wall it is gone into the neighbours\' yard, and does not come back', () => {
+  let n = 0;
+  for (const k of kicks()) {
+    if (k.end.how !== 'over') continue;
+    n++;
+    const plan = planBall(k);
+    let behind = false;
+    for (let tb = plan.t0; tb <= planEnd(plan); tb += 1 / 60) {
+      const b = ballOf(plan, tb);
+      if (b.x < WALL.x - WALL_T) behind = true;
+      if (behind) assert.ok(b.x < WALL.x, 'it came back over the wall');
+    }
+    assert.ok(plan.tGone != null || ballOf(plan, planEnd(plan)).x < WALL.x - WALL_T);
+    assert.equal(plan.mark, null);
+  }
+  assert.ok(n > 0);
+});
+
+test('the obstacles the ball collides with after the flight include the physics ones', () => {
+  for (const o of OBSTACLES) assert.ok(SOLIDS.includes(o));
+});

@@ -11,7 +11,7 @@ import {
 } from '../engine.js';
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
-import { BINS, GOAL, K, OBSTACLES, SPOTS, WALL } from './geometry.js';
+import { BINS, FRONT_X, GOAL, K, NEAR, NEXT, OBSTACLES, SPOTS, WALL, WALL_T } from './geometry.js';
 import { cooler, moneyPlant, potPlant, scooter, tulsiStand, washing } from './props.js';
 
 /* ---------- colours ---------- */
@@ -33,8 +33,8 @@ const CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(222, 220, 212), BIN_DUST = rgb
 /* ---------- layout, beyond what the physics needs (scaled by K, as geometry.js is) ---------- */
 const PARAPET_BOX = OBSTACLES.find(o => o.name === 'parapet'); // the physics' name for the low front wall
 const SCOOTER = OBSTACLES.find(o => o.name === 'scooter'), TULSI = OBSTACLES.find(o => o.name === 'tulsi');
-const FRONT_X = 5 * K;                 // the near neighbours' wall (bottom right): the floor ends at its inner face
-const NEAR_T = .25 * K, NEAR_H = .4 * K; // that wall's thickness, and the height it is cut away at
+// the near neighbours' wall (bottom right; the floor ends at its inner face at FRONT_X): thickness, cut-away height
+const NEAR_T = NEAR.t, NEAR_H = NEAR.h;
 const SIDE_Y = PARAPET_BOX.y1;         // the front wall's outer face (bottom left), the street beyond
 const EDGE_X = FRONT_X + 1.1 * K, EDGE_Y = SIDE_Y + 2 * K; // where the neighbours' floor and the street fade out
 // an iron gate between two gateposts, in the front wall's middle: clear of every spot's line of sight, so no post
@@ -47,9 +47,8 @@ const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge 
 const HOUSE = { x0: WALL.x - .5, x1: FRONT_X + NEAR_T, d: 2.6 * K, storey: 2.6 * K, rim: .45 * K };
 const DOOR_X = -3.4 * K, WINDOWS = [-.4 * K, 2.8 * K];
 const BALCONY = { x0: -2.9 * K, x1: .6 * K, d: .8 * K };
-// the left-hand neighbours' house, set back behind the boundary wall
+// the left-hand neighbours' house, set back behind the boundary wall, is NEXT in geometry.js
 // (its near end stays behind the wall's end on screen, so only its upper storey shows, over the wall)
-const NEXT = { x: WALL.x - 1.1 * K, d: 1.8 * K, y0: -4.4 * K, y1: SIDE_Y - 3.1 * K, h: 5.6 * K };
 
 /* ---------- the ground ---------- */
 const tone = (ramp, t, ix, iy, dither = .5) => rgb(...ramp[clamp(Math.floor(t * ramp.length + (bayerAt(ix, iy) - .5) * dither), 0, ramp.length - 1)]);
@@ -133,7 +132,7 @@ function chalkGoal() {
 // the boundary wall with the left-hand neighbours, bare cement with a coping: the goal is chalked on its face, and
 // the coping's top is WALL.h, the height a ball must clear to go over into their yard
 function boundaryWall() {
-  const h = WALL.h, t = .3 * K;
+  const h = WALL.h, t = WALL_T;
   box(WALL.x - t, WALL.y0, 0, WALL.x, SIDE_Y, h - .15, CEMENT, 21);
   paint('x', WALL.x + .01, WALL.y0, SIDE_Y, 0, h - .15, weathered(CEMENT, 4, h - .15), 2);
   box(WALL.x - t - .08, WALL.y0, h - .15, WALL.x + .08, SIDE_Y + .08, h, RIM, 22);

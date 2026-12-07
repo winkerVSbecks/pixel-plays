@@ -45,6 +45,15 @@ export const SPOTS = [
   { x: 3.5 * K, y: -4.2 * K },
 ];
 
+// where the ball can go once a kick has ended (freekicks/ball.js rolls it on), and where the scene draws them:
+// the near neighbours' wall along x = FRONT_X (the floor ends at its inner face), cut away NEAR.h high and NEAR.t
+// thick; the boundary wall's thickness behind its face; and the left-hand neighbours' house behind the boundary wall,
+// its face on x = NEXT.x, NEXT.d deep, from y0 to y1 and NEXT.h high (a ball over the wall drops between them)
+export const FRONT_X = 5 * K;
+export const NEAR = { t: .25 * K, h: .4 * K };
+export const WALL_T = .3 * K;
+export const NEXT = { x: WALL.x - 1.1 * K, d: 1.8 * K, y0: -4.4 * K, y1: 6.1 * K - 3.1 * K, h: 5.6 * K };
+
 // a football, drawn a little large so it reads; gravity as cricket's
 export const BALL_R = .25 * K;
 export const GRAVITY = 12 * K;
