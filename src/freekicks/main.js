@@ -6,9 +6,10 @@ import { ctx, fit, image } from '../engine.js';
 import { loadAnalytics } from '../analytics.js';
 import { bake } from './scene.js';
 import { reseed, rng } from './rng.js';
-import { F } from './state.js';
-import { update as advanceState } from './update.js';
+import { F, startKick } from './state.js';
+import { clockOf, update as advanceState } from './update.js';
 import { drawFrame } from './draw.js';
+import { ballOf } from './ball.js';
 
 // the game's state is F (state.js): the clock, the kick playing and the marks on the wall
 function update(dt) {
@@ -44,12 +45,41 @@ function frame(now) {
 requestAnimationFrame(frame);
 loadAnalytics();
 
-// test controls. freeze() stops the frame loop advancing time so only step() moves the game; seed(n) starts the
-// seeded sequence again from n; random() draws the next number from it
+// test controls. freeze() stops the frame loop advancing time so only step(), advance() and until() move the game;
+// seed(n) starts the seeded sequence again from n; random() draws the next number from it.
+// kick({ spot, aim, power, strike }) starts a kick now (the run-up first; the strike is STRIKE seconds in) and
+// returns how its flight ends; advance(dt) moves the clock on in 60 fps steps; until(phase or test, max) moves it
+// on until the kick reaches a phase ('runup', 'flight', 'loose', 'done', or 'strike' / 'hit' for those moments)
+// or test(F, clock) is true, at most max seconds; state() says where the kick and the ball are
+const TICK = 1 / 60;
+const reached = (want, c) => typeof want === 'function' ? want(F, c)
+  : want === 'strike' ? c.tb >= 0 : want === 'hit' ? c.phase === 'loose' || c.phase === 'done'
+  : ['waiting', 'runup', 'flight', 'loose', 'done'].indexOf(c.phase) >= ['waiting', 'runup', 'flight', 'loose', 'done'].indexOf(want);
+function state() {
+  const c = clockOf(F), k = F.kick;
+  return { time: F.time, ...c, ball: k ? ballOf(k.plan, c.tb) : null, end: k ? k.launch.end.how : null, obstacle: k?.launch.end.obstacle?.name ?? null };
+}
 window.__freekicks = {
   F,
   freeze(on = true) { F.frozen = on; },
   step(dt, skipDraw) { update(dt); if (!skipDraw) draw(); return F.time; },
   seed(n) { reseed(n); },
   random: () => rng(),
+  kick(params = {}) {
+    const k = startKick(F, params);
+    draw();
+    return { how: k.launch.end.how, obstacle: k.launch.end.obstacle?.name ?? null, flight: k.launch.t, rest: k.plan.tRest, gone: k.plan.tGone };
+  },
+  advance(dt) {
+    for (let left = dt; left > 1e-9; left -= TICK) update(Math.min(TICK, left));
+    draw();
+    return state();
+  },
+  until(want, max = 10) {
+    const t0 = F.time;
+    while (!reached(want, clockOf(F)) && F.time - t0 < max) update(TICK);
+    draw();
+    return state();
+  },
+  state,
 };
