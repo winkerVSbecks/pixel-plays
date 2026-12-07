@@ -1,6 +1,8 @@
 // The page chrome around Veranda Freekicks: the Controls, Rules and About popups and the music (shell.js).
-// The rules are placeholders until the session is in.
+// The numbers in the rules come from score.js and session.js, so they stay true if those change.
 import { mount } from '../shell.js';
+import { MAX_BONUS, MAX_GOAL, MIN_GOAL } from './score.js';
+import { KICKS, MAX_TOTAL, PER_SPOT } from './session.js';
 
 const ABOUT = [
   ['Veranda Freekicks by ', ['Varun', 'https://varun.ca']],
@@ -13,14 +15,19 @@ mount({
   music: '../cricket.mp3',
   about: ABOUT,
   controls: [
+    ['Play:', 'Space, Enter, a click or a tap on the start card.'],
     ['Aim:', 'Left and Right (or A and D), or move the mouse, to slide the marker along the wall. Space, Enter or a click locks it. On a touch screen, tap the wall.'],
     ['Power:', 'press again as the bar fills. The yellow band puts the ball in the top bins; the red top clears the wall.'],
     ['Strike:', 'press again as the marker crosses the ball. The middle goes straight, the yellow sides bend it (struck on the right it bends left), the red edges shank it.'],
     ['Step back:', 'Escape or a right-click, before the kick.'],
-    ['Skip:', 'once the ball is loose, press to see the next kick.'],
+    ['Skip:', 'once the ball has hit something, press to move on to the next kick.'],
+    ['Between kicks:', 'the taker walks to the next spot. Press to hurry him.'],
   ],
   rules: [
-    'Take 10 freekicks, two from each of five spots, at a goal chalked on the veranda wall.',
-    'The nearer a top corner the ball finishes, the more it scores. Bend it on target for a bonus.',
+    `Take ${KICKS} freekicks at a goal chalked on the wall: ${PER_SPOT} from each of the 5 spots, the nearest first and the widest last.`,
+    `A goal scores ${MIN_GOAL} to ${MAX_GOAL}, more the nearer a top corner it goes in. Inside a chalked square, the top bins, is ${MAX_GOAL}.`,
+    `Bend it in for up to ${MAX_BONUS} more: the more it bends, the more it adds. A miss scores nothing, bent or not.`,
+    'Short, wide, over the bar, over the wall into the neighbours\' yard, or off the scooter or the tulsi stand: all misses. From the widest spots, a straight kick at the far corner hits one of them, so bend it round.',
+    `The most a session can score is ${MAX_TOTAL}. Your best is kept in this browser.`,
   ],
 });
