@@ -41,8 +41,8 @@ export function mountPrompt(canvas, W, H) {
   let seen = null, kicks = 0, shown = '';
   return (S, input) => {
     if (S.kick && S.kick !== seen) { seen = S.kick; kicks++; }
-    // the last of the first kicks keeps its lines (the skip) until it is done
-    const text = promptOf(S, input, kicks >= PROMPT_KICKS && clockOf(S).phase !== 'done' ? 0 : kicks);
+    // the last of the first kicks keeps its lines (the skip) until it is done; later kicks have none
+    const text = promptOf(S, input, kicks === PROMPT_KICKS && clockOf(S).phase !== 'done' ? 0 : kicks);
     // with nothing to say the line fades out, keeping its last words while it goes
     if (text && text !== shown) el.textContent = shown = text;
     el.style.opacity = text ? '1' : '0';
