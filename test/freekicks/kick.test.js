@@ -10,6 +10,14 @@ const MID = (GOAL.left + GOAL.right) / 2;
 const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
 const binCentre = b => ({ y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 });
 const inBin = (b, at) => at.y >= b.y0 && at.y <= b.y1 && at.z >= b.z0 && at.z <= b.z1;
+// aims along the goal's centre and near half as the taker on a spot sees it (from the centre spot, just the centre):
+// no pillar should stand in the way of these
+function openAims(spot) {
+  const side = Math.sign(SPOTS[spot].y), post = side > 0 ? GOAL.right : GOAL.left;
+  return side === 0 ? [MID] : range(0, 1, .1).map(f => MID + (post - MID) * f);
+}
+// the top bin across the goal from a spot
+const farBin = spot => BINS.reduce((a, b) => Math.abs(binCentre(b).y - SPOTS[spot].y) > Math.abs(binCentre(a).y - SPOTS[spot].y) ? b : a);
 
 // the first kick from a spot that ends in bin b, searching aim and strike (and a spread of powers around its height)
 function findBinKick(spot, b, strikes = range(-SHANK, SHANK, .05)) {
@@ -67,10 +75,8 @@ test('a shank misses, whatever the aim and power', () => {
 });
 
 test('low power falls short', () => {
-  for (const spot of SPOTS.keys()) for (const aim of [GOAL.left, MID, GOAL.right]) {
+  for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) {
     const kick = launch({ spot, aim, power: 0, strike: 0 });
-    // from a wide spot, aimed across the goal, a pillar may stop it first
-    if (spot >= SPOTS.length - 2 && kick.end.how === 'obstacle') continue;
     assert.equal(kick.end.how, 'short', `spot ${spot} aim ${aim}`);
     assert.ok(kick.end.at.x > WALL.x + BALL_R && Math.abs(kick.end.at.z - BALL_R) < 1e-9);
     assert.equal(score(kick).points, 0);
@@ -78,23 +84,36 @@ test('low power falls short', () => {
 });
 
 test('full power clears the wall', () => {
-  for (const spot of SPOTS.keys()) {
-    const kick = launch({ spot, aim: MID, power: 1, strike: 0 });
-    // a wide spot may lose it on a pillar on the way; from a clear line it is over
-    if (kick.end.how === 'obstacle') continue;
-    assert.equal(kick.end.how, 'over', `spot ${spot}`);
+  for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) {
+    const kick = launch({ spot, aim, power: 1, strike: 0 });
+    assert.equal(kick.end.how, 'over', `spot ${spot} aim ${aim}`);
     assert.ok(kick.end.at.z > WALL.h);
     assert.equal(score(kick).points, 0);
   }
-  assert.equal(launch({ spot: 0, aim: MID, power: 1, strike: 0 }).end.how, 'over');
+});
+
+test('the pillars leave the centre and near half open from every spot, and block only the far bin from the widest', () => {
+  // straight kicks at every height up to the bar
+  const heights = range(BALL_R + .1, GOAL.bar - .1, .2);
+  for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) for (const h of heights) {
+    const kick = launch({ spot, aim, power: powerForHeight(h), strike: 0 });
+    assert.equal(kick.end.how, 'wall', `spot ${spot} aim ${aim} height ${h}: ${kick.end.how}`);
+    assert.equal(score(kick).onTarget, true);
+  }
+  for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
+    const c = binCentre(farBin(spot));
+    for (const h of heights) {
+      const kick = launch({ spot, aim: c.y, power: powerForHeight(h), strike: 0 });
+      assert.equal(kick.end.how, 'obstacle', `spot ${spot} far bin, height ${h}: ${kick.end.how}`);
+      assert.equal(kick.end.obstacle.kind, 'cylinder');
+    }
+  }
 });
 
 test('from a wide spot a pillar blocks the straight line to the far corner, but bend gets round it', () => {
   // the widest spots are the last two; the far bin is the one across the goal from the spot
   for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
-    const s = SPOTS[spot];
-    const far = BINS.reduce((a, b) => Math.abs(binCentre(b).y - s.y) > Math.abs(binCentre(a).y - s.y) ? b : a);
-    const c = binCentre(far);
+    const far = farBin(spot), c = binCentre(far);
     for (const dz of [-.3, 0, .3]) {
       const straight = launch({ spot, aim: c.y, power: powerForHeight(c.z + dz), strike: 0 });
       assert.equal(straight.end.how, 'obstacle', `spot ${spot}: straight kick ended ${straight.end.how}`);
