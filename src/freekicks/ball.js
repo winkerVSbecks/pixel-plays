@@ -61,6 +61,20 @@ const behindWall = p => inYard(p.x, p.y);
 // handlebars stand a little over its box (props.js toyBike), so it counts here a hair taller
 export const PROPS = OBSTACLES.filter(o => ['scooter', 'bike', 'bucket', 'charpai'].includes(o.name)).map(o => o.name === 'bike' ? { ...o, h: o.h + .12 } : o);
 const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
+// and it is steered the quickest way out into view: towards whichever way along the floor, clear of anything solid,
+// more of it shows. Without this a ball behind the scooter, in the corner it makes with the house front and the
+// boundary wall, could rattle round there out of sight, never slow enough to stop
+const AROUND = Array.from({ length: 16 }, (_, k) => ({ x: Math.cos(k * Math.PI / 8), y: Math.sin(k * Math.PI / 8) }));
+function steerOut(p, v) {
+  let best = null, most = seenShare(p, BALL_R, PROPS);
+  for (const d of AROUND) for (let r = .4; r <= 2.01; r += .4) {
+    const q = { x: p.x + d.x * r, y: p.y + d.y * r, z: p.z };
+    if (SOLIDS.some(o => contact(o, q))) break;
+    const seen = seenShare(q, BALL_R, PROPS);
+    if (seen > most + 1e-9) { most = seen; best = d; }
+  }
+  if (best) { v.x += best.x * KICK_OUT * DT; v.y += best.y * KICK_OUT * DT; }
+}
 // the low front wall and the planter hide a ball rolling in along their inside from the camera (which looks in from
 // the street side) until it is about a unit out from their foot, and in the corner the near neighbours' wall adds to
 // it. While they hide
@@ -185,7 +199,7 @@ export function planBall(kick) {
     if (supported && Math.abs(v.z) < 1e-6) {
       const sp = Math.hypot(v.x, v.y);
       let slow = Math.max(0, sp - ROLL * DT);
-      if (slow < CREEP && sp > 0 && tucked(p)) slow = CREEP;
+      if (slow < CREEP && sp > 0 && tucked(p)) { slow = CREEP; steerOut(p, v); }
       if (slow < FRAY_ROLL && sp > 0 && pastGround(p.x, p.y) > FRAYED) slow = FRAY_ROLL;
       if (sp > 0) { v.x *= slow / sp; v.y *= slow / sp; }
       if (!kickOut(p, v) && slow < REST) { v.x = v.y = 0; tRest = t; }

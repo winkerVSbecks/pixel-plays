@@ -156,6 +156,36 @@ test('a resting ball is not hidden behind the scooter, the bike or the bucket', 
   assert.ok(n > 1000);
 });
 
+// behind the scooter, in the corner it makes with the house front and the boundary wall, a ball is out of sight, and
+// it used to rattle round there at the creeping pace until the simulation ran out (these kicks did): it rolls out
+test('a ball behind the scooter by the goal wall rolls out into view and stops, never rattling round out of sight', async () => {
+  const TRAPPED = [
+    { spot: 4, aim: -4.279405725328251, power: .4932995152194053, strike: -.09739425266161561 },
+    { spot: 3, aim: -1.6464964647311717, power: .5249500435311347, strike: -.3009124528616667 },
+    { spot: 1, aim: -.0564064245438205, power: .4863233957439661, strike: -.6063054390251637 },
+    { spot: 4, aim: -3.151625154481735, power: .008802477037534118, strike: -.5714542218483984 },
+    { spot: 4, aim: -1.1800441405735906, power: .26579739223234355, strike: -.5845152004621923 },
+    { spot: 4, aim: -1.0529326225514524, power: .2708086387719959, strike: -.5193199850618839 },
+    { spot: 4, aim: -1.2084528439212594, power: .22327395039610565, strike: -.8005836005322635 },
+    { spot: 0, aim: -.6566988284816038, power: .46195385488681495, strike: -.623335880227387 },
+  ];
+  for (const params of TRAPPED) {
+    const plan = planBall(launch(params));
+    assert.ok(plan.tRest != null, `${JSON.stringify(params)} never stops`);
+    const b = ballOf(plan, plan.tRest);
+    assert.ok(seenShare(b, BALL_R, PROPS) >= 2 / 3, `${JSON.stringify(params)} rests behind a prop at (${b.x.toFixed(2)}, ${b.y.toFixed(2)})`);
+  }
+  // and over seeded random kicks, every one rests or leaves the picture before the simulation runs out
+  const { mulberry32 } = await import('../../src/random.js');
+  const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+  const r = mulberry32(5);
+  for (let i = 0; i < 1500; i++) {
+    const params = { spot: Math.floor(r() * SPOTS.length), aim: AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power: r(), strike: r() * 2 - 1 };
+    const plan = planBall(launch(params));
+    assert.ok(plan.tRest != null || plan.tGone != null, `#${i} ${JSON.stringify(params)} rolls on to the end`);
+  }
+});
+
 // wherever a played kick comes to rest, at least half the ball shows: never tucked in against the inside of the low
 // front wall, behind a prop, or in a corner
 test('over seeded random kicks, every resting ball is at least half in view', async () => {
