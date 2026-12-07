@@ -97,6 +97,34 @@ export function toyBike(o) {
   for (let x = x0 + .1; x <= x1 - .1; x += .2) castShadow(x, yc, h * .45, w * .8);
 }
 
+/* ---------- the charpai ---------- */
+const CHARPAI_FRAME = [62, 70, 74], NIWAR = [226, 216, 188], NIWAR_STRIPE = [94, 132, 176];
+// a metal charpai pushed against the house front, in box o: a frame of thin dark steel tube on four plain legs, no
+// headboard, its bed of woven cotton tape (niwar) pale cream with a blue stripe, the weave a fine grid. Only its box
+// is solid; its hard shadow falls on the floor, screen right
+export function charpai(o) {
+  const { x0, x1, y0, y1, h } = o, frame = rampOf(CHARPAI_FRAME), bed = rampOf(NIWAR), stripe = rampOf(NIWAR_STRIPE);
+  const t = .06, top = h;
+  // the woven bed, a little inside the frame and just under its rail
+  for (let x = x0 + t; x <= x1 - t; x += .03) for (let y = y0 + t; y <= y1 - t; y += .03) {
+    const u = (x - x0) / .2, v = (y - y0) / .2, cross = Math.abs(u - Math.round(u)) < .12 || Math.abs(v - Math.round(v)) < .12;
+    const band = Math.abs(y - (y0 + y1) / 2) < .1;
+    plot(x, y, top - .03, (band ? stripe : bed)[cross ? 2 : 3]);
+  }
+  // the rails round it, the four legs down to the floor, and a stretcher low between the long sides' legs
+  const tube = (a, b, c) => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / .025);
+    for (let k = 0; k <= n; k++) { const u = k / n; plot(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, c); }
+  };
+  for (const [a, b] of [[[x0, y0], [x1, y0]], [[x0, y1], [x1, y1]], [[x0, y0], [x0, y1]], [[x1, y0], [x1, y1]]]) {
+    tube([a[0], a[1], top], [b[0], b[1], top], frame[1]);
+    tube([a[0], a[1], top - .05], [b[0], b[1], top - .05], frame[0]);
+  }
+  for (const x of [x0, x1]) for (const y of [y0, y1]) { tube([x, y, 0], [x, y, top], frame[1]); tube([x + .03, y, 0], [x + .03, y, top], frame[0]); }
+  for (const y of [y0, y1]) tube([x0, y, .18], [x1, y, .18], frame[1]);
+  for (let x = x0 + .15; x <= x1; x += .3) castShadow(x, (y0 + y1) / 2, top * .85, (y1 - y0) * .45);
+}
+
 /* ---------- the scooter ---------- */
 const PAINT = [104, 160, 196], SEAT = [92, 58, 46], TYRE = [38, 38, 42], CHROME = [200, 202, 198], LAMP = [252, 246, 214];
 const TAIL = [204, 52, 44];

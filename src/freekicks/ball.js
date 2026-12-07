@@ -59,7 +59,7 @@ export const SCREENS = SOLIDS;
 const behindWall = p => inYard(p.x, p.y);
 // the props a ball must not come to rest behind: it rolls on until they hide no more than a third of it. The bike's
 // handlebars stand a little over its box (props.js toyBike), so it counts here a hair taller
-export const PROPS = OBSTACLES.filter(o => ['scooter', 'bike', 'bucket'].includes(o.name)).map(o => o.name === 'bike' ? { ...o, h: o.h + .12 } : o);
+export const PROPS = OBSTACLES.filter(o => ['scooter', 'bike', 'bucket', 'charpai'].includes(o.name)).map(o => o.name === 'bike' ? { ...o, h: o.h + .12 } : o);
 const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
 // the low front wall and the planter hide a ball rolling in along their inside from the camera (which looks in from
 // the street side) until it is about a unit out from their foot, and in the corner the near neighbours' wall adds to

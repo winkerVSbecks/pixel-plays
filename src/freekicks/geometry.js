@@ -32,14 +32,17 @@ export const BINS = [
 // check both). They are low, so a ball goes over one only with power that takes it over the bar too: into the far
 // bin, it has to bend round. The family's scooter is parked on the house side (y < 0) and blocks spot 4; a child's
 // toy tricycle (the bike) is left on the street side close in front of spot 3, near enough that the ball is still
-// low when it gets there, and blocks spot 3; a plastic bucket stands by the porch, out of every kick's way. Along the
+// low when it gets there, and blocks spot 3; a plastic bucket stands by the porch, and a metal charpai (a cot, sized
+// for one grown-up) is pushed against the house front beside it: both out of every kick at the goal, every run-up and
+// every walk between the spots, and solid (the charpai as a low box: the ball meets its bed or its frame). Along the
 // street, out of every kick's way: from the goal-wall corner to the gate a knee-high planter, a boxed garden bed
 // PLANTER.d deep from the street side; from the gate's far post (x -.3K, geometry's GATE below) on, the low front wall
 // (the parapet), the gates in it.
 export const OBSTACLES = [
   { kind: 'box', name: 'scooter', x0: 1.7 * K, x1: 3.5 * K, y0: -2.37 * K, y1: -1.7 * K, h: .9 * K },
   { kind: 'box', name: 'bike', x0: 2.06 * K, x1: 2.96 * K, y0: 1.4 * K, y1: 2 * K, h: .7 * K },
-  { kind: 'box', name: 'bucket', x0: -2.4 * K, x1: -1.95 * K, y0: -4.3 * K, y1: -3.85 * K, h: .45 * K },
+  { kind: 'box', name: 'bucket', x0: -2.9 * K, x1: -2.45 * K, y0: -4.3 * K, y1: -3.85 * K, h: .45 * K },
+  { kind: 'box', name: 'charpai', x0: -1.6 * K, x1: .8 * K, y0: -4.47 * K, y1: -3.47 * K, h: .55 * K },
   { kind: 'box', name: 'parapet', x0: -.3 * K, x1: 5 * K, y0: 5.8 * DEEP * K, y1: 5.8 * DEEP * K + .3 * K, h: .9 * K },
 ];
 // the planter: walls plastered and coped like the front wall's, only knee high, soil inside to just under its top,

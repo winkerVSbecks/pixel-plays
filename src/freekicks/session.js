@@ -42,7 +42,7 @@ export function newSession(S) {
    neighbours). The points come first for a goal */
 export const FIRST_LINES = { over: 'gone to the neighbours' };
 // the blockers (geometry.js OBSTACLES) by name, as the callout says them
-const BLOCKERS = { scooter: 'scooter', bike: 'bike', bucket: 'bucket' };
+const BLOCKERS = { scooter: 'scooter', bike: 'bike', bucket: 'bucket', charpai: 'charpai' };
 export function calloutOf(launch, sc, firsts = []) {
   const { end } = launch;
   let said;

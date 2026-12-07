@@ -19,7 +19,7 @@ import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import {
   BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, PLANTER, ROW_END, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
 } from './geometry.js';
-import { bedPlants, bucket, scooter, toyBike, yardTree } from './props.js';
+import { bedPlants, bucket, charpai, scooter, toyBike, yardTree } from './props.js';
 
 /* ---------- colours ---------- */
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
@@ -440,6 +440,7 @@ export function bake() {
   scooter(thing('scooter'));
   toyBike(thing('bike'));
   bucket(thing('bucket'));
+  charpai(thing('charpai'));
   // a tree in the left-hand neighbours' yard behind the boundary wall, its crown over the wall; not solid
   yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
   finishBake();

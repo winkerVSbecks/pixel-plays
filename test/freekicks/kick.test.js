@@ -2,7 +2,7 @@
 // things without breaking these.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL_R, BINS, GOAL, SPOTS, WALL } from '../../src/freekicks/geometry.js';
+import { BALL_R, BINS, GOAL, OBSTACLES, SPOTS, WALL } from '../../src/freekicks/geometry.js';
 import { BEND, FULL_BEND, SHANK, ballAt, launch, powerForHeight } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
 
@@ -188,3 +188,19 @@ test('scores: a miss is 0, a goal is 10 to 70 by the nearer top corner, and the 
   }
 });
 
+
+test('the charpai and the bucket stop no kick that would have scored', () => {
+  const out = ['charpai', 'bucket'], scored = new Map(), key = (s, a, st, p) => `${s} ${a} ${st} ${p}`;
+  const sweep = fn => { for (const spot of SPOTS.keys()) for (const aim of range(-5.7, 5.7, .3)) for (const strike of range(-.8, .8, .2)) for (const power of range(0, .65, .05)) fn(spot, aim, strike, power); };
+  const kept = OBSTACLES.filter(o => out.includes(o.name));
+  assert.equal(kept.length, 2);
+  for (const o of kept) OBSTACLES.splice(OBSTACLES.indexOf(o), 1);
+  try { sweep((s, a, st, p) => { if (score(launch({ spot: s, aim: a, power: p, strike: st })).onTarget) scored.set(key(s, a, st, p), true); }); }
+  finally { OBSTACLES.push(...kept); }
+  assert.ok(scored.size > 1000);
+  sweep((s, a, st, p) => {
+    if (!scored.has(key(s, a, st, p))) return;
+    const k = launch({ spot: s, aim: a, power: p, strike: st });
+    assert.ok(!out.includes(k.end.obstacle?.name), `spot ${s} aim ${a.toFixed(1)} strike ${st.toFixed(1)} power ${p.toFixed(2)}: off the ${k.end.obstacle?.name}`);
+  });
+});
