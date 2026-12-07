@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALL_R, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
 import { ballAt, launch } from '../../src/freekicks/kick.js';
-import { SCREENS, SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
+import { PROPS, SCREENS, SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
 import { seenShare } from '../../src/freekicks/view.js';
 
 const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
@@ -123,4 +123,20 @@ test('over the wall the ball is gone only once nothing of it can be seen, and st
     }
   }
   assert.ok(n > 100);
+});
+
+// a ball never comes to rest tucked behind the scooter or the tulsi stand: it rolls on a little into view
+test('a resting ball is not hidden behind the scooter or the tulsi stand and its leaves', () => {
+  assert.ok(PROPS.some(o => o.name === 'scooter') && PROPS.some(o => o.name === 'tulsi'));
+  let n = 0;
+  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-9, 9, 1)) for (const strike of [-.9, -.5, 0, .5, .9]) {
+    for (const power of range(.1, .8, .05)) {
+      const k = launch({ spot, aim, power, strike }), plan = planBall(k);
+      if (plan.tRest == null) continue;
+      n++;
+      const b = ballOf(plan, plan.tRest);
+      assert.ok(seenShare(b, BALL_R, PROPS) >= 2 / 3, `spot ${spot}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}: rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) behind a prop`);
+    }
+  }
+  assert.ok(n > 1000);
 });
