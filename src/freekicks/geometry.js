@@ -47,12 +47,15 @@ export const SPOTS = [
 
 // where the ball can go once a kick has ended (freekicks/ball.js rolls it on), and where the scene draws them:
 // the near neighbours' wall along x = FRONT_X (the floor ends at its inner face), cut away NEAR.h high and NEAR.t
-// thick; the boundary wall's thickness behind its face; and the left-hand neighbours' house behind the boundary wall,
-// its face on x = NEXT.x, NEXT.d deep, from y0 to y1 and NEXT.h high (a ball over the wall drops between them)
+// thick; the boundary wall's thickness behind its face; and the left-hand neighbours' house, the next in the row
+// beyond the boundary wall: a box from x = NEXT.x - NEXT.d to NEXT.x, y0 to y1 and NEXT.h high. Its front stands on
+// the row's building line (y1 = WALL.y0, the family's house front) and its end meets the family's house at NEXT.x, so
+// what lies straight behind the boundary wall is the neighbours' own front yard: a ball over the wall drops into it.
+// Their yard runs back from the wall less than the wall hides from the camera (about 5K), so none of it shows
 export const FRONT_X = 5 * K;
 export const NEAR = { t: .25 * K, h: .4 * K };
 export const WALL_T = .3 * K;
-export const NEXT = { x: WALL.x - 1.1 * K, d: 1.8 * K, y0: -4.4 * K, y1: 6.1 * K - 3.1 * K, h: 5.6 * K };
+export const NEXT = { x: WALL.x - .5, d: 3.6 * K, y0: WALL.y0 - 2.2 * K, y1: WALL.y0, h: 4.2 * K };
 
 // a football, drawn a little large so it reads; gravity as cricket's
 export const BALL_R = .25 * K;

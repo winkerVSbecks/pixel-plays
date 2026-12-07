@@ -1,7 +1,5 @@
-// Small props for the veranda (see ./scene.js): pot plants, the parked scooter, the tulsi on its stand, and the
-// dressing along the house: a money plant, a desert cooler, washing on the balcony.
+// Small props for the veranda (see ./scene.js): pot plants, the parked scooter, and the tulsi on its stand.
 import { box, capsule, capture, castShadow, clamp, hash, leaves, plot, rampOf, setCapture, sphere } from '../engine.js';
-import { paint } from '../game/scenes/houses.js';
 
 const POT = [176, 92, 62], POT_LEAF = [[64, 108, 60], [92, 132, 70], [124, 156, 82]];
 
@@ -18,10 +16,10 @@ function foliage(x, y, z0, r, rise, count, seed, palette, size = .17) {
   }
 }
 
-// a terracotta pot standing at height base, whose leaves sway with the wind. The same pot as the lane's, raised so
-// one can sit on a wall
-export function potPlant(x, y, r, seed, base = 0, palette = POT_LEAF) {
-  box(x - r * .75, y - r * .75, base, x + r * .75, y + r * .75, base + r * 1.3, POT, seed);
+// a pot standing at height base, whose leaves sway with the wind: terracotta, the same pot as the lane's, or a
+// painted tin (pot). Raised, one can sit on a wall or a ledge
+export function potPlant(x, y, r, seed, base = 0, palette = POT_LEAF, pot = POT) {
+  box(x - r * .75, y - r * .75, base, x + r * .75, y + r * .75, base + r * 1.3, pot, seed);
   castShadow(x, y, base + r * .7, r * .9);
   foliage(x, y, base + r * 1.55, r * 1.05, r * 1.2, 16, seed, palette);
 }
@@ -83,36 +81,4 @@ export function scooter(o) {
   part(.5, .86, yc - w * .5, yc + w * .5, h - .22, h - .04, SEAT, 70);
   part(.86, .95, yc - w * .45, yc + w * .45, h - .2, h - .12, CHROME, 71);
   for (let u = .1; u <= 1; u += .12) castShadow(at(u), yc, .6, w * 1.1);
-}
-
-/* ---------- dressing along the house front (face y = face, facing +y); none of it is solid ---------- */
-const MONEY_LEAF = [[70, 120, 56], [104, 150, 66], [150, 178, 84]];
-// a money plant in a pot by the door, climbing a string up the wall beside it
-export function moneyPlant(x, face, seed) {
-  potPlant(x, face + .4, .3, seed, 0, MONEY_LEAF);
-  foliage(x, face + .22, .9, .22, 2.6, 22, seed + 7, MONEY_LEAF, .13);
-}
-const COOLER = [128, 136, 126], KHUS = [176, 146, 92];
-// a desert cooler on its stand outside a ground-floor window: a metal box with khus-grass pads behind louvres in its
-// sides, blowing in through the window
-export function cooler(c, face, z0) {
-  const hw = .7, d = .75, top = z0 + 1.5, ramp = rampOf(COOLER), pad = rampOf(KHUS);
-  for (const x of [c - hw + .08, c + hw - .12]) box(x, face + d - .12, 0, x + .06, face + d - .06, z0, COOLER, 81);
-  box(c - hw, face, z0, c + hw, face + d, top, COOLER, 82);
-  box(c - hw - .04, face, top, c + hw + .04, face + d + .04, top + .1, COOLER, 83);
-  // the side towards the veranda: two pads behind slanted louvres, framed in the box's metal
-  paint('y', face + d + .01, c - hw + .1, c + hw - .1, z0 + .12, top - .12, (a, z) => {
-    if (Math.abs(a - c) < .06) return ramp[2];
-    return (z * 7 + a * 0) % 1 < .3 ? ramp[3] : pad[2 + (hash(Math.round(a * 20), Math.round(z * 20)) > .6 ? 1 : 0)];
-  });
-  for (let z = .3; z < top; z += .4) castShadow(c, face + d / 2, z, hw);
-}
-// washing hung over the balcony rail at height top along its front (y = at), from a0 to a1: a dupatta, a towel,
-// a shirt; each cloth one flat colour with a darker fold, at least 3 px wide
-export function washing(a0, a1, at, top) {
-  const cloths = [[.05, .2, 1, [206, 66, 118]], [.27, .42, .55, [236, 230, 214]], [.5, .7, .8, [232, 156, 56]], [.78, .92, .6, [86, 120, 176]]];
-  for (const [f0, f1, drop, c] of cloths) {
-    const x0 = a0 + (a1 - a0) * f0, x1 = a0 + (a1 - a0) * f1, ramp = rampOf(c);
-    paint('y', at + .03, x0, x1, top - drop, top, (a, z) => ramp[Math.abs(a - (x0 + x1) / 2) < .05 ? 2 : 3]);
-  }
 }
