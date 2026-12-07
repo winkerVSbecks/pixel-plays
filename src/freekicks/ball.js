@@ -20,6 +20,7 @@ const ROLL = 2.4 * K;           // rolling slows down this much a second
 const REST = .1 * K;            // slower than this, rolling, it stops
 const CREEP = 1 * K;            // but while the scooter or the tulsi stand hides it, it rolls on at least this fast
 const THUMP_MIN = 1.5 * K;      // a knock harder than this counts as a hit (for the marks and, later, sound)
+const KICK_OUT = 1.6 * ROLL;    // while the low front wall hides most of a rolling ball, it is pushed back out this hard
 
 const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
 // everything solid the loose ball can meet, as boxes from the floor up to h: the physics' obstacles, the boundary
@@ -49,6 +50,17 @@ export const PROPS = [
   { kind: 'box', name: 'tulsi leaves', x0: tx - .45, x1: tx + .45, y0: ty - .45, y1: ty + .45, z0: TULSI.h, h: TULSI.h + 1.1 },
 ];
 const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
+// the low front wall hides a ball rolling in along its inside from the camera (which looks in from the street side)
+// until it is about a unit out from its foot, and in the corner the near neighbours' wall adds to it. While they hide
+// more than half of it, the floor there kicks the ball back out (a push away from the walls it is near, stronger
+// than rolling slows it), so it never comes to rest out of sight
+const LOW_WALLS = [PARAPET, SOLIDS.find(o => o.name === 'near')];
+function kickOut(p, v) {
+  if (seenShare(p, BALL_R, LOW_WALLS) >= 5 / 9) return false;
+  if (p.y > PARAPET.y0 - 2) v.y -= KICK_OUT * DT;
+  if (p.x > FRONT_X - 1.5) v.x -= KICK_OUT * DT;
+  return true;
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -146,7 +158,7 @@ export function planBall(kick) {
       let slow = Math.max(0, sp - ROLL * DT);
       if (slow < CREEP && sp > 0 && tucked(p)) slow = CREEP;
       if (sp > 0) { v.x *= slow / sp; v.y *= slow / sp; }
-      if (slow < REST) { v.x = v.y = 0; tRest = t; }
+      if (!kickOut(p, v) && slow < REST) { v.x = v.y = 0; tRest = t; }
     }
     rolled += Math.hypot(p.x - ox, p.y - oy);
     samples.push(p.x, p.y, p.z, rolled);

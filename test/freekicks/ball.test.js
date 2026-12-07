@@ -140,3 +140,23 @@ test('a resting ball is not hidden behind the scooter or the tulsi stand and its
   }
   assert.ok(n > 1000);
 });
+
+// wherever a played kick comes to rest, at least half the ball shows: never tucked in against the inside of the low
+// front wall, behind a prop, or in a corner
+test('over seeded random kicks, every resting ball is at least half in view', async () => {
+  const { mulberry32 } = await import('../../src/random.js');
+  const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+  let n = 0;
+  for (const seed of [11, 12, 13]) {
+    const r = mulberry32(seed);
+    for (let i = 0; i < 400; i++) {
+      const spot = Math.floor(r() * SPOTS.length), aim = AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power = r(), strike = r() * 2 - 1;
+      const plan = planBall(launch({ spot, aim, power, strike }));
+      if (plan.tRest == null) continue;
+      n++;
+      const b = ballOf(plan, plan.tRest), seen = seenShare(b, BALL_R, SOLIDS);
+      assert.ok(seen >= .5, `seed ${seed} #${i}: spot ${spot}, aim ${aim.toFixed(2)}, power ${power.toFixed(2)}, strike ${strike.toFixed(2)} rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) with ${(seen * 100).toFixed(0)}% in view`);
+    }
+  }
+  assert.ok(n > 600);
+});
