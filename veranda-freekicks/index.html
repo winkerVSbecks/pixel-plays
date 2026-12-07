@@ -29,6 +29,21 @@
   button { pointer-events: auto; font: inherit; color: var(--muted); background: none; border: 0; padding: 10px; margin: -10px; cursor: pointer; }
   button:hover, button:focus-visible { color: var(--ink); }
   .buttons { display: flex; gap: 20px; flex-shrink: 0; white-space: nowrap; }
+  /* the callout after each kick (hud.js): hangs from a point in the white page below the veranda */
+  .fk-callout { position: fixed; transform: translateX(-50%); text-align: center; white-space: nowrap; pointer-events: none; z-index: 1; }
+  .fk-callout[hidden] { display: none; }
+  .fk-callout .fk-main { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fk-callout .fk-more { color: var(--muted); }
+  /* the start and result cards (hud.js): the shell's popup chrome, over the middle of the canvas */
+  .fk-card { position: fixed; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 24px)); padding: 16px; border: 1px solid var(--ink); background: var(--paper); z-index: 2; }
+  .fk-card[hidden] { display: none; }
+  .fk-card h1 { margin: 0 0 10px; font: inherit; font-size: 18px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .fk-card p { margin: 0 0 10px; color: var(--muted); text-wrap: pretty; }
+  .fk-card .fk-verdict { color: var(--ink); }
+  .fk-card .fk-best:empty { display: none; }
+  .fk-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .fk-card button.fk-play { margin: 0; padding: 8px 18px; border: 1px solid var(--ink); color: var(--ink); touch-action: manipulation; }
+  .fk-card button.fk-play:hover, .fk-card button.fk-play:focus-visible { background: var(--ink); color: var(--paper); }
 </style>
 </head>
 <body>

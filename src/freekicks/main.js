@@ -3,7 +3,7 @@
 import './screen.js';
 import './page.js';
 import { canvas, ctx, fit, H, image, W } from '../engine.js';
-import { loadAnalytics } from '../analytics.js';
+import { loadAnalytics, track } from '../analytics.js';
 import { bake } from './scene.js';
 import { frameDt } from './clock.js';
 import { reseed, rng } from './rng.js';
@@ -14,18 +14,42 @@ import { ballOf } from './ball.js';
 import { back, meterOf, playOn, press, setAim, setSpot, stageOf } from './turn.js';
 import { inputInUse } from './input.js';
 import { mountPrompt } from './prompt.js';
+import { kickNumber, loadBest, makeSession, newSession, saveBest, totalOf } from './session.js';
+import { mountHud } from './hud.js';
 
 // the game's state is F (state.js): the clock, the kick playing, the marks on the wall and the player's turn
 function update(dt) {
   advanceState(F, dt);
   playOn(F, dt);
+  ended();
+}
+// the session (session.js) opens on the start card, with the best kept in the browser
+F.session = makeSession(loadBest());
+// Play (the start card's, or Play again on the result card): a new session, and only that
+function play() {
+  const st = F.session?.stage;
+  if (st !== 'start' && st !== 'result') return false;
+  newSession(F);
+  return true;
+}
+// a session begun (by the Play button, or a press on the start card: turn.js), reported once; and one ended (its
+// last kick has handed the taker back): a new best kept, and the result reported, once
+let begun = null, reported = null;
+function ended() {
+  const ss = F.session;
+  if (ss && ss.stage !== 'start' && begun !== ss) { begun = ss; track('Veranda Freekicks: Play'); }
+  if (!ss || ss.stage !== 'result' || reported === ss) return;
+  reported = ss;
+  if (ss.newBest) saveBest(ss.best);
+  track('Veranda Freekicks: Result', { total: totalOf(ss) });
 }
 // the one-line prompt in the canvas's corner (prompt.js), kept up to date with every drawn frame
-let prompt = () => {};
+let prompt = () => {}, hud = () => {};
 function draw() {
   drawFrame(F);
   ctx.putImageData(image, 0, 0);
   prompt(F, inputInUse());
+  hud(F);
 }
 
 /* ---------- boot ---------- */
@@ -33,6 +57,7 @@ addEventListener('resize', fit);
 fit();
 bake();
 prompt = mountPrompt(canvas, W, H);
+hud = mountHud({ canvas, W, H, onPlay: play });
 // the sound button: the shell mutes the music on the same click; the label says which it is
 const muteButton = document.getElementById('mute');
 let muted = false;
@@ -66,7 +91,7 @@ loadAnalytics();
 // the ball and the marks and sets the taker waiting again.
 // The player's turn (turn.js), as the keys, mouse and touch drive it: aim(y) sets the aim marker at y along the wall
 // (in the aim stage); press() is the one button (returns 'aim' | 'power' | 'strike' | 'skip' or null); back() steps
-// back a stage (Escape); spot(i) changes the spot (temporary, as the 1 to 5 keys); stage() says which stage the turn
+// back a stage (Escape); spot(i) changes the spot (for scripts: in play the session sets it); stage() says which stage the turn
 // is at ('aim' | 'power' | 'strike' | 'kick'), with the meter's reading now and what is locked so far
 const TICK = 1 / 60;
 const reached = (want, c) => typeof want === 'function' ? want(F, c)
@@ -102,7 +127,13 @@ window.__freekicks = {
   },
   state,
   aim(y) { const ok = setAim(F, y); draw(); return ok; },
-  press() { const did = press(F); draw(); return did; },
+  press() { const did = press(F); ended(); draw(); return did; },
+  // a new session now, on its first kick (as Play); session() is where it is: { stage, kick, total, best, newBest, kicks }
+  newSession() { newSession(F); ended(); draw(); return this.session(); },
+  session() {
+    const ss = F.session;
+    return ss && { stage: ss.stage, kick: kickNumber(F), total: totalOf(ss), best: ss.best, newBest: ss.newBest, callout: ss.callout, kicks: ss.kicks.map(k => ({ ...k })) };
+  },
   back() { const to = back(F); draw(); return to; },
   spot(i) { const ok = setSpot(F, i); draw(); return ok; },
   stage() {
