@@ -11,10 +11,11 @@
 // Where things stand comes from ./geometry.js (shared with the physics); colours and decoration live here.
 // beginFrame() and endFrame(t) wrap whatever a frame draws on top (figures, the ball); drawGround(t) is both.
 import {
-  applyShadows, bakedPix, bakedZ, bayerAt, box, castShadow, clamp, drawLeaves, drawTufts, flushShadows,
-  hash, kinds, KIND_GRASS, noise, pendingShadows, pix, plot, rampOf, rgb, shadeEdges, STILL, WIND_FPS, zb,
+  applyShadows, bakedPix, bakedZ, bakeOcclusion, bayerAt, box, castShadow, clamp, drawLeaves, drawTufts, flushShadows,
+  groundZ, H, hash, KIND_GRASS, kinds, noise, pendingShadows, pix, plot, rampOf, rgb, shadeEdges, shadowMask,
+  staticShadow, STILL, tint, W, WIND_FPS, zb,
 } from '../engine.js';
-import { bakeGround, finishBake } from '../game/scenes/common.js';
+import { bakeGround } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import {
   BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, PLANTER, ROW_END, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
@@ -22,12 +23,15 @@ import {
 import { bedPlants, bucket, charpai, scooter, toyBike, yardTree } from './props.js';
 
 /* ---------- colours ---------- */
-// terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
-const CREAM = [[206, 198, 182], [211, 203, 186], [216, 208, 190], [221, 213, 195]];
-const BAND_C = [[150, 156, 140], [155, 161, 144], [160, 166, 148], [165, 171, 152]];
-const CHIP_LIGHT = [242, 238, 228], CHIP_DARK = [156, 150, 142], CHIP_RUST = [186, 132, 106];
-const STRIP_C = rgb(98, 92, 88), SPOT_MARK = rgb(170, 88, 70);    // the strips, and the brick-scratched spots
-const CEMENT = [158, 154, 144];                                     // bare cement plaster: the boundary walls, slabs
+// terrazzo: small chips of marble in an ivory ground for the field, a warm sand band round it, thin strips between.
+// Light and warm in the sun; in shade (FLOOR_SHADE) still the same light floor, a closely spaced step down
+const CREAM = [[234, 225, 204], [238, 229, 208], [242, 233, 212], [245, 237, 217]];
+const BAND_C = [[206, 180, 148], [210, 184, 152], [214, 188, 156], [218, 192, 160]];
+const CHIP_LIGHT = [252, 249, 240], CHIP_DARK = [170, 162, 150], CHIP_RUST = [200, 138, 108], CHIP_GREEN = [146, 162, 136];
+const STRIP_C = rgb(150, 132, 110), SPOT_MARK = rgb(176, 78, 58);  // the strips, and the brick-scratched spots
+const FLOOR_SHADE = [[.86, .82, .87], [.74, .70, .80]];            // the floor's shade: cast, and deeper (two casts)
+const CEMENT = [158, 154, 144];                                     // bare cement: slabs, the tank's stand, the canopy
+const WASH = [234, 220, 180], WASH_RIM = [240, 230, 200];           // the boundary walls' pale yellow colour-wash, coping
 const WHITE = [234, 232, 224];                                      // the family's house, lime-white
 const LEFT_C = [168, 112, 92];                                      // the left-hand neighbours', a reddish brown
 const RIGHT_C = [192, 166, 164], RIGHT_FRAME = [112, 50, 48];       // the right-hand neighbours': grey-pink, dark red
@@ -36,9 +40,9 @@ const OXIDE = [[164, 108, 96], [169, 112, 99], [174, 116, 102]];        // the n
 const ROAD = [[128, 124, 120], [134, 130, 125], [140, 136, 130]], KERB = [[176, 168, 154], [182, 174, 160]];
 const GLASS = [44, 48, 62], GRILLE = [208, 210, 200], TANK = [52, 52, 58];
 const TEAL = [96, 176, 184], GREEN_WOOD = [64, 106, 66], PORCH_DOOR = [196, 188, 170], STEEL = [132, 138, 146];
-const CHIPSTONE = [172, 168, 160], GRILLE_METAL = [176, 182, 186], FRONT_C = [226, 222, 210];
+const CHIPSTONE = [172, 168, 160], GRILLE_METAL = [176, 182, 186], FRONT_C = WASH;
 const SOIL = [92, 70, 54];                                          // the planter's soil
-const CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(222, 220, 212), BIN_DUST = rgb(196, 194, 186);
+const CHALK = rgb(250, 249, 244), CHALK_DIM = rgb(234, 232, 224), BIN_DUST = rgb(222, 220, 212);
 
 /* ---------- layout, beyond what the physics needs (scaled by K, as geometry.js is) ---------- */
 const thing = name => OBSTACLES.find(o => o.name === name);
@@ -69,6 +73,8 @@ const DOOR_X = -3.4 * K;               // the front door, at the back of the por
 const RIGHT = { x0: HOUSE.x1, x1: ROW_END, d: 1.9 * K, ground: 2.45 * K, slab: .35 * K, cut: 3.2 * K };
 
 /* ---------- the ground ---------- */
+// which canvas pixels are the veranda's terrazzo (groundColor marks them), for its own, lighter shade
+const floor = new Uint8Array(W * H);
 const tone = (ramp, t, ix, iy, dither = .5) => rgb(...ramp[clamp(Math.floor(t * ramp.length + (bayerAt(ix, iy) - .5) * dither), 0, ramp.length - 1)]);
 function groundColor(x, y, ix, iy, i) {
   // nothing behind the boundary wall but the street (geometry.js GROUND): the neighbours' yard has no ground drawn
@@ -94,6 +100,7 @@ function groundColor(x, y, ix, iy, i) {
     const weave = (Math.floor((x + 20) / .2) + Math.floor((y + 20) / .2)) % 2;
     return rgb(...(edge ? [112, 76, 46] : weave ? [174, 130, 76] : [160, 118, 68]));
   }
+  floor[i] = 1;
   return terrazzo(x, y, ix, iy, fine);
 }
 // the veranda floor: pale terrazzo, a field of small chips set in cream, laid in large panels divided by thin dark
@@ -118,7 +125,7 @@ function terrazzo(x, y, ix, iy, fine) {
   const ramp = field ? CREAM : BAND_C, bx = Math.floor(ix / 3), by = Math.floor(iy / 2);
   if (hash(bx * 7 + 3, by * 13 + 5) < .5 && ix === bx * 3 + Math.floor(hash(bx, by + 99) * 3) && iy === by * 2 + Math.floor(hash(bx + 41, by) * 2)) {
     const pick = hash(bx + 7, by + 7);
-    return rgb(...(pick > .9 ? CHIP_RUST : pick > .6 ? CHIP_DARK : CHIP_LIGHT).map((c, k) => field ? c : c * .82 + ramp[0][k] * .18));
+    return rgb(...(pick > .92 ? CHIP_RUST : pick > .84 ? CHIP_GREEN : pick > .62 ? CHIP_DARK : CHIP_LIGHT).map((c, k) => field ? c : c * .82 + ramp[0][k] * .18));
   }
   // each panel a hair different, polished, with a soft cloud through it; a light dither only, so it stays calm
   const cell = field ? hash(Math.floor(px), Math.floor(py)) : .5;
@@ -156,9 +163,9 @@ function chalkGoal() {
 // the coping's top is WALL.h, the height a ball must clear to go over into their yard
 function boundaryWall() {
   const h = WALL.h, t = WALL_T;
-  box(WALL.x - t, WALL.y0, 0, WALL.x, SIDE_Y, h - .15, CEMENT, 21);
-  paint('x', WALL.x + .01, WALL.y0, SIDE_Y, 0, h - .15, weathered(CEMENT, 4, h - .15), 2);
-  box(WALL.x - t - .08, WALL.y0, h - .15, WALL.x + .08, SIDE_Y + .08, h, RIM, 22);
+  box(WALL.x - t, WALL.y0, 0, WALL.x, SIDE_Y, h - .15, WASH, 21);
+  paint('x', WALL.x + .01, WALL.y0, SIDE_Y, 0, h - .15, weathered(WASH, 4, h - .15), 2);
+  box(WALL.x - t - .08, WALL.y0, h - .15, WALL.x + .08, SIDE_Y + .08, h, WASH_RIM, 22);
   chalkGoal();
   wallShadow('x', WALL.x, WALL.y0, SIDE_Y, h - .35);
 }
@@ -337,7 +344,7 @@ function rightHouse() {
 function nearWall() {
   for (let y = WALL.y0; y < SIDE_Y; y += .3) {
     const h = NEAR_H * (.75 + noise(y * 1.3, 5) * .5);
-    box(FRONT_X, y, 0, FRONT_X + NEAR_T, Math.min(SIDE_Y, y + .3), h, CEMENT, 81 + y);
+    box(FRONT_X, y, 0, FRONT_X + NEAR_T, Math.min(SIDE_Y, y + .3), h, WASH, 81 + y);
     box(FRONT_X, y, h, FRONT_X + NEAR_T, Math.min(SIDE_Y, y + .3), h + .06, BRICK, 91 + y);
   }
 }
@@ -384,7 +391,7 @@ function frontWall() {
     const a = GATE.x1 + POST, b = x1 + NEAR_T, k = 43;
     box(a, y0, 0, b, y1, h - .1, FRONT_C, k);
     paint('y', y1 + .01, a, b, 0, h - .1, weathered(FRONT_C, k, h - .1), 3);
-    box(a, y0 - .06, h - .1, b, y1 + .06, h, RIM, k + 1);
+    box(a, y0 - .06, h - .1, b, y1 + .06, h, WASH_RIM, k + 1);
   }
   // the posts and the canopy stand at most .6 above the wall and .3 out from it, so they hide no more of the floor
   // than draw.test.js allows for
@@ -410,7 +417,7 @@ function planter() {
   box(x1 - t, y0, 0, x1, y1, h - .06, FRONT_C, 142);                   // the end at the gatepost
   paint('x', x1 + .01, y0, y1, 0, h - .06, weathered(FRONT_C, 142, h - .06), 1);
   // the coping round its top, the soil inside, and the plants
-  for (const [a, b, c, d] of [[x0, x1, y1 - t - .04, y1 + .04], [x0, x1, y0 - .04, y0 + t + .04], [x1 - t - .04, x1 + .04, y0 - .04, y1 + .04]]) box(a, c, h - .06, b, d, h, RIM, 143);
+  for (const [a, b, c, d] of [[x0, x1, y1 - t - .04, y1 + .04], [x0, x1, y0 - .04, y0 + t + .04], [x1 - t - .04, x1 + .04, y0 - .04, y1 + .04]]) box(a, c, h - .06, b, d, h, WASH_RIM, 143);
   box(x0, y0 + t, 0, x1 - t, y1 - t, soil, SOIL, 144);
   bedPlants(x0 + .3, x1 - t, y0 + t, y1 - t, soil, PLANTER.plants, 145);
   for (let x = x0 + .2; x <= x1; x += .45) castShadow(x, (y0 + y1) / 2, h * .6, .3);
@@ -428,6 +435,7 @@ function nextFrontWall() {
 
 /* ---------- bake and draw ---------- */
 export function bake() {
+  floor.fill(0);
   bakeGround(groundColor);
   leftHouse();
   familyHouse();
@@ -444,6 +452,23 @@ export function bake() {
   // a tree in the left-hand neighbours' yard behind the boundary wall, its crown over the wall; not solid
   yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
   finishBake();
+}
+// common.js finishBake, but the terrazzo's static shade is its own: a hard-edged step down that stays light and warm
+// (FLOOR_SHADE), where the engine's shade (applyShadows) would turn it a dull violet-grey. Everything else as usual
+function finishBake() {
+  pendingShadows.length = 0;
+  flushShadows();
+  bakeOcclusion();
+  staticShadow.set(shadowMask);
+  for (let i = 0; i < pix.length; i++) {
+    const s = shadowMask[i];
+    if (!s || !floor[i] || zb[i] !== groundZ[i]) continue;
+    tint(i, ...FLOOR_SHADE[s === 1 ? 0 : 1]);
+    shadowMask[i] = 0;
+  }
+  applyShadows(groundZ);
+  bakedPix.set(pix);
+  bakedZ.set(zb);
 }
 // the start of a frame: the baked veranda, ready for figures and the ball to draw over it
 export function beginFrame() {
