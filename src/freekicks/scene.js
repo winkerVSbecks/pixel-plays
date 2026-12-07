@@ -2,9 +2,9 @@
 // Three houses stand in a row on one building line along the top right. The family's, in the middle behind the
 // veranda, is the house in the family photograph: a white, flat-fronted modernist block read as a framed box, its
 // ground floor a porch, a ledge of potted plants over it, a full-width railed balcony between two bands of small-paned
-// windows, and a roof terrace with a tall thin railing. The left-hand neighbours' house, lower, plainer and
-// reddish-brown, carries the row on beyond the bare boundary wall with the goal chalked on it; what lies behind that
-// wall is their front yard. The right-hand
+// windows, and a roof terrace with a tall thin railing. A slender tree grows in the veranda in front of it. The
+// left-hand neighbours' house, lower, plainer and reddish-brown, carries the row on beyond the bare boundary wall with
+// the goal chalked on it; what lies behind that wall is their front yard, with a tree in it. The right-hand
 // neighbours' house, grey-pink with a deep cantilevered balcony slab, is past the low cut-away wall on the near side,
 // cut away as low as the wall is, so it never hides the taker or the ball. Along the bottom left, the low front wall
 // to the street has a wide grille gate and a narrow one between chunky stone-chip gateposts under a small canopy.
@@ -17,7 +17,7 @@ import {
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import { BINS, FRONT_X, GOAL, K, NEAR, NEXT, OBSTACLES, SPOTS, WALL, WALL_T } from './geometry.js';
-import { potPlant, scooter, tulsiStand } from './props.js';
+import { potPlant, scooter, slenderTree, tulsiStand, yardTree } from './props.js';
 
 /* ---------- colours ---------- */
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
@@ -407,6 +407,11 @@ export function bake() {
   frontWall();
   scooter(SCOOTER);
   tulsiStand(TULSI);
+  // the slender tree in the veranda by the house front, rising past the balcony, and a tree in the left-hand
+  // neighbours' yard behind the boundary wall, its crown over the wall. Neither is solid, and the veranda's tree
+  // stands clear of every kick's line
+  slenderTree(-1.6 * K, WALL.y0 + .45 * K, 6.2 * K, 7);
+  yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
   // two pots on the front wall's coping
   const top = PARAPET_BOX.h, onWall = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
   potPlant(-3.6 * K, onWall, .26 * K, 3, top);
