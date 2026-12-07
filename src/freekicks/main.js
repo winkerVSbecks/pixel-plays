@@ -2,9 +2,9 @@
 // The render target is made first, so the scene bakes into the page's canvas.
 import './screen.js';
 import './page.js';
-import { ctx, fit, image, pix, zb, bakedPix, bakedZ } from '../engine.js';
+import { ctx, fit, image } from '../engine.js';
 import { loadAnalytics } from '../analytics.js';
-import { bake } from './scene.js';
+import { bake, beginFrame, endFrame } from './scene.js';
 import { reseed, rng } from './rng.js';
 
 // the game's state. time is the game clock in seconds; frozen stops the frame loop moving it (tests step by hand)
@@ -14,8 +14,8 @@ function update(dt) {
   F.time += dt;
 }
 function draw() {
-  pix.set(bakedPix);
-  zb.set(bakedZ);
+  beginFrame();
+  endFrame(F.time);
   ctx.putImageData(image, 0, 0);
 }
 
