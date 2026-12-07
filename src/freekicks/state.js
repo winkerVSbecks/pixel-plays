@@ -5,10 +5,20 @@
 //   spot    the spot the taker waits at when no kick is playing (an index into SPOTS)
 //   kick    the kick playing, or the last one played, or null: see startKick()
 //   marks   chalk-dust marks left on the wall by earlier kicks: { y, z } (the current kick's comes from its plan)
+//   turn    the player's turn between kicks, aim, power, strike (turn.js); lastTurn, the one that made the kick
+//   walk    where the taker stands and steps between kicks (walker.js)
+//   pending a locked kick waiting for the taker to stand still at the top of his run-up, or null
+//   steer   an aim key held: -1, 0 or 1 (towards -y or +y along the wall)
 import { launch } from './kick.js';
 import { planBall } from './ball.js';
+import { SPOTS } from './geometry.js';
+import { stanceAt, walkerAt } from './walker.js';
 
-export const F = { time: 0, frozen: false, paused: false, spot: 0, kick: null, marks: [] };
+export const F = {
+  time: 0, frozen: false, paused: false, spot: 0, kick: null, marks: [],
+  turn: { stage: 'aim', aim: 0, t0: 0, power: null, strike: null }, lastTurn: null,
+  walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0,
+};
 
 // the kick's timeline, in seconds from the start of the run-up: the taker's boot meets the ball at STRIKE
 export const STRIKE = .8;
@@ -17,15 +27,18 @@ export const MAX_MARKS = 8;
 
 /* a kick, from the moment the taker starts his run-up (t0, on the game clock):
    { t0, spot, aim, power, strike, launch, plan }
-   launch is kick.js's flight; plan is ball.js's whole path, the flight and everything after it */
+   launch is kick.js's flight; plan is ball.js's whole path, the flight and everything after it. turn.js adds over
+   (skipped to its end) and handed (the taker handed back to the walker) */
 export function makeKick({ spot = 0, aim = 0, power = .5, strike = 0 } = {}, t0 = 0) {
   const k = launch({ spot, aim, power, strike });
   return { t0, spot, aim: k.aim, power: k.power, strike: k.strike, launch: k, plan: planBall(k) };
 }
+// has kick k's ball hit the wall yet (or been skipped to its end)?
+export const marked = (k, time) => !!k.plan.mark && (k.over || time - k.t0 - STRIKE >= k.plan.mark.t);
 // start a kick now. The last kick's wall mark stays on the wall, if it got that far
 export function startKick(S, params) {
   const last = S.kick;
-  if (last && last.plan.mark && S.time - last.t0 - STRIKE >= last.plan.mark.t) {
+  if (last && marked(last, S.time)) {
     S.marks.push(last.plan.mark);
     if (S.marks.length > MAX_MARKS) S.marks.shift();
   }

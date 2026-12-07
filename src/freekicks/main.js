@@ -10,10 +10,13 @@ import { F, resetKick, startKick } from './state.js';
 import { clockOf, update as advanceState } from './update.js';
 import { drawFrame } from './draw.js';
 import { ballOf } from './ball.js';
+import { playOn } from './turn.js';
+import './input.js';
 
-// the game's state is F (state.js): the clock, the kick playing and the marks on the wall
+// the game's state is F (state.js): the clock, the kick playing, the marks on the wall and the player's turn
 function update(dt) {
   advanceState(F, dt);
+  playOn(F, dt);
 }
 function draw() {
   drawFrame(F);

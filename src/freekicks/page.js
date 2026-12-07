@@ -1,5 +1,5 @@
 // The page chrome around Veranda Freekicks: the Controls, Rules and About popups and the music (shell.js).
-// The controls and rules are placeholders until the kick is in.
+// The rules are placeholders until the session is in.
 import { mount } from '../shell.js';
 
 const ABOUT = [
@@ -13,7 +13,10 @@ mount({
   music: '../cricket.mp3',
   about: ABOUT,
   controls: [
-    ['Kick:', 'Space, Enter, click or tap, three times: once to aim, once for power, once for where the boot meets the ball.'],
+    ['Aim:', 'Left and Right (or A and D) slide the marker along the wall. Space or Enter locks it.'],
+    ['Power:', 'press again as the bar fills. The yellow band puts the ball in the top bins; the red top clears the wall.'],
+    ['Strike:', 'press again as the marker crosses the ball. The middle goes straight, the yellow sides bend it (struck on the right it bends left), the red edges shank it.'],
+    ['Skip:', 'once the ball is loose, press to see the next kick.'],
   ],
   rules: [
     'Take 10 freekicks, two from each of five spots, at a goal chalked on the veranda wall.',

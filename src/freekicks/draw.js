@@ -7,7 +7,9 @@ import { drawBody } from '../game/figures.js';
 import { ballOf } from './ball.js';
 import { BALL_R, SPOTS, WALL } from './geometry.js';
 import { beginFrame, endFrame } from './scene.js';
-import { PALETTE, takerAt } from './taker.js';
+import { drawGuides } from './guides.js';
+import { marked } from './state.js';
+import { PALETTE, takerAt, walkerBody } from './taker.js';
 import { clockOf } from './update.js';
 
 // the ball: a white football with dark patches, a light rim so it holds against the grey wall and the shade
@@ -99,12 +101,20 @@ function thumpFlash(e, age) {
 /* ---------- a frame ---------- */
 // the moment S is at: the taker, the ball and the marks, between beginFrame and endFrame
 export function drawPlay(S) {
-  const k = S.kick, { s, tb } = clockOf(S);
+  const k = S.kick, { s, tb, phase } = clockOf(S);
   for (const m of S.marks) wallMark(m);
-  if (k && k.plan.mark && tb >= k.plan.mark.t) {
+  if (k && marked(k, S.time)) {
     const age = tb - k.plan.mark.t;
     wallMark(k.plan.mark, clamp(1 - age / .6, 0, 1));
     wallPuff(k.plan.mark, age);
+  }
+  // between kicks, with a walker (the game, not the stories), he stands or steps at the top of his run-up and a
+  // fresh ball waits on the spot
+  if (S.walk && (!k || phase === 'done')) {
+    drawBody(walkerBody(S.walk, S.time), PALETTE, dynamicAdd);
+    const b = { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false };
+    if (drawBall(b)) ballShadow(b);
+    return;
   }
   const spot = k ? k.launch.spot : SPOTS[S.spot];
   drawBody(k ? takerAt(spot, k.aim, k.strike, s) : takerAt(spot, 0, 0, 0), PALETTE, dynamicAdd);
@@ -112,8 +122,9 @@ export function drawPlay(S) {
   if (b.gone) return;
   if (drawBall(b)) ballShadow(b);
 }
-// drawn over the finished frame: the flash of a knock
+// drawn over the finished frame: the flash of a knock, and the guides for the player's turn
 export function drawOverlay(S) {
+  drawGuides(S);
   const k = S.kick;
   if (!k) return;
   const { tb } = clockOf(S);

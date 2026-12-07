@@ -1,0 +1,46 @@
+// Input for Veranda Freekicks: keys, the mouse and touch, mapped onto the player's turn (turn.js). A kick is three
+// presses of the same button: aim, power, strike.
+//   Keyboard: Left and Right (or A and D) slide the aim along the wall; Space or Enter is the press. 1 to 5 change
+//     the spot (temporary, see below).
+// Once the ball is loose, the press skips to the end of the kick instead. Nothing reaches the game while a popup is
+// open.
+import './screen.js';
+import { F } from './state.js';
+import { press, setSpot } from './turn.js';
+
+const isPressKey = e => e.code === 'Space' || e.key === ' ' || e.key === 'Enter';
+// screen left along the wall is +y
+const STEER = { ArrowLeft: 1, KeyA: 1, ArrowRight: -1, KeyD: -1 };
+const held = new Map();      // steering keys held now, by code, in the order pressed: the last one wins
+const steerNow = () => { F.steer = held.size ? [...held.values()].pop() : 0; };
+
+const blocked = () => !!document.querySelector('dialog[open]');
+/* keys work wherever focus is on the page, except in a text field or on a link. Space belongs to the game outside a
+   popup: it never scrolls and never presses a focused button (the browser presses a button on Space's keyup, so that
+   is cancelled too). Enter on a button still presses it */
+let spaceTaken = false;
+addEventListener('keydown', e => {
+  if (blocked() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, a')) return;
+  if (STEER[e.code] != null) {
+    e.preventDefault();
+    held.delete(e.code); held.set(e.code, STEER[e.code]); steerNow();
+    return;
+  }
+  // TEMPORARY until the session task sets the spots: 1 to 5 choose the spot, so every spot can be played
+  const digit = /^Digit([1-5])$/.exec(e.code);
+  if (digit) { setSpot(F, Number(digit[1]) - 1); return; }
+  if (!isPressKey(e)) return;
+  if (e.key === 'Enter' && e.target.closest('button')) return;
+  e.preventDefault();
+  if (e.key !== 'Enter') spaceTaken = true;
+  if (e.repeat) return;
+  press(F);
+});
+addEventListener('keyup', e => {
+  if (held.delete(e.code)) steerNow();
+  if (spaceTaken && (e.code === 'Space' || e.key === ' ')) { spaceTaken = false; e.preventDefault(); }
+});
+const letGo = () => { held.clear(); steerNow(); };
+addEventListener('blur', letGo);
+// a popup opening lets go of the keys too (its keyup goes to the popup)
+new MutationObserver(() => { if (blocked()) letGo(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
