@@ -14,7 +14,7 @@ function* kicks() {
   }
 }
 const depthIn = (o, p) => {
-  const c = { x: Math.max(o.x0, Math.min(o.x1, p.x)), y: Math.max(o.y0, Math.min(o.y1, p.y)), z: Math.max(0, Math.min(o.h, p.z)) };
+  const c = { x: Math.max(o.x0, Math.min(o.x1, p.x)), y: Math.max(o.y0, Math.min(o.y1, p.y)), z: Math.max(o.z0 ?? 0, Math.min(o.h, p.z)) };
   return BALL_R - Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
 };
 

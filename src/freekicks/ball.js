@@ -4,7 +4,7 @@
 // over a wall. No DOM and no engine: it runs in Node.
 //
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
-import { BALL_R, FRONT_X, GRAVITY, K, NEAR, NEXT, OBSTACLES, WALL } from './geometry.js';
+import { BALL_R, CANOPY_BOX, FRONT_X, GATES, GRAVITY, K, NEAR, NEXT, OBSTACLES, POSTS, WALL, WALL_POTS } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
 import { pixelsSeen, seenShare } from './view.js';
 
@@ -25,9 +25,14 @@ const KICK_OUT = 1.6 * ROLL;    // while the low front wall hides most of a roll
 const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
 // everything solid the loose ball can meet, as boxes from the floor up to h: the physics' obstacles, the boundary
 // wall (kick.js's WALL_BOX, the same box its flight is judged against), the family's house front along y = WALL.y0,
-// the near neighbours' cut-away wall, and the left-hand neighbours' house behind the boundary wall
+// the near neighbours' cut-away wall, the left-hand neighbours' house behind the boundary wall, and on the front wall
+// its gateposts, the canopy over the middle one and the two grille gates (a box from z0 up, the canopy; the rest
+// stand on the floor)
 export const SOLIDS = [
   ...OBSTACLES,
+  ...POSTS,
+  ...GATES,
+  CANOPY_BOX,
   WALL_BOX,
   { kind: 'box', name: 'house', x0: -100, x1: FRONT_X + NEAR.t, y0: -100, y1: WALL.y0, h: 100 },
   { kind: 'box', name: 'near', x0: FRONT_X, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, h: NEAR.h },
@@ -54,11 +59,21 @@ const tucked = p => seenShare(p, BALL_R, PROPS) < 2 / 3;
 // until it is about a unit out from its foot, and in the corner the near neighbours' wall adds to it. While they hide
 // more than half of it, the floor there kicks the ball back out (a push away from the walls it is near, stronger
 // than rolling slows it), so it never comes to rest out of sight
-const LOW_WALLS = [PARAPET, SOLIDS.find(o => o.name === 'near')];
+// This is measured pixel by pixel (view.js pixelsSeen) against everything along those walls as the scene draws it:
+// the gateposts and the canopy, the grille gates, the potted plants on the coping, and the near wall at the top of
+// its ragged broken-brick edge (scene.js nearWall: up to a quarter over NEAR.h, and the brick on that)
+const onCoping = (PARAPET.y0 + PARAPET.y1) / 2;
+export const LOW_WALLS = [
+  PARAPET, ...POSTS, ...GATES, CANOPY_BOX,
+  { ...SOLIDS.find(o => o.name === 'near'), name: 'near top', h: NEAR.h * 1.25 + .06 },
+  ...WALL_POTS.map(({ x, r }) => ({ kind: 'box', name: 'wall pot', x0: x - 1.2 * r, x1: x + 1.2 * r, y0: onCoping - 1.2 * r, y1: onCoping + 1.2 * r, z0: PARAPET.h, h: PARAPET.h + 2.8 * r })),
+];
+const nearLow = p => p.y > PARAPET.y0 - 3 || p.x > FRONT_X - 2;
+export const lowWallsShare = p => pixelsSeen(p, BALL_R, LOW_WALLS) / Math.max(1, pixelsSeen(p, BALL_R, []));
 function kickOut(p, v) {
-  if (seenShare(p, BALL_R, LOW_WALLS) >= 5 / 9) return false;
-  if (p.y > PARAPET.y0 - 2) v.y -= KICK_OUT * DT;
-  if (p.x > FRONT_X - 1.5) v.x -= KICK_OUT * DT;
+  if (!nearLow(p) || lowWallsShare(p) >= .7) return false;
+  if (p.y > PARAPET.y0 - 3) v.y -= KICK_OUT * DT;
+  if (p.x > FRONT_X - 2) v.x -= KICK_OUT * DT;
   return true;
 }
 
@@ -71,12 +86,13 @@ const flightV = (k, t) => ({ x: k.v.x, y: k.v.y + k.side * t, z: k.v.z - GRAVITY
 // near: give the normal of the nearest point even when not touching (kick.js finds a hit by the distance across the
 // floor alone, so a ball grazing a top edge can end its flight a hair short of touching it here)
 function contact(o, p, near = false) {
-  const c = { x: clamp(p.x, o.x0, o.x1), y: clamp(p.y, o.y0, o.y1), z: clamp(p.z, 0, o.h) };
+  const z0 = o.z0 ?? 0, c = { x: clamp(p.x, o.x0, o.x1), y: clamp(p.y, o.y0, o.y1), z: clamp(p.z, z0, o.h) };
   const d = { x: p.x - c.x, y: p.y - c.y, z: p.z - c.z }, dist = Math.hypot(d.x, d.y, d.z);
   if (dist >= BALL_R && !near) return null;
   if (dist > 1e-9) return { n: { x: d.x / dist, y: d.y / dist, z: d.z / dist }, depth: Math.max(0, BALL_R - dist) };
   // the centre got inside: out by the nearest face
   const faces = [[p.x - o.x0, -1, 0, 0], [o.x1 - p.x, 1, 0, 0], [p.y - o.y0, 0, -1, 0], [o.y1 - p.y, 0, 1, 0], [o.h - p.z, 0, 0, 1]];
+  if (z0 > 0) faces.push([p.z - z0, 0, 0, -1]);
   faces.sort((a, b) => a[0] - b[0]);
   const [gap, x, y, z] = faces[0];
   return { n: { x, y, z }, depth: gap + BALL_R };

@@ -128,3 +128,51 @@ test('over the wall, the ball is gone only once not one pixel of it would show, 
   }
   assert.ok(n > 100);
 });
+
+// the share of a ball at b the camera sees over the baked veranda, pixel by pixel as the engine draws it: its pixels
+// in front of whatever is baked there, of all its pixels on the canvas above the floor's level
+function sceneShare(b) {
+  const p = eng.project(b.x, b.y, b.z), rp = BALL_R * eng.S;
+  let seen = 0, all = 0;
+  for (let iy = Math.floor(p.sy - rp); iy <= Math.ceil(p.sy + rp); iy++) for (let ix = Math.floor(p.sx - rp); ix <= Math.ceil(p.sx + rp); ix++) {
+    if (ix < 0 || iy < 0 || ix >= eng.W || iy >= eng.H) continue;
+    const dx = (ix + .5 - p.sx) / rp, dy = (iy + .5 - p.sy) / rp, nn = dx * dx + dy * dy;
+    if (nn > 1) continue;
+    const nz = Math.sqrt(1 - nn);
+    if (b.z + BALL_R * (nz * eng.SIN - dy * eng.COS) < 0) continue;
+    all++;
+    if (p.d + BALL_R * nz > eng.bakedZ[iy * eng.W + ix]) seen++;
+  }
+  return all ? seen / all : 0;
+}
+
+// measured on the drawn veranda, not the physics' boxes: the gateposts, their canopy, the grille gates, the pots on
+// the front wall and the near neighbours' ragged wall top all hide a ball as much as the boxes do
+test('over seeded random kicks, every resting ball shows at least half its pixels over the drawn veranda', async () => {
+  const { mulberry32 } = await import('../../src/random.js');
+  const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+  let n = 0;
+  const bad = [];
+  for (const seed of [11, 12, 13, 14]) {
+    const r = mulberry32(seed);
+    for (let i = 0; i < 400; i++) {
+      const spot = Math.floor(r() * SPOTS.length), aim = AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power = r(), strike = r() * 2 - 1;
+      const plan = planBall(launch({ spot, aim, power, strike }));
+      if (plan.tRest == null) continue;
+      n++;
+      const b = ballOf(plan, plan.tRest), seen = sceneShare(b);
+      if (seen < .5) bad.push(`seed ${seed} #${i}: spot ${spot}, aim ${aim.toFixed(2)}, power ${power.toFixed(3)}, strike ${strike.toFixed(3)} rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) ${(seen * 100).toFixed(0)}% in view`);
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(n > 800);
+});
+
+test('the review\'s examples rest in view: behind the left gatepost, and behind the near corner post', () => {
+  for (const params of [{ spot: 4, aim: -4.39, power: .498, strike: .258 }, { spot: 0, aim: 7.86, power: .613, strike: -.539 }]) {
+    const plan = planBall(launch(params));
+    if (plan.tRest == null) continue;
+    const b = ballOf(plan, plan.tRest);
+    assert.ok(sceneShare(b) >= .5, `${JSON.stringify(params)} rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) ${(sceneShare(b) * 100).toFixed(0)}% in view`);
+  }
+});

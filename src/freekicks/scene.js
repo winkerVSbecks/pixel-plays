@@ -16,7 +16,9 @@ import {
 } from '../engine.js';
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
-import { BINS, FRONT_X, GOAL, K, NEAR, NEXT, OBSTACLES, SPOTS, WALL, WALL_T } from './geometry.js';
+import {
+  BINS, CANOPY, FRONT_X, WALL_POTS, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
+} from './geometry.js';
 import { potPlant, scooter, slenderTree, tulsiStand, yardTree } from './props.js';
 
 /* ---------- colours ---------- */
@@ -44,11 +46,7 @@ const SCOOTER = OBSTACLES.find(o => o.name === 'scooter'), TULSI = OBSTACLES.fin
 const NEAR_T = NEAR.t, NEAR_H = NEAR.h;
 const SIDE_Y = PARAPET_BOX.y1;         // the front wall's outer face (bottom left), the street beyond
 const EDGE_X = FRONT_X + 1.1 * K, EDGE_Y = SIDE_Y + 2 * K; // where the neighbours' floor and the street fade out
-// the gates in the front wall's middle, clear of every spot's line of sight, so no post hides a spot or the taker
-// standing on it: the wide one for the scooter, x0 to x1, then a chunky pier under a canopy slab, the narrow one and
-// a slimmer post
-const GATE = { x0: 1.5 * K, x1: 3.1 * K };
-const PIER = .7 * K, POST = .4 * K, WICKET = .7 * K;        // the middle pier's, the end posts' and the narrow gate's widths
+// the gates in the front wall's middle (geometry.js GATE, PIER, POST, WICKET), clear of every spot's line of sight
 const FLOOR = { x1: FRONT_X, y1: PARAPET_BOX.y0 }; // the floor's open edges
 const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge band's width, and the strips
 // the family's house: its front frame on y = WALL.y0, from the left-hand neighbours' to past the near neighbours'
@@ -385,14 +383,14 @@ function frontWall() {
   }
   // the posts and the canopy stand at most .6 above the wall and .3 out from it, so they hide no more of the floor
   // than draw.test.js allows for
-  const ph = h + .45, py0 = y0 - .1, py1 = y1 + .1;
+  const ph = h + RISE, py0 = y0 - OUT, py1 = y1 + OUT, c = CANOPY.over;
   chipPost(p1 - POST, p1, py0, py1, ph, 44);
   chipPost(GATE.x0 - PIER, GATE.x0, py0, py1, ph, 45);
   chipPost(GATE.x1, GATE.x1 + POST, py0, py1, ph, 46);
   // the canopy over the middle pier, a thin slab standing out all round it
-  box(GATE.x0 - PIER - .2, py0 - .2, ph, GATE.x0 + .2, py1 + .2, ph + .14, CEMENT, 47);
-  grilleGate(GATE.x0 + .02, GATE.x1 - .02, y, h + .25 * K, false);
-  grilleGate(p1 + .02, GATE.x0 - PIER - .02, y, h + .25 * K, true);
+  box(GATE.x0 - PIER - c, py0 - c, ph, GATE.x0 + c, py1 + c, ph + CANOPY.t, CEMENT, 47);
+  grilleGate(GATE.x0 + .02, GATE.x1 - .02, y, GATE_H, false);
+  grilleGate(p1 + .02, GATE.x0 - PIER - .02, y, GATE_H, true);
   for (let x = x0; x <= x1; x += .45) castShadow(x, y, h * .6, .3);
 }
 
@@ -414,8 +412,7 @@ export function bake() {
   yardTree(NEXT.x - 1.2 * K, WALL.y0 + 3.6 * K, 4.6 * K, 9);
   // two pots on the front wall's coping
   const top = PARAPET_BOX.h, onWall = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
-  potPlant(-3.6 * K, onWall, .26 * K, 3, top);
-  potPlant(-1.3 * K, onWall, .24 * K, 5, top);
+  for (const p of WALL_POTS) potPlant(p.x, onWall, p.r, p.seed, top);
   finishBake();
 }
 // the start of a frame: the baked veranda, ready for figures and the ball to draw over it

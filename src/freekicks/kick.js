@@ -1,7 +1,7 @@
 // A free kick's flight, worked out whole at the moment of the kick: no DOM and no engine, so it runs in Node.
 // launch() takes the three presses and returns the kick: its path (ballAt) and how it ended. The flight has no drag:
 // a steady pace towards the wall, gravity, and a steady sideways push from the spin that bends it.
-import { BALL_R, GRAVITY, K, OBSTACLES, SPOTS, WALL, WALL_T } from './geometry.js';
+import { BALL_R, GATES, GRAVITY, K, OBSTACLES, POSTS, SPOTS, WALL, WALL_T } from './geometry.js';
 
 // Power sets pace and height. The height is the ball's centre where it meets the wall's plane, if nothing stops it:
 // from below the floor at no power (it lands short) to over the top of the wall at full power. Lengths scale with the
@@ -45,7 +45,7 @@ export const powerForHeight = h => clamp((h - LOW) / (WALL.h + HIGH_OVER - LOW),
    Returns { spot, aim, power, strike, shank, p0, v, side, t, end, bend }: the ball starts at p0 with velocity v, and
    side is its steady sideways acceleration (along y). t is when the flight ends; end says how:
      { how: 'wall', at }       on the wall's face, at { x, y, z } (the ball's centre; score.js judges the goal)
-     { how: 'obstacle', at, obstacle }   hit the scooter, the tulsi stand or the front wall first
+     { how: 'obstacle', at, obstacle }   hit the scooter, the tulsi stand, the front wall or one of its gateposts or gates first
      { how: 'short', at }      came down on the floor before the wall
      { how: 'over', at }       cleared the top of the wall (gone)
      { how: 'wide', at }       went past the end of the wall (gone)
@@ -136,11 +136,14 @@ function firstTouch(kick, tStart, tEnd, test) {
   }
   return null;
 }
+// what a flight can meet on its way: the obstacles, and the front wall's gateposts and grille gates (they stand a
+// little proud of its faces and above its top, so a shank into the front wall can meet one first)
+const IN_THE_WAY = [...OBSTACLES, ...POSTS, ...GATES];
 // the first moment before tEnd the ball meets an obstacle, to within a hair, or null
 function obstacleBefore(kick, tEnd) {
   for (let t = STEP; t < tEnd + STEP; t += STEP) {
     const tt = Math.min(t, tEnd), p = flight(kick, tt);
-    const o = OBSTACLES.find(o => touches(o, p));
+    const o = IN_THE_WAY.find(o => touches(o, p));
     if (!o) continue;
     let a = tt - STEP, b = tt;
     for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (touches(o, flight(kick, m))) b = m; else a = m; }

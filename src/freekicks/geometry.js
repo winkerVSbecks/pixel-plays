@@ -60,3 +60,26 @@ export const NEXT = { x: WALL.x - .5, d: 3.6 * K, y0: WALL.y0 - 2.2 * K, y1: WAL
 // a football, drawn a little large so it reads; gravity as cricket's
 export const BALL_R = .25 * K;
 export const GRAVITY = 12 * K;
+
+// the front wall's gates and posts (the scene draws them from these; ball.js adds them to what the ball meets and
+// what hides it). In the wall's middle: the wide gate GATE.x0 to x1, a chunky stone-chip pier PIER wide under a
+// canopy slab, the narrow gate WICKET wide, and a slimmer post POST wide at each end. The posts rise RISE above the
+// wall and stand OUT past both its faces; the canopy slab, CANOPY.t thick, stands CANOPY.over past the pier all round.
+// The grille gates are GATE_H high
+const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
+export const GATE = { x0: 1.5 * K, x1: 3.1 * K };
+export const PIER = .7 * K, POST = .4 * K, WICKET = .7 * K, RISE = .45, OUT = .1, GATE_H = PARAPET.h + .25 * K;
+export const CANOPY = { over: .2, t: .14 };
+const P1 = GATE.x0 - PIER - WICKET, PH = PARAPET.h + RISE, PY0 = PARAPET.y0 - OUT, PY1 = PARAPET.y1 + OUT;
+const pier = (name, x0, x1) => ({ kind: 'box', name, x0, x1, y0: PY0, y1: PY1, h: PH });
+// the three posts, as boxes from the floor: the narrow gate's far post, the middle pier, the wide gate's far post
+export const POSTS = [pier('gatepost', P1 - POST, P1), pier('gatepost', GATE.x0 - PIER, GATE.x0), pier('gatepost', GATE.x1, GATE.x1 + POST)];
+// the canopy over the pier (a box from z0 up to h), and the two grille gates (as boxes the width of their bars)
+export const CANOPY_BOX = { kind: 'box', name: 'canopy', x0: GATE.x0 - PIER - CANOPY.over, x1: GATE.x0 + CANOPY.over, y0: PY0 - CANOPY.over, y1: PY1 + CANOPY.over, z0: PH, h: PH + CANOPY.t };
+const MID = (PARAPET.y0 + PARAPET.y1) / 2;
+export const GATES = [
+  { kind: 'box', name: 'gate', x0: GATE.x0 + .02, x1: GATE.x1 - .02, y0: MID - .05, y1: MID + .05, h: GATE_H },
+  { kind: 'box', name: 'gate', x0: P1 + .02, x1: GATE.x0 - PIER - .02, y0: MID - .05, y1: MID + .05, h: GATE_H },
+];
+// the two potted plants on the front wall's coping, along x (r: the pot's size, as props.js potPlant takes it)
+export const WALL_POTS = [{ x: -3.6 * K, r: .26 * K, seed: 3 }, { x: -1.3 * K, r: .24 * K, seed: 5 }];

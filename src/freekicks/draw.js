@@ -119,6 +119,9 @@ function thumpFlash(e, age) {
 }
 
 /* ---------- a frame ---------- */
+// for measuring scripts only: with show.ball false the frame is drawn without the ball (or its shadow), so the depth
+// buffers of two frames differ exactly in the ball's visible pixels
+export const show = { ball: true };
 // the moment S is at: the taker, the ball and the marks, between beginFrame and endFrame
 export function drawPlay(S) {
   const k = S.kick, { s, tb, phase } = clockOf(S);
@@ -134,13 +137,13 @@ export function drawPlay(S) {
   if (S.walk && (!k || phase === 'done')) {
     drawBody(walkerBody(S.walk, S.time), PALETTE, dynamicAdd);
     const b = k && !k.cleared ? ballOf(k.plan, Math.min(tb, planEnd(k.plan))) : { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false };
-    if (!b.gone && drawBall(b)) ballShadow(b);
+    if (!b.gone && show.ball && drawBall(b)) ballShadow(b);
     return;
   }
   const spot = k ? k.launch.spot : SPOTS[S.spot];
   drawBody(k ? takerAt(spot, k.aim, k.strike, s) : takerAt(spot, 0, 0, 0), PALETTE, dynamicAdd);
   const b = k ? ballOf(k.plan, tb) : { ...spot, z: BALL_R, rolled: 0, gone: false };
-  if (b.gone) return;
+  if (b.gone || !show.ball) return;
   if (drawBall(b)) ballShadow(b);
 }
 // drawn over the finished frame: the flash of a knock, and the guides for the player's turn
