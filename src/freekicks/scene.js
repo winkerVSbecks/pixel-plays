@@ -12,7 +12,7 @@ import {
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { paint, plaster, wallShadow } from '../game/scenes/houses.js';
 import { BINS, GOAL, K, OBSTACLES, SPOTS, WALL } from './geometry.js';
-import { potPlant, scooter, tulsiStand } from './props.js';
+import { cooler, moneyPlant, potPlant, scooter, tulsiStand, washing } from './props.js';
 
 /* ---------- colours ---------- */
 // terrazzo: chips of marble in cream cement for the field, a grey-green band round it, thin dark strips between
@@ -70,6 +70,12 @@ function groundColor(x, y, ix, iy, i) {
   }
   // the near neighbours' veranda over their wall: red oxide, as most were then
   if (x > FRONT_X) return tone(OXIDE, .5 + (noise(x * .7, y * .7) - .5) * .4, ix, iy);
+  // a coir doormat on the step's foot outside the door
+  if (Math.abs(x - DOOR_X) < .45 * K && y > WALL.y0 + .5 * K && y < WALL.y0 + .95 * K) {
+    const edge = Math.abs(x - DOOR_X) > .38 * K || y > WALL.y0 + .89 * K || y < WALL.y0 + .56 * K;
+    const weave = (Math.floor((x + 20) / .2) + Math.floor((y + 20) / .2)) % 2;
+    return rgb(...(edge ? [112, 76, 46] : weave ? [174, 130, 76] : [160, 118, 68]));
+  }
   return terrazzo(x, y, ix, iy, fine);
 }
 // the veranda floor: pale terrazzo, a field of small chips set in cream, laid in large panels divided by thin dark
@@ -215,6 +221,7 @@ function familyHouse() {
   box(b0 - .04, by - .1, f + railH, b1 + .04, by, f + railH + .08, RAILING, 20);
   box(b0 - .04, y, f + railH, b0 + .06, by, f + railH + .08, RAILING, 21);
   box(b1 - .06, y, f + railH, b1 + .04, by, f + railH + .08, RAILING, 22);
+  washing(b0 + .2, b1 - .2, by, f + railH);
   tank(x1 - 1.1 * K, y - d * .55, top);
 }
 // the near neighbours' wall along the near side, cut away low so it never hides the taker, a spot or the ball:
@@ -257,6 +264,9 @@ export function bake() {
   frontWall();
   scooter(SCOOTER);
   tulsiStand(TULSI);
+  // the dressing, along the house front and out of the ball's way
+  moneyPlant(DOOR_X + .95 * K, WALL.y0, 11);
+  cooler(WINDOWS[0], WALL.y0, .55 * K);
   const top = PARAPET_BOX.h, onWall = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
   potPlant(-3.6 * K, onWall, .26 * K, 3, top);
   potPlant(-1.3 * K, onWall, .24 * K, 5, top);

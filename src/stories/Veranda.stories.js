@@ -1,5 +1,7 @@
-// The veranda, Veranda Freekicks' scene (freekicks/scene.js): empty, the goal chalked on the house wall, the
-// pillars, the parapet and gate, the pots swaying, and the five spots marked on the floor. No taker, no ball.
+// The veranda, Veranda Freekicks' scene (freekicks/scene.js): empty. A 1990s Delhi house's terrazzo veranda, the goal
+// chalked on the boundary wall with the neighbours' house over it, the family's two-storey house, the parked scooter
+// and the tulsi on its stand, the front wall and gate, the plants swaying, and the five spots marked on the floor.
+// No taker, no ball.
 import { createTarget, ctx, H, image, STILL, useTarget, W } from '../engine.js';
 import { bake, drawGround } from '../freekicks/scene.js';
 
@@ -10,7 +12,7 @@ export default {
 const empty = ({ time, scale, wind }) => {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'The empty veranda: a red-oxide floor, a goal chalked on the blue house wall with a square in each top corner, two pillars, a parapet with pots and a gate, and five faint spots on the floor');
+  canvas.setAttribute('aria-label', 'The empty veranda of a 1990s Delhi house: a pale terrazzo floor, a goal chalked on the grey boundary wall with a square in each top corner and the neighbours\' house showing over it, the family\'s two-storey house with washing on the balcony, a parked blue scooter, a tulsi plant on its stand, a low front wall with an iron gate, and five spots scratched on the floor');
   canvas.style.cssText = `display: block; width: ${W * scale}px; height: ${H * scale}px; image-rendering: pixelated;`;
   const target = createTarget(canvas);
   useTarget(target);
@@ -35,7 +37,7 @@ export const Veranda = {
   argTypes: {
     time: { control: { type: 'range', min: 0, max: 10, step: .125 }, description: 'Wind time, in seconds' },
     scale: { control: { type: 'range', min: 1, max: 4, step: 1 }, description: 'Whole-pixel upscale' },
-    wind: { control: 'boolean', description: 'Sway the pot plants and grass in the wind from the time set' },
+    wind: { control: 'boolean', description: 'Sway the plants and weeds in the wind from the time set' },
   },
   render: empty,
 };
