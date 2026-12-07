@@ -66,3 +66,38 @@ export function pixelsSeen(p, r, solids) {
   }
   return seen;
 }
+
+// does the line from p away from the camera (-VIEW) pass through box o before it reaches the floor's level?
+export function behind(o, p) {
+  let near = 1e-6, far = p.z / VIEW.z;
+  for (const [lo, hi, a, d] of [[o.x0, o.x1, p.x, -VIEW.x], [o.y0, o.y1, p.y, -VIEW.y], [o.z0 ?? 0, o.h, p.z, -VIEW.z]]) {
+    const t0 = (lo - a) / d, t1 = (hi - a) / d;
+    near = Math.max(near, Math.min(t0, t1)); far = Math.min(far, Math.max(t0, t1));
+    if (near > far) return false;
+  }
+  return true;
+}
+// the floor point straight behind p, away from the camera
+export const floorBehind = p => ({ x: p.x - VIEW.x * p.z / VIEW.z, y: p.y - VIEW.y * p.z / VIEW.z });
+/* how many pixels of a ball of radius r centred at p the engine would draw over the picture, not over the blank page:
+   of the pixels pixelsSeen counts (solids hide them), those whose point q on the ball's face has something drawn
+   behind it, as over(q) says. Low past the ground's edge draw.js draws a ball only over what is there; from height
+   high up it comes back over the page as well, so there every pixel pixelsSeen counts is counted */
+export function pixelsOver(p, r, solids, over, high) {
+  if (p.z >= high) return pixelsSeen(p, r, solids);
+  const s = screenOf(p), rp = Math.max(r * S, .75);
+  const y0 = Math.max(0, Math.floor(s.sy - rp)), y1 = Math.min(H - 1, Math.ceil(s.sy + rp));
+  const x0 = Math.max(0, Math.floor(s.sx - rp)), x1 = Math.min(W - 1, Math.ceil(s.sx + rp));
+  let n = 0;
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const dx = (ix + .5 - s.sx) / rp, dy = (iy + .5 - s.sy) / rp, nn = dx * dx + dy * dy;
+    if (nn > 1) continue;
+    const nz = Math.sqrt(1 - nn), q = {
+      x: p.x + r * (dx * RIGHT.x - dy * UP.x + nz * VIEW.x),
+      y: p.y + r * (dx * RIGHT.y - dy * UP.y + nz * VIEW.y),
+      z: p.z + r * (dx * RIGHT.z - dy * UP.z + nz * VIEW.z),
+    };
+    if (q.z >= 0 && !solids.some(o => blocks(o, q)) && over(q)) n++;
+  }
+  return n;
+}

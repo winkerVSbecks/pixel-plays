@@ -8,7 +8,7 @@ import {
   BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATE, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, PLANTER, POST, POSTS, ROW_END, WALL,
 } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
-import { pixelsSeen, seenShare } from './view.js';
+import { behind, floorBehind, pixelsOver, pixelsSeen, seenShare } from './view.js';
 
 const DT = 1 / 240;             // the simulation's step, and the spacing of the samples it keeps
 const MAX_T = 7;                // stop simulating this long after the strike, resting or not
@@ -48,6 +48,16 @@ export const SOLIDS = [
 const GONE_PAST = FRAY.gone + 1.8, GONE_Z = 1.5;
 // (but not while the right-hand neighbours' house, its front or its end, shows behind it)
 const byHouses = p => p.y < WALL.y0 + 2.5 && p.x < ROW_END + 2.5;
+// what the picture has behind a point q of the ball's face, out past the ground's edge: a solid, the right-hand
+// neighbours' house as scene.js rightHouse draws it (with the deep slab on its columns and the cut-away stubs over
+// it, to 3.2K high and .35K out from the building line, and its open end painted a hair past ROW_END), with a margin
+// for the engine's pixels, or ground short of where the fray has worn it all away
+const DRESSING = { x0: FRONT_X, x1: ROW_END + .2, y0: WALL.y0 - 2 * K, y1: WALL.y0 + .35 * K + .2, h: 3.2 * K + .2 };
+const somethingBehind = q => {
+  if (SCREENS.some(o => behind(o, q)) || behind(DRESSING, q)) return true;
+  const f = floorBehind(q);
+  return pastGround(f.x, f.y) <= FRAY.gone;
+};
 // it never stops in the fray: from FRAYED on it rolls on out at least FRAY_ROLL fast (the fray is wide, and a ball
 // that has lost its pace bouncing on over the planter or the near wall would otherwise take seconds to leave)
 const FRAYED = FRAY.solid - .45, FRAY_ROLL = 2 * CREEP;
@@ -216,6 +226,15 @@ export function planBall(kick) {
   const n = samples.length / 4, at = i => ({ x: samples[i * 4], y: samples[i * 4 + 1], z: samples[i * 4 + 2] });
   let i = n;
   while (tGone == null && i > 0 && behindWall(at(i - 1)) && pixelsSeen(at(i - 1), BALL_R, SCREENS) === 0) i--;
+  // past the drawn ground's edge it is gone, the same way, once none of it is drawn from some moment on to the end
+  // (draw.js draws it there only over what the picture has behind it: the ground, a wall or a house front), not
+  // only once it is a long way out: it would otherwise roll on out there unseen for a second or two, down the street
+  // or past the right-hand neighbours' house
+  if (tRest == null && i === n) {
+    const unseen = q => !behindWall(q) && pastGround(q.x, q.y) > FRAY.gone && pixelsOver(q, BALL_R, SCREENS, somethingBehind, GONE_Z) === 0;
+    while (i > 0 && unseen(at(i - 1))) i--;
+    if (i < n) frayed = true;
+  }
   if (i < n) {
     tGone = t0 + i * DT;
     if (tRest != null && tRest > tGone) tRest = null;

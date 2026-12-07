@@ -327,3 +327,38 @@ test('a ball going out over the near wall stays drawn over the wall behind it', 
     assert.ok(!b.gone && drawnOn(b).n > 20, `at ${tb}s (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)}) only ${drawnOn(b).n} pixels`);
   }
 });
+
+// a ball rolling out past the drawn ground's edge (down the street, or past the right-hand neighbours' house) is not
+// left rolling on out there unseen: it is gone soon after the last frame that draws any of it
+test('a ball rolling out past the ground\'s edge is gone soon after none of it is drawn, not seconds later', async () => {
+  const { FRAY, inYard, pastGround } = await import('../../src/freekicks/geometry.js');
+  const { mulberry32 } = await import('../../src/random.js');
+  const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
+  // how long before it goes (or the simulation ends) the ball, out past the ground, draws no pixels
+  const hiddenFor = params => {
+    const plan = planBall(launch(params));
+    if (plan.tRest != null) return 0;
+    const end = planEnd(plan);
+    let hidden = 0;
+    for (let tb = end - 1e-6; tb > plan.t0; tb -= 1 / 60) {
+      const b = ballOf(plan, tb);
+      if (inYard(b.x, b.y) || pastGround(b.x, b.y) < FRAY.solid || drawnOn({ ...b, gone: false }).n > 0) break;
+      hidden = end - tb;
+    }
+    return hidden;
+  };
+  // past the right-hand house (it was unseen 1.25 s), and down the street (1.65 s and 1.6 s): the ragged edge of the
+  // ground there is not solid, so a ball can be over it, undrawn, a little before it is wholly past it
+  for (const [params, most] of [
+    [{ spot: 1, aim: -5.706887223047669, power: .8031254415400326, strike: .5230082119815052 }, .4],
+    [{ spot: 3, aim: 5.663952371256892, power: .2995241966564208, strike: .06015854887664318 }, 1.1],
+    [{ spot: 0, aim: 4.598747585248201, power: .2791181621141732, strike: .22760089114308357 }, 1.1],
+  ]) {
+    const h = hiddenFor(params);
+    assert.ok(h <= most, `${JSON.stringify(params)}: unseen for ${h.toFixed(2)} s before it goes`);
+  }
+  const r = mulberry32(3);
+  let worst = 0;
+  for (let i = 0; i < 300; i++) worst = Math.max(worst, hiddenFor({ spot: Math.floor(r() * SPOTS.length), aim: AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power: r(), strike: r() * 2 - 1 }));
+  assert.ok(worst <= 1.1, `a ball unseen for ${worst.toFixed(2)} s before it goes`);
+});
