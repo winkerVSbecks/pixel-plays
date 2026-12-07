@@ -8,10 +8,10 @@
 export const WALL = { x: -5, h: 4.2, y0: -6, y1: 6 };
 
 // the chalk goal on the wall: posts at y = left and y = right (left < right), crossbar at height bar, from the floor
-export const GOAL = { left: -1.8, right: 1.8, bar: 2.4 };
+export const GOAL = { left: -2.1, right: 2.1, bar: 2.6 };
 
 // the two top-bin squares, one in each top corner inside the goal: y0..y1 along the wall, z0..z1 up it
-const BIN = .7;
+const BIN = .9;
 export const BINS = [
   { y0: GOAL.left, y1: GOAL.left + BIN, z0: GOAL.bar - BIN, z1: GOAL.bar },
   { y0: GOAL.right - BIN, y1: GOAL.right, z0: GOAL.bar - BIN, z1: GOAL.bar },
