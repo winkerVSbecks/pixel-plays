@@ -1,11 +1,6 @@
-// Page chrome: Controls, Rules and About popups (top right) and background music. The credits live in About.
+// Page chrome, shared by the games: Controls, Rules and About popups (top right) and background music. Each game
+// passes its own text: the credits live in its About.
 const MUSIC_VOLUME = .4;
-// the About popup, one paragraph per line: text, and [text, url] for a link
-const ABOUT = [
-  ['Gully Cricket by ', ['Varun', 'https://varun.ca']],
-  ['Based on the original concept by ', ['abhi', 'https://x.com/awwbhi2'], ' and games by ', ['AmirMushich', 'https://x.com/AmirMushich']],
-  [['Pixel Plays on GitHub', 'https://github.com/amirmushichge/pixel-plays']],
-];
 const css = `
   .pp-link { font: inherit; color: #6b675f; background: none; border: 0; padding: 10px; margin: 0; cursor: pointer; }
   .pp-link:hover, .pp-link:focus-visible { color: #1c1b19; }
@@ -48,7 +43,10 @@ const css = `
   .pp-dialog form { text-align: right; }
   .pp-dialog .pp-link { margin: 0 -10px -10px; color: #1c1b19; touch-action: manipulation; }
 `;
-export function mount({ controls, rules: ruleList, music }) {
+/* controls: [label, text] pairs. rules: a list, or a function asked again each time the popup opens, of strings and
+   { text, items }. about: one paragraph per line, each a list of text and [text, url] for a link. music: the track's
+   url. The page must have a #mute button: it mutes the music too */
+export function mount({ controls, rules: ruleList, about: aboutLines, music }) {
   const style = document.createElement('style');
   style.textContent = css;
   document.head.append(style);
@@ -77,7 +75,7 @@ export function mount({ controls, rules: ruleList, music }) {
   rulesOpen.textContent = 'Rules';
 
   const about = popup('pp-about', 'About');
-  about.body.append(...ABOUT.map(parts => {
+  about.body.append(...aboutLines.map(parts => {
     const line = document.createElement('p');
     line.append(...parts.map(part => typeof part === 'string' ? part : outLink(...part)));
     return line;
