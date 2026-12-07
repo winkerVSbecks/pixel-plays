@@ -51,16 +51,24 @@ test('off the wall it comes back out into the veranda, and leaves a mark where i
   assert.ok(ballOf(plan, planEnd(plan)).x > WALL.x + BALL_R);
 });
 
-test('a blocked ball pops up off the scooter or the bike, back into view over it', () => {
-  for (const [spot, aims] of [[4, range(1.5, 3.5, .5)], [3, range(-3.5, -1.5, .5)]]) for (const aim of aims) for (const power of [.3, .45, .6]) {
+test('a blocked ball hits the scooter or the bike in view and stays in view, bouncing back off it or popping over it', () => {
+  // low kicks from the widest spots along their lines to the near post, where the scooter and the bike stand: they
+  // meet the end facing the taker, which the camera sees, never the far side
+  const hit = new Set();
+  for (const [spot, aims] of [[4, range(-3, -2.1, .3)], [3, range(2.2, 3, .2)]]) for (const aim of aims) for (const power of [.05, .12, .17, .22, .27]) {
     const k = launch({ spot, aim, power, strike: 0 });
     if (k.end.how !== 'obstacle') continue;
-    const o = k.end.obstacle, plan = planBall(k);
+    const o = k.end.obstacle, plan = planBall(k), what = `${o.name} from spot ${spot}, aim ${aim}, power ${power}`;
+    hit.add(o.name);
     assert.ok(o.name === 'scooter' || o.name === 'bike');
     assert.equal(plan.events[0].kind, 'thump');
-    // its bottom is clear above the top of what it hit within a fifth of a second
-    assert.ok(ballOf(plan, k.t + .2).z - BALL_R > o.h, `${o.name} from spot ${spot}, aim ${aim}, power ${power}`);
+    // more than half of it in view at every frame for the next half second
+    for (let tb = k.t; tb <= k.t + .5; tb += 1 / 60) assert.ok(seenShare(ballOf(plan, tb), BALL_R, SOLIDS) > .5, `${what}: hidden at ${(tb - k.t).toFixed(2)} s`);
+    // and within a fifth of a second it is either clear above the top of what it hit or well off it to the side
+    const b = ballOf(plan, k.t + .2), off = Math.hypot(b.x - Math.max(o.x0, Math.min(o.x1, b.x)), b.y - Math.max(o.y0, Math.min(o.y1, b.y)));
+    assert.ok(b.z - BALL_R > o.h || off > BALL_R + .3, what);
   }
+  assert.deepEqual([...hit].sort(), ['bike', 'scooter']);
 });
 
 test('over the wall it is gone into the neighbours\' yard, and does not come back', () => {

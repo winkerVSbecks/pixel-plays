@@ -5,7 +5,7 @@
 //
 // Times here are seconds from the strike (when the boot meets the ball), as in kick.js.
 import {
-  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, PLANTER, POSTS, ROW_END, WALL,
+  BALL_R, CANOPY_BOX, FRAY, FRONT_X, GATE, GATES, GRAVITY, inYard, K, NEAR, NEXT, NEXT_FRONT, OBSTACLES, pastGround, PLANTER, POST, POSTS, ROW_END, WALL,
 } from './geometry.js';
 import { WALL_BOX, ballAt, pastWall } from './kick.js';
 import { pixelsSeen, seenShare } from './view.js';
@@ -74,6 +74,8 @@ export const LOW_WALLS = [
   { ...SOLIDS.find(o => o.name === 'near'), name: 'near top', h: NEAR.h * 1.25 + .06 },
   // the front wall runs on over the near wall's end to its outer face (scene.js frontWall)
   { ...PARAPET, name: 'front wall end', x0: FRONT_X, x1: FRONT_X + NEAR.t },
+  // and from the wide gate's far post on, its coping stands a little proud of its inner face (scene.js frontWall)
+  { ...PARAPET, name: 'front wall coping', x0: GATE.x1 + POST, x1: FRONT_X + NEAR.t, y0: PARAPET.y0 - .06, y1: PARAPET.y0, z0: PARAPET.h - .1 },
   // the planter's low plants, a little over its top
   { ...PLANTER_BOX, name: 'planter plants', x0: PLANTER_BOX.x0 + .3, z0: PLANTER_BOX.h, h: PLANTER_BOX.h + PLANTER.plants },
 ];

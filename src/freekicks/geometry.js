@@ -28,20 +28,22 @@ export const BINS = [
 ];
 
 // solid things in the way. A cylinder: { kind: 'cylinder', x, y, r, h }. A box: { kind: 'box', x0, x1, y0, y1, h }.
-// Low things left about the veranda. From each widest spot one of them blocks the straight line to the far top bin,
-// and nothing else: from every spot the straight lines to the goal's centre and its near half are open (the tests
-// check both). They are low, so a ball goes over one only with power that takes it over the bar too: into the far
-// bin, it has to bend round. The family's scooter is parked on the house side (y < 0) and blocks spot 4; a child's
-// toy tricycle (the bike) is left on the street side close in front of spot 3, near enough that the ball is still
-// low when it gets there, and blocks spot 3; a plastic bucket stands by the porch, and a metal charpai (a cot, sized
-// for one grown-up) is pushed against the house front beside it: both out of every kick at the goal, every run-up and
-// every walk between the spots, and solid (the charpai as a low box: the ball meets its bed or its frame). Along the
-// street, out of every kick's way: from the goal-wall corner to the gate a knee-high planter, a boxed garden bed
-// PLANTER.d deep from the street side; from the gate's far post (x -.3K, geometry's GATE below) on, the low front wall
-// (the parapet), the gates in it.
+// Low things left about the veranda. The family's scooter is parked on the house side (y < 0) and a child's toy
+// tricycle (the bike) is left on the street side, each at the goal wall's end of the veranda, about a quarter to a
+// third of the way from the wall to the spots, out to the side of the goal mouth's centre. Near the wall a well-struck
+// ball is already high, so they stop only an under-hit or low kick: from every spot a kick with the power for either
+// top bin clears them, bent or straight, and from the three central spots the straight lines to the goal's centre and
+// its near half are open at every height up to the bar. Low, along the ground, the scooter stands on spot 4's lines to
+// the near post and the bike on spot 3's (the tests check all of this), so bend is a bonus, never a must. A plastic
+// bucket stands by the porch, and a metal charpai (a cot, sized for one grown-up) is pushed against the house front
+// beside it: both out of every kick at the goal, every run-up and every walk between the spots, and solid (the charpai
+// as a low box: the ball meets its bed or its frame). Each stays low enough for its distance from the wall that the
+// camera sees all of the goal over it. Along the street, out of every kick's way: from the goal-wall corner to the
+// gate a knee-high planter, a boxed garden bed PLANTER.d deep from the street side; from the gate's far post (x -.3K,
+// geometry's GATE below) on, the low front wall (the parapet), the gates in it.
 export const OBSTACLES = [
-  { kind: 'box', name: 'scooter', x0: 1.7 * K, x1: 3.5 * K, y0: -2.37 * K, y1: -1.7 * K, h: .95 * K },
-  { kind: 'box', name: 'bike', x0: 1.86 * K, x1: 2.76 * K, y0: 1.4 * K, y1: 2 * K, h: .7 * K },
+  { kind: 'box', name: 'scooter', x0: -3.85 * K, x1: -2.05 * K, y0: -2.95 * K, y1: -2.28 * K, h: .95 * K },
+  { kind: 'box', name: 'bike', x0: -3.2 * K, x1: -2.3 * K, y0: 2.15 * K, y1: 2.75 * K, h: .7 * K },
   { kind: 'box', name: 'bucket', x0: -3.1 * K, x1: -2.55 * K, y0: -4.35 * K, y1: -3.8 * K, h: .55 * K },
   { kind: 'box', name: 'charpai', x0: -1.8 * K, x1: .6 * K, y0: -4.47 * K, y1: -3.3 * K, h: .55 * K },
   { kind: 'box', name: 'parapet', x0: -.3 * K, x1: 5 * K, y0: 5.8 * DEEP * K, y1: 5.8 * DEEP * K + .3 * K, h: .9 * K },

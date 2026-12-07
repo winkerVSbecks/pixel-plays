@@ -30,7 +30,7 @@ mount({
     `Take ${KICKS} freekicks at a goal chalked on the wall: ${PER_SPOT} from each of the 5 spots, the nearest first and the widest last.`,
     `A goal scores ${MIN_GOAL} to ${MAX_GOAL}, more the nearer a top corner it goes in. A ball in either chalked square (the top bins) scores ${MAX_GOAL}.`,
     `Bend it in for up to ${MAX_BONUS} more: the more it bends, the more it adds. A miss scores nothing, bent or not.`,
-    'Short, wide, over the bar, shanked, over the wall into the neighbours\' yard, or off the scooter, the bike, the bucket, the charpai, the planter, or the front wall, its gates, gateposts and canopy: all misses. From the widest spots, a straight kick at the far corner hits the scooter or the bike, so bend it round.',
+    'Short, wide, over the bar, shanked, over the wall into the neighbours\' yard, or off the scooter, the bike, the bucket, the charpai, the planter, or the front wall, its gates, gateposts and canopy: all misses. The scooter and the bike stand near the wall, so only a low or under-hit kick hits them: one with the power for a top corner clears them, straight or bent.',
     `After every kick the taker walks back to his mark, and on to the next spot after every ${ORDINAL[PER_SPOT]} kick.`,
     `The most a session can score is ${MAX_TOTAL}. Your best is kept in this browser.`,
   ],

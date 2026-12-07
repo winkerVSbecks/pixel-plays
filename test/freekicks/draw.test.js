@@ -61,8 +61,8 @@ test('the ball\'s shadow lands only on the floor: never on the front wall, its g
     const s = shadowOf({ x, y: o.y0 - BALL_R, z });
     assert.equal(s.off, 0, `shadow on the ${o.name} at x ${x.toFixed(2)}, z ${z}`);
   }
-  // played kicks, from the strike to rest
-  for (const params of [{ spot: 4, aim: 0, power: .4, strike: 0 }, { spot: 4, aim: 2.6, power: .4, strike: 0 }, { spot: 3, aim: 0, power: .4, strike: 0 }, { spot: 0, aim: 0, power: .4, strike: 0 }]) {
+  // played kicks, from the strike to rest (the last two off the scooter and the bike near the goal wall)
+  for (const params of [{ spot: 4, aim: 0, power: .4, strike: 0 }, { spot: 4, aim: 2.6, power: .4, strike: 0 }, { spot: 3, aim: 0, power: .4, strike: 0 }, { spot: 0, aim: 0, power: .4, strike: 0 }, { spot: 4, aim: -2.7, power: .15, strike: 0 }, { spot: 3, aim: 2.7, power: .15, strike: 0 }]) {
     const plan = planBall(launch(params));
     for (let tb = 0; tb <= planEnd(plan); tb += 1 / 60) {
       const b = ballOf(plan, tb);

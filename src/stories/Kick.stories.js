@@ -51,7 +51,7 @@ export const Shank = story('Shank', { spot: 2, aim: 0, power: .5, strike: .95 },
   'Struck off the edge of the boot, the ball sprays low and wide towards the front wall, nowhere near the goal');
 export const OverTheWall = story('Over the wall', { spot: 0, aim: 0, power: .9, strike: 0 }, 1.3,
   'Struck far too hard, the ball sails over the top of the boundary wall and drops into the neighbours\' yard behind it');
-export const OffTheScooter = story('Off the scooter', { spot: 4, aim: 2.6, power: .45, strike: 0 }, .95,
-  'From the widest spot on the house side the ball thumps into the parked scooter and pops up off it, a flash where it hit');
-export const OffTheBike = story('Off the bike', { spot: 3, aim: -2.6, power: .45, strike: 0 }, .95,
-  'From the widest spot on the street side the ball thumps into the child\'s tricycle left in front of it and pops up off it');
+export const OffTheScooter = story('Off the scooter', { spot: 4, aim: -2.7, power: .15, strike: 0 }, 1.35,
+  'Under-hit from the widest spot on the house side at the near post, the ball stays low and thumps into the scooter parked near the goal wall, a flash where it hit, and bounces back off it');
+export const OffTheBike = story('Off the bike', { spot: 3, aim: 2.7, power: .15, strike: 0 }, 1.35,
+  'Under-hit from the widest spot on the street side at the near post, the ball stays low and thumps into the child\'s tricycle left near the goal wall, and bounces back off it');

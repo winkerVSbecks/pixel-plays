@@ -16,8 +16,18 @@ function openAims(spot) {
   const side = Math.sign(SPOTS[spot].y), post = side > 0 ? GOAL.right : GOAL.left;
   return side === 0 ? [MID] : range(0, 1, .1).map(f => MID + (post - MID) * f);
 }
-// the low things that block a widest spot's straight line to its far bin (geometry.js OBSTACLES)
+// the low things left near the goal wall (geometry.js OBSTACLES): the bike on the street side (y > 0), the scooter on
+// the house side. Each stands on the low lines from the widest spot on its side to the near post, and nothing else
 const BLOCKERS = ['scooter', 'bike'];
+const CENTRAL = [0, 1, 2], WIDEST = [SPOTS.length - 2, SPOTS.length - 1];
+const blockerOf = spot => SPOTS[spot].y > 0 ? 'bike' : 'scooter';
+const nearPost = spot => SPOTS[spot].y > 0 ? GOAL.right : GOAL.left;
+// a low kick: one that meets the wall's plane no higher than this, if nothing stops it (well under the top bins)
+const LOW_KICK = .7;
+// from this height at the wall up, nothing low stops a straight kick at the goal: still under the top bins' bottom
+const CLEAR_FROM = 1.7;
+// the aims, from the near post in, along which a widest spot's blocker stops every low kick
+const blockedAims = spot => range(0, .5, .1).map(d => nearPost(spot) - Math.sign(SPOTS[spot].y) * d);
 // the top bin across the goal from a spot
 const farBin = spot => BINS.reduce((a, b) => Math.abs(binCentre(b).y - SPOTS[spot].y) > Math.abs(binCentre(a).y - SPOTS[spot].y) ? b : a);
 
@@ -87,11 +97,13 @@ test('a shank misses, whatever the aim and power', () => {
 });
 
 test('low power falls short', () => {
+  // or, from a widest spot along a line its blocker stands on, the blocker stops it first: never a goal either way
   for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) {
     const kick = launch({ spot, aim, power: 0, strike: 0 });
+    assert.equal(score(kick).points, 0);
+    if (kick.end.how === 'obstacle' && WIDEST.includes(spot)) { assert.equal(kick.end.obstacle.name, blockerOf(spot), `spot ${spot} aim ${aim}`); continue; }
     assert.equal(kick.end.how, 'short', `spot ${spot} aim ${aim}`);
     assert.ok(kick.end.at.x > WALL.x + BALL_R && Math.abs(kick.end.at.z - BALL_R) < 1e-9);
-    assert.equal(score(kick).points, 0);
   }
 });
 
@@ -104,56 +116,73 @@ test('full power clears the wall', () => {
   }
 });
 
-test('the scooter, the bike and the bucket leave the centre and near half open from every spot, and the scooter and the bike block only the far bin from the widest', () => {
+test('from the three central spots the straight lines to the goal\'s centre and near half are open at every height; from the widest, the centre and far half', () => {
+  // (the far half inside its post: a ball centred on the post is half outside it)
   // straight kicks at every height up to the bar
   const heights = range(BALL_R + .1, GOAL.bar - .1, .2);
-  for (const spot of SPOTS.keys()) for (const aim of openAims(spot)) for (const h of heights) {
+  const lines = spot => CENTRAL.includes(spot) ? openAims(spot) : range(0, .9, .1).map(f => MID - (nearPost(spot) - MID) * f);
+  for (const spot of SPOTS.keys()) for (const aim of lines(spot)) for (const h of heights) {
     const kick = launch({ spot, aim, power: powerForHeight(h), strike: 0 });
-    assert.equal(kick.end.how, 'wall', `spot ${spot} aim ${aim} height ${h}: ${kick.end.how}`);
+    assert.equal(kick.end.how, 'wall', `spot ${spot} aim ${aim.toFixed(2)} height ${h.toFixed(2)}: ${kick.end.how} ${kick.end.obstacle?.name ?? ''}`);
     assert.equal(score(kick).onTarget, true);
   }
-  for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
-    const c = binCentre(farBin(spot));
-    for (const h of heights) {
-      const kick = launch({ spot, aim: c.y, power: powerForHeight(h), strike: 0 });
-      assert.equal(kick.end.how, 'obstacle', `spot ${spot} far bin, height ${h}: ${kick.end.how}`);
-      assert.ok(BLOCKERS.includes(kick.end.obstacle.name), kick.end.obstacle.name);
+});
+
+test('the scooter and the bike stop only low kicks from the widest spot on their own side, along its lines to the near post', () => {
+  // every straight kick at the goal from every spot, at every height up to the bar: anything low that stops one is
+  // the widest spot's own blocker, within 1.3 of its near post, and the kick was low
+  const seen = new Set();
+  for (const spot of SPOTS.keys()) for (const aim of range(GOAL.left, GOAL.right, .1)) for (const h of range(BALL_R, GOAL.bar, .1)) {
+    const kick = launch({ spot, aim, power: powerForHeight(h), strike: 0 }), name = kick.end.obstacle?.name;
+    if (!BLOCKERS.includes(name)) continue;
+    const what = `spot ${spot} aim ${aim.toFixed(2)} height ${h.toFixed(2)}: off the ${name}`;
+    assert.ok(WIDEST.includes(spot) && name === blockerOf(spot), what);
+    assert.ok(Math.abs(aim - nearPost(spot)) < 1.3, what);
+    assert.ok(h < CLEAR_FROM, what);
+    seen.add(name);
+  }
+  assert.deepEqual([...seen].sort(), [...BLOCKERS].sort(), 'each of them stops some low kick');
+  // and along those lines it stops every low kick, under-hit ones included, while a kick from CLEAR_FROM up gets past
+  for (const spot of WIDEST) for (const aim of blockedAims(spot)) {
+    for (const h of range(BALL_R, LOW_KICK, .05)) {
+      const kick = launch({ spot, aim, power: powerForHeight(h), strike: 0 });
+      assert.equal(kick.end.how, 'obstacle', `spot ${spot} aim ${aim.toFixed(2)} height ${h.toFixed(2)}: ${kick.end.how}`);
+      assert.equal(kick.end.obstacle.name, blockerOf(spot));
+      assert.equal(score(kick).points, 0);
+    }
+    for (const h of range(CLEAR_FROM, GOAL.bar - .1, .1)) {
+      const kick = launch({ spot, aim, power: powerForHeight(h), strike: 0 });
+      assert.equal(kick.end.how, 'wall', `spot ${spot} aim ${aim.toFixed(2)} height ${h.toFixed(2)}: ${kick.end.how}`);
+    }
+  }
+  assert.ok(CLEAR_FROM < Math.min(...BINS.map(b => b.z0)), 'a kick high enough to clear them is still under the top bins');
+});
+
+test('a properly struck kick at either top bin clears the scooter and the bike, bent or straight, from every spot', () => {
+  // every kick with at least the power for a top bin's bottom, aimed anywhere along the wall and struck anywhere
+  // short of a shank: none ends on either
+  const from = Math.min(...BINS.map(b => powerForHeight(b.z0)));
+  for (const spot of SPOTS.keys()) for (const aim of range(WALL.y0, WALL.y1, .2)) for (const strike of range(-.8, .8, .1)) {
+    for (const power of range(from, 1, .02)) {
+      const kick = launch({ spot, aim, power, strike });
+      assert.ok(!BLOCKERS.includes(kick.end.obstacle?.name), `spot ${spot} aim ${aim.toFixed(1)} strike ${strike.toFixed(1)} power ${power.toFixed(2)}: off the ${kick.end.obstacle?.name}`);
     }
   }
 });
 
-test('from a wide spot a low obstacle blocks the straight line to the far corner, but bend gets round it', () => {
-  // the widest spots are the last two; the far bin is the one across the goal from the spot
-  for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
+test('from the widest spots a straight kick goes in the far top bin too: bend is a bonus, not a must', () => {
+  for (const spot of WIDEST) {
     const far = farBin(spot), c = binCentre(far);
     for (const dz of [-.3, 0, .3]) {
       const straight = launch({ spot, aim: c.y, power: powerForHeight(c.z + dz), strike: 0 });
-      assert.equal(straight.end.how, 'obstacle', `spot ${spot}: straight kick ended ${straight.end.how}`);
-      assert.ok(BLOCKERS.includes(straight.end.obstacle.name), straight.end.obstacle.name);
-      assert.equal(score(straight).points, 0);
+      assert.equal(straight.end.how, 'wall', `spot ${spot}: straight kick ended ${straight.end.how}`);
+      assert.deepEqual(score(straight), { points: 70, onTarget: true, topBins: true, goal: 70, bonus: 0 });
     }
-    // no straight kick at all reaches that bin from here: a fine grid of aims across it and powers for every height
-    // in it, from below its bottom to above its top
-    const hits = straightIntoBin(spot, far);
-    assert.equal(hits.length, 0, `spot ${spot}: ${hits.length} straight kicks reached the far bin, e.g. ${hits.slice(0, 3).join('; ')}`);
-    const bent = findBinKick(spot, far);
-    assert.ok(bent, `spot ${spot}: no bent kick reached the far bin`);
-    assert.ok(Math.abs(bent.strike) > 0 && score(bent).points >= 70);
-  }
-});
-
-test('the blockers are low: a straight kick clears one only with power that takes it over the bar', () => {
-  for (const spot of [SPOTS.length - 2, SPOTS.length - 1]) {
-    const c = binCentre(farBin(spot));
-    // the least power whose straight kick at the far bin gets past the blocker
-    let clear = null;
-    for (const power of range(0, 1, .01)) {
-      const kick = launch({ spot, aim: c.y, power, strike: 0 });
-      if (kick.end.how !== 'obstacle' && kick.end.how !== 'short') { clear = kick; break; }
-    }
-    assert.ok(clear, `spot ${spot}: nothing clears the blocker`);
-    assert.ok(clear.power < powerForHeight(WALL.h), `spot ${spot}: only a kick over the wall clears it`);
-    assert.ok(clear.end.at.z > GOAL.bar, `spot ${spot}: a kick that clears it is still under the bar`);
+    // on a fine grid of aims across it and powers for every height in it, straight kicks reach it
+    assert.ok(straightIntoBin(spot, far).length > 100, `spot ${spot}: few straight kicks reach the far bin`);
+    // and bent in, it scores more
+    const bent = findBinKick(spot, far, range(.5, .8, .05).flatMap(s => [s, -s]));
+    assert.ok(bent && score(bent).points > 70, `spot ${spot}: no bent kick reached the far bin`);
   }
 });
 

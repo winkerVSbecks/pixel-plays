@@ -138,8 +138,9 @@ const TAIL = [204, 52, 44];
 // a 1990s family scooter, the Bajaj Chetak kind, parked on its stand inside box o, long along x with its nose towards
 // -x (the goal wall), so its whole side shows to the camera on the +y face: two small wheels standing clear under it,
 // the upright leg shield with the handlebar and round headlamp over it, the flat floorboard, and the fat rounded cowl
-// over the engine at the back under a long dark seat. Only its box is solid. Nose first, its tallest part stands at
-// the end where a straight kick from the widest spot on its side at the far bin is highest as it passes
+// over the engine at the back under a long dark seat. Only its box is solid. It is parked near the goal wall, nose
+// first, so its tallest part, the handlebar, is at the end nearest the wall, where the camera still sees the whole
+// goal over it
 export function scooter(o) {
   const { x0, x1, y0, y1, h } = o, yc = (y0 + y1) / 2, L = x1 - x0, w = (y1 - y0) / 2;
   const at = u => x0 + u * L;                                        // u from the nose (0) to the tail (1)

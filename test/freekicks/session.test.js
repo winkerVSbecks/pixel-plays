@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPOTS, GOAL } from '../../src/freekicks/geometry.js';
-import { IN_THE_WAY, launch } from '../../src/freekicks/kick.js';
+import { IN_THE_WAY, launch, powerForHeight } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
 import { newTurn, playOn, press, stageOf } from '../../src/freekicks/turn.js';
 import { clockOf } from '../../src/freekicks/update.js';
@@ -110,10 +110,10 @@ test('the callouts say what each kick did; over the wall says where it went the 
     if (score(k).topBins) bins.push(calloutOf(k, score(k)));
   }
   assert.ok(bins.length && bins.every(c => c.said === 'top bins' && c.points >= 70));
-  // the blockers: a straight kick at the far top bin from each widest spot
-  const yBin = s => SPOTS[s].y > 0 ? GOAL.left + .7 : GOAL.right - .7;
-  assert.equal(say({ spot: 3, aim: yBin(3), power: .5, strike: 0 }).said, 'off the bike');
-  assert.equal(say({ spot: 4, aim: yBin(4), power: .5, strike: 0 }).said, 'off the scooter');
+  // the blockers: a low straight kick at the near post from each widest spot
+  const nearPost = s => SPOTS[s].y > 0 ? GOAL.right - .2 : GOAL.left + .2;
+  assert.equal(say({ spot: 3, aim: nearPost(3), power: powerForHeight(.5), strike: 0 }).said, 'off the bike');
+  assert.equal(say({ spot: 4, aim: nearPost(4), power: powerForHeight(.5), strike: 0 }).said, 'off the scooter');
   // and the bucket by the porch, out of every kick at the goal but a low one bent away wide along the house front
   let bucket = null;
   for (let spot = 0; spot < SPOTS.length && !bucket; spot++) for (let aim = -5.7; aim <= -3 && !bucket; aim += .25) for (const power of [0, .05, .1]) {

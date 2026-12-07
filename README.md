@@ -72,7 +72,7 @@ The settings are `CHILL` in `src/game/mode.js`. For scripted runs, `window.__cri
 
 ## Veranda Freekicks
 
-The front veranda of a Delhi house in the 1990s: a light terrazzo floor, a goal chalked on the boundary wall with a square in each top corner (the top bins), the family's white house along one side, and a scooter, a child's tricycle, a bucket and a charpai left about. Take ten freekicks at the goal, two from each of five spots scratched on the floor, the nearest and most central first and the widest last. Score by how near a top corner each goes in, and more for bending it.
+The front veranda of a Delhi house in the 1990s: a light terrazzo floor, a goal chalked on the boundary wall with a square in each top corner (the top bins), the family's white house along one side, and a scooter and a child's tricycle left near the goal wall, and a bucket and a charpai by the house. Take ten freekicks at the goal, two from each of five spots scratched on the floor, the nearest and most central first and the widest last. Score by how near a top corner each goes in, and more for bending it.
 
 It is its own page, in `veranda-freekicks/` beside Gully Cricket's, and each game's About links to the other. Veranda Freekicks by [Varun](https://varun.ca), with the same credits as Gully Cricket.
 
@@ -93,7 +93,7 @@ The power bar and strike icon sit in the canvas's bottom-right corner. For the f
 - A goal scores 10 to 70, more the nearer a top corner it goes in. A ball in either top-bin square scores 70.
 - A goal bent in scores up to 30 more, by how much it bent. A miss scores nothing, bent or not. So a kick is worth 100 at most, and a session 1000.
 - Short, wide, over the bar, shanked, over the wall into the neighbours' yard, or off anything in the way (the scooter, the tricycle, the bucket, the charpai, the planter along the street, or the front wall, its gates, gateposts and canopy): all misses.
-- From the two widest spots, a straight kick at the far top bin hits the scooter or the tricycle, so bend it round. They are low enough that a ball clears them only with the power that takes it over the bar.
+- The scooter and the tricycle stand near the goal wall, out to each side of the goal's middle: by the time a well-struck ball gets there it is high, so a kick with the power for a top bin clears them, straight or bent, from every spot. Only a low or under-hit kick from the widest spot on their side, at the near post, hits one. From the three central spots the goal's middle and near half are open all the way down to the ground. Bending it in is a bonus, never a must.
 
 After each kick a callout under the veranda says what it did: `+70 top bins` (or just `+34` for a goal elsewhere) with `+21 bend` under it when it bent in; or `shanked`, `off the scooter` (or the bike, the bucket, the charpai, the planter, the front wall, the gate, the gatepost, the canopy), `over the wall` (with `gone to the neighbours` the first time), `short`, `over the bar` or `wide`. The scores in the top-left corner keep the total, the kick (`kick 4 of 10`) and the best.
 
