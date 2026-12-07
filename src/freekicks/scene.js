@@ -10,7 +10,7 @@ import {
 import { HOUSE_D, PARAPET as ROOF_RIM } from '../game/constants.js';
 import { bakeGround, finishBake } from '../game/scenes/common.js';
 import { DOOR_WOOD, doorAt, house, paint, plaster, STONE, wallShadow, windowAt } from '../game/scenes/houses.js';
-import { BINS, GOAL, OBSTACLES, SPOTS, WALL } from './geometry.js';
+import { BINS, GOAL, K, OBSTACLES, SPOTS, WALL } from './geometry.js';
 import { potPlant } from './props.js';
 
 /* ---------- colours ---------- */
@@ -24,15 +24,15 @@ const LIMEWASH = [150, 172, 186];                                    // the hous
 const PILLAR = [234, 228, 214], IRON = [52, 56, 66];
 const CHALK = rgb(246, 244, 236), CHALK_DIM = rgb(218, 214, 206), BIN_DUST = rgb(184, 196, 204);
 
-/* ---------- layout, beyond what the physics needs ---------- */
+/* ---------- layout, beyond what the physics needs (scaled by K, as geometry.js is) ---------- */
 const PARAPET_BOX = OBSTACLES.find(o => o.name === 'parapet');
 const PILLARS = OBSTACLES.filter(o => o.name === 'pillar');
-const FRONT_X = 5;                     // the veranda's open front edge (bottom right), a step down to the garden
+const FRONT_X = 5 * K;                 // the veranda's open front edge (bottom right), a step down to the garden
 const SIDE_Y = PARAPET_BOX.y1;         // the parapet's outer face (bottom left), the garden beyond
-const EDGE_X = FRONT_X + 2.2, EDGE_Y = SIDE_Y + 2.4; // where the garden fades into the white page
-const GATE = { x0: 3.15, x1: 4.75 };   // an iron gate in the parapet's last stretch, between two gateposts
-const DOOR_X = -3.8, WINDOW_X = 2.2;   // on the adjoining wall, clear of the pillar in front
-const TILE = 1.5;                      // the floor's panels
+const EDGE_X = FRONT_X + 2.2 * K, EDGE_Y = SIDE_Y + 2.4 * K; // where the garden fades into the white page
+const GATE = { x0: 3.15 * K, x1: 4.75 * K }; // an iron gate in the parapet's last stretch, between two gateposts
+const DOOR_X = -3.8 * K, WINDOW_X = 2.2 * K; // on the adjoining wall, clear of the pillar in front
+const TILE = 1.5 * K;                  // the floor's panels
 
 /* ---------- the ground ---------- */
 const tone = (ramp, t, ix, iy, dither = .5) => rgb(...ramp[clamp(Math.floor(t * ramp.length + (bayerAt(ix, iy) - .5) * dither), 0, ramp.length - 1)]);
@@ -66,8 +66,8 @@ function groundColor(x, y, ix, iy, i) {
   // the taker's spots: faint chalk rings, scuffed half away
   for (const s of SPOTS) {
     const d = Math.hypot(x - s.x, y - s.y);
-    if (Math.abs(d - .2) < .055 && fine > .35) return CHALK_DIM;
-    if (d < .06) return CHALK_DIM;
+    if (Math.abs(d - .2 * K) < .055 * K && fine > .35) return CHALK_DIM;
+    if (d < .06 * K) return CHALK_DIM;
   }
   // panels laid in a grid, each a shade apart, with fine dark joints between them
   const px = (x - WALL.x) / TILE, py = (y - WALL.y0) / TILE, cx = Math.floor(px), cy = Math.floor(py);
@@ -105,7 +105,7 @@ function buildHouse() {
   house('x', WALL.x, WALL.y0 - HOUSE_D, WALL.y1, h, plaster(LIMEWASH, 7), 1, true);
   house('y', WALL.y0, WALL.x, FRONT_X, h, plaster(LIMEWASH, 3), 3, true);
   chalkGoal();
-  windowAt('x', WALL.x, 4.3, 1.35, 2.75, true);
+  windowAt('x', WALL.x, 4.3 * K, 1.35, 2.75, true);
   doorAt('y', WALL.y0, DOOR_X, DOOR_WOOD, STONE);
   windowAt('y', WALL.y0, WINDOW_X, 1.35, 2.75, true);
   // a light by the door and a pair of chappals left on the mat
@@ -149,12 +149,12 @@ export function bake() {
   parapet();
   PILLARS.forEach((p, k) => pillar(p, 50 + k * 3));
   const top = PARAPET_BOX.h + .1, onParapet = (PARAPET_BOX.y0 + PARAPET_BOX.y1) / 2;
-  potPlant(-3.6, onParapet, .26, 3, top);
-  potPlant(-1.3, onParapet, .24, 5, top);
-  potPlant(.9, onParapet, .26, 7, top);
-  potPlant(WALL.x + .55, PARAPET_BOX.y0 - .6, .42, 9);
-  potPlant(DOOR_X + 1.3, WALL.y0 + .55, .34, 11);
-  potPlant(FRONT_X - .6, WALL.y0 + .55, .38, 13);
+  potPlant(-3.6 * K, onParapet, .26 * K, 3, top);
+  potPlant(-1.3 * K, onParapet, .24 * K, 5, top);
+  potPlant(.9 * K, onParapet, .26 * K, 7, top);
+  potPlant(WALL.x + .55 * K, PARAPET_BOX.y0 - .6 * K, .42 * K, 9);
+  potPlant(DOOR_X + 1.3 * K, WALL.y0 + .55 * K, .34 * K, 11);
+  potPlant(FRONT_X - .6 * K, WALL.y0 + .55 * K, .38 * K, 13);
   finishBake();
 }
 // the start of a frame: the baked veranda, ready for figures and the ball to draw over it

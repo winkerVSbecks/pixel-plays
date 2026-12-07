@@ -1,15 +1,16 @@
 // A free kick's flight, worked out whole at the moment of the kick: no DOM and no engine, so it runs in Node.
 // launch() takes the three presses and returns the kick: its path (ballAt) and how it ended. The flight has no drag:
 // a steady pace towards the wall, gravity, and a steady sideways push from the spin that bends it.
-import { BALL_R, GRAVITY, OBSTACLES, SPOTS, WALL } from './geometry.js';
+import { BALL_R, GRAVITY, K, OBSTACLES, SPOTS, WALL } from './geometry.js';
 
 // Power sets pace and height. The height is the ball's centre where it meets the wall's plane, if nothing stops it:
-// from below the floor at no power (it lands short) to over the top of the wall at full power.
-export const LOW = -1.2, HIGH_OVER = 1.2;            // at power 0 and 1: below the floor, and this far above the wall
-export const PACE = [10, 16];                        // across the floor, in units a second, at power 0 and 1
+// from below the floor at no power (it lands short) to over the top of the wall at full power. Lengths scale with the
+// veranda (K), so the timing and the bend against the goal stay the same whatever its size.
+export const LOW = -1.2 * K, HIGH_OVER = 1.2 * K;    // at power 0 and 1: below the floor, and this far above the wall
+export const PACE = [10 * K, 16 * K];                // across the floor, in units a second, at power 0 and 1
 // The strike point, -1 to 1 across the ball as the taker sees it. Positive is right of centre, which spins the ball
 // so it bends to his left: towards +y, the left of the screen along the wall. Off-centre takes a little pace off.
-export const BEND = 4.2;                             // sideways bend at the wall for a strike right on the edge, in units
+export const BEND = 4.2 * K;                         // sideways bend at the wall for a strike right on the edge, in units
 export const PACE_OFF = .12;                         // the fraction of pace lost at the edge of the ball
 export const SHANK = .85;                            // further off than this either side is a shank
 // a bend this big or more earns the whole bend bonus (score.js); a little under the most you can get without a shank
@@ -47,8 +48,8 @@ export function launch({ spot = 0, aim = 0, power = .5, strike = 0 }) {
   const side = 2 * BEND * strike / (tWall * tWall);
   if (shank) {
     // off the edge of the boot: it sprays wide the way it was spinning, and low, into the floor before the wall
-    vy += Math.sign(strike) * (5 + 30 * (off - SHANK));
-    h = lerp(LOW - 1.5, 0, power);
+    vy += Math.sign(strike) * (5 + 30 * (off - SHANK)) * K;
+    h = lerp(LOW - 1.5 * K, 0, power);
   }
   // rise enough to be at height h when it reaches the wall's plane
   const vz = (h - p0.z + GRAVITY * tWall * tWall / 2) / tWall;

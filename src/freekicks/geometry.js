@@ -4,14 +4,19 @@
 // The house wall is the plane x = WALL.x along the top left, its face towards +x. The taker kicks from the spots at
 // +x (bottom right) towards it, so a kick's forward is -x and its sideways is y.
 
+// the whole veranda's scale: every length below is K times its first layout, so the veranda fills the canvas.
+// kick.js scales its paces, heights and bend by K too, so a kick's timing and bend against the goal stay the same
+export const K = 1.45;
+
 // the wall the goal is chalked on: its plane, its height, and how far it runs along y
-export const WALL = { x: -5, h: 4.2, y0: -6, y1: 6 };
+export const WALL = { x: -5 * K, h: 4.2 * K, y0: -6 * K, y1: 6 * K };
 
 // the chalk goal on the wall: posts at y = left and y = right (left < right), crossbar at height bar, from the floor
-export const GOAL = { left: -2.1, right: 2.1, bar: 2.6 };
+export const GOAL = { left: -2.1 * K, right: 2.1 * K, bar: 2.6 * K };
 
-// the two top-bin squares, one in each top corner inside the goal: y0..y1 along the wall, z0..z1 up it
-const BIN = .9;
+// the two top-bin squares, one in each top corner inside the goal: y0..y1 along the wall, z0..z1 up it. Bigger than
+// K alone makes them: a unit along the wall is 10 / sqrt(2) px on screen, so 1.45 is a square at least 10 px a side
+const BIN = 1.45;
 export const BINS = [
   { y0: GOAL.left, y1: GOAL.left + BIN, z0: GOAL.bar - BIN, z1: GOAL.bar },
   { y0: GOAL.right - BIN, y1: GOAL.right, z0: GOAL.bar - BIN, z1: GOAL.bar },
@@ -21,20 +26,20 @@ export const BINS = [
 // The two pillars hold up the roof, so they stand the wall's full height; from each widest spot one of them blocks
 // the straight line to the far top corner. The parapet runs along the garden edge, out of every kick's way.
 export const OBSTACLES = [
-  { kind: 'cylinder', name: 'pillar', x: 1, y: -2.6, r: .35, h: WALL.h },
-  { kind: 'cylinder', name: 'pillar', x: 1, y: 2.6, r: .35, h: WALL.h },
-  { kind: 'box', name: 'parapet', x0: -5, x1: 5, y0: 5.8, y1: 6.1, h: .9 },
+  { kind: 'cylinder', name: 'pillar', x: 1 * K, y: -2.6 * K, r: .35 * K, h: WALL.h },
+  { kind: 'cylinder', name: 'pillar', x: 1 * K, y: 2.6 * K, r: .35 * K, h: WALL.h },
+  { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * K, y1: 6.1 * K, h: .9 * K },
 ];
 
 // the five kick spots, two kicks from each: nearest and most central first, the widest last
 export const SPOTS = [
-  { x: 2.5, y: 0 },
-  { x: 3, y: 1.6 },
-  { x: 3, y: -1.6 },
-  { x: 3.5, y: 4.5 },
-  { x: 3.5, y: -4.5 },
+  { x: 2.5 * K, y: 0 },
+  { x: 3 * K, y: 1.6 * K },
+  { x: 3 * K, y: -1.6 * K },
+  { x: 3.5 * K, y: 4.5 * K },
+  { x: 3.5 * K, y: -4.5 * K },
 ];
 
 // a football, drawn a little large so it reads; gravity as cricket's
-export const BALL_R = .25;
-export const GRAVITY = 12;
+export const BALL_R = .25 * K;
+export const GRAVITY = 12 * K;
