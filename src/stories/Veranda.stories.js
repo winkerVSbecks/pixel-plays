@@ -1,6 +1,7 @@
 // The veranda, Veranda Freekicks' scene (freekicks/scene.js): empty. A 1990s Delhi house's terrazzo veranda, the goal
-// chalked on the boundary wall with the neighbours' house over it, the family's two-storey house, the parked scooter
-// and the tulsi on its stand, the front wall and gate, the plants swaying, and the five spots marked on the floor.
+// chalked on the boundary wall, the row of three houses (the family's white framed house from the photograph between
+// the lower brick-red neighbours' and the cut-away grey-pink one), the slender tree, the parked scooter and the tulsi
+// on its stand, the front wall with its gates, the plants swaying, and the five spots marked on the floor.
 // No taker, no ball.
 import { createTarget, ctx, H, image, STILL, useTarget, W } from '../engine.js';
 import { bake, drawGround } from '../freekicks/scene.js';
@@ -12,7 +13,7 @@ export default {
 const empty = ({ time, scale, wind }) => {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'The empty veranda of a 1990s Delhi house: a pale terrazzo floor, a goal chalked on the grey boundary wall with a square in each top corner and the neighbours\' house showing over it, the family\'s two-storey house with washing on the balcony, a parked blue scooter, a tulsi plant on its stand, a low front wall with an iron gate, and five spots scratched on the floor');
+  canvas.setAttribute('aria-label', 'The empty veranda of a 1990s Delhi house: a pale terrazzo floor, a goal chalked on the grey boundary wall with a square in each top corner, the family\'s white house with a porch, pots on a ledge, bands of teal windows, a full-width white balcony railing and a railed roof terrace, a slender tree in front of it, the lower brick-red neighbours\' house beyond the wall and the grey-pink neighbours\' house cut away on the near side, a parked blue scooter, a tulsi plant on its stand, a low front wall with grille gates between stone-chip posts, and five spots scratched on the floor');
   canvas.style.cssText = `display: block; width: ${W * scale}px; height: ${H * scale}px; image-rendering: pixelated;`;
   const target = createTarget(canvas);
   useTarget(target);
