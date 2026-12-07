@@ -4,18 +4,18 @@ import './screen.js';
 import './page.js';
 import { ctx, fit, image } from '../engine.js';
 import { loadAnalytics } from '../analytics.js';
-import { bake, beginFrame, endFrame } from './scene.js';
+import { bake } from './scene.js';
 import { reseed, rng } from './rng.js';
+import { F } from './state.js';
+import { update as advanceState } from './update.js';
+import { drawFrame } from './draw.js';
 
-// the game's state. time is the game clock in seconds; frozen stops the frame loop moving it (tests step by hand)
-const F = { time: 0, frozen: false, paused: false };
-
+// the game's state is F (state.js): the clock, the kick playing and the marks on the wall
 function update(dt) {
-  F.time += dt;
+  advanceState(F, dt);
 }
 function draw() {
-  beginFrame();
-  endFrame(F.time);
+  drawFrame(F);
   ctx.putImageData(image, 0, 0);
 }
 

@@ -1,0 +1,35 @@
+// Veranda Freekicks' game state, one object shared by update.js, draw.js and the test controls in main.js.
+//   time    the game clock, in seconds
+//   frozen  the frame loop leaves the clock alone (tests and stories step it by hand)
+//   paused  a popup is open or the tab is hidden
+//   spot    the spot the taker waits at when no kick is playing (an index into SPOTS)
+//   kick    the kick playing, or the last one played, or null: see startKick()
+//   marks   chalk-dust marks left on the wall by earlier kicks: { y, z } (the current kick's comes from its plan)
+import { launch } from './kick.js';
+import { planBall } from './ball.js';
+
+export const F = { time: 0, frozen: false, paused: false, spot: 0, kick: null, marks: [] };
+
+// the kick's timeline, in seconds from the start of the run-up: the taker's boot meets the ball at STRIKE
+export const STRIKE = .8;
+// how many dust marks the wall keeps; older ones are rubbed off by newer
+export const MAX_MARKS = 8;
+
+/* a kick, from the moment the taker starts his run-up (t0, on the game clock):
+   { t0, spot, aim, power, strike, launch, plan }
+   launch is kick.js's flight; plan is ball.js's whole path, the flight and everything after it */
+export function makeKick({ spot = 0, aim = 0, power = .5, strike = 0 } = {}, t0 = 0) {
+  const k = launch({ spot, aim, power, strike });
+  return { t0, spot, aim: k.aim, power: k.power, strike: k.strike, launch: k, plan: planBall(k) };
+}
+// start a kick now. The last kick's wall mark stays on the wall, if it got that far
+export function startKick(S, params) {
+  const last = S.kick;
+  if (last && last.plan.mark && S.time - last.t0 - STRIKE >= last.plan.mark.t) {
+    S.marks.push(last.plan.mark);
+    if (S.marks.length > MAX_MARKS) S.marks.shift();
+  }
+  S.kick = makeKick(params, S.time);
+  if (typeof params.spot === 'number') S.spot = params.spot;
+  return S.kick;
+}
