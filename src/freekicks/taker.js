@@ -5,35 +5,11 @@
 import { clamp, ease, lerp } from '../engine.js';
 import { armAt, bodyFrame, keyed, vAdd, vMix, vMul } from '../game/figures.js';
 import { footAt, reachZ } from '../game/bowler.js';
-import { FRONT_X, OBSTACLES, WALL } from './geometry.js';
+import { CARRY, endFeet, kickYaw, poseOf, startOf, strikeHip, TAKER_K } from './walker.js';
 import { STRIKE } from './state.js';
 
-// his size against the veranda: the goal's crossbar comes up to about his raised hand, the door is a head taller
-export const TAKER_K = 1.12;
+export { TAKER_K, kickYaw, startOf } from './walker.js';
 export const PALETTE = { shirt: [192, 46, 40], legs: [58, 64, 92], skin: [168, 112, 78], hair: [30, 26, 26] };
-
-// where the run-up can start, in order of preference: [back, side] — this far behind the ball along the kick and
-// this far to his left (negative: his right). He is right-footed, so he likes to come from the left. The first that
-// stands on the floor clear of the walls and keeps him off the ball on screen wins: from behind he is nearer the
-// camera than the ball, and straight behind it on screen he would hide it
-const STARTS = [[1.8, .35], [1.8, 1], [1.3, 1], [1.8, -.6], [1.3, -.9], [1.3, .35]];
-const CLEAR = .75;                                    // across the screen from the ball (x - y), about 7 px
-const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
-// the floor he may wait on: in from the near wall, the house, and far enough in from the front wall (it stands
-// 1.3 high) that it doesn't hide his feet
-const ROOM = { x1: FRONT_X - .45, y0: WALL.y0 + .5, y1: PARAPET.y0 - 1.7 };
-
-// which way he kicks from a spot: towards the point on the wall the ball sets off at
-export function kickYaw(spot, aim) { return Math.atan2(aim - spot.y, WALL.x - spot.x); }
-// where he waits, facing the ball, before he runs in
-export function startOf(spot, yaw) {
-  const f = [Math.cos(yaw), Math.sin(yaw)], left = [f[1], -f[0]];
-  const at = ([back, side]) => ({ x: spot.x - f[0] * back + left[0] * side, y: spot.y - f[1] * back + left[1] * side });
-  const across = p => Math.abs(p.x - p.y - (spot.x - spot.y));
-  const fits = p => p.x <= ROOM.x1 && p.y >= ROOM.y0 && p.y <= ROOM.y1;
-  const options = STARTS.map(at), room = options.filter(fits);
-  return room.find(p => across(p) >= CLEAR) || (room.length ? room : options).reduce((a, b) => across(b) > across(a) ? b : a);
-}
 
 // his plan for one kick: the run's line and footfalls
 const plans = new WeakMap();
@@ -43,15 +19,14 @@ function planOf(spot, yaw, strike) {
   if (hit && hit.yaw === yaw && hit.strike === strike) return hit;
   const k = TAKER_K, f = [Math.cos(yaw), Math.sin(yaw)], left = [f[1], -f[0]], right = [-left[0], -left[1]];
   const start = startOf(spot, yaw);
-  // at the strike his hips are a little behind and to the left of the ball, over his planted left foot
-  const hipAt = { x: spot.x - f[0] * .42 * k + left[0] * .3 * k, y: spot.y - f[1] * .42 * k + left[1] * .3 * k };
+  const hipAt = strikeHip(spot, yaw);
   const at = (u, side = 0) => ({ x: lerp(start.x, hipAt.x, u) + left[0] * side, y: lerp(start.y, hipAt.y, u) + left[1] * side });
   const runYaw = Math.atan2(hipAt.y - start.y, hipAt.x - start.x);
   const step = (foot, t0, t1, p, toe, lift) => ({ foot, t0, t1, x: p.x, y: p.y, toe, lift });
-  const plant = { x: spot.x - f[0] * .1 + left[0] * .38 * k, y: spot.y - f[1] * .1 + left[1] * .38 * k };
+  const end = endFeet(spot, yaw), plant = end.L;
   // the striking foot: behind the ball, then through it (a little across it, by where on the ball he strikes)
   const contact = { x: spot.x - f[0] * .38 + right[0] * strike * .12, y: spot.y - f[1] * .38 + right[1] * strike * .12 };
-  const land = { x: spot.x + f[0] * .55 * k + right[0] * .12, y: spot.y + f[1] * .55 * k + right[1] * .12 };
+  const land = end.R;
   const s0 = at(0, .13 * k), s1 = at(0, -.13 * k);
   const feet = {
     L: [step('L', -1e9, .16, s0, 0, 0), step('L', .3, .4, at(.42, .12 * k), 0, .2 * k), step('L', .6, 1e9, plant, -.15, .26 * k)],
@@ -87,7 +62,7 @@ export function takerAt(spot, aim, strike, s) {
   const fL = footAt(P.feet.L, s);
   const fR = s > P.feet.R[2].t1 && s < P.feet.R[3].t0 ? strikeFoot(P, s) : footAt(P.feet.R, s);
   // the hips: along the run, quick in the middle, over the planted foot at the strike, then carried on a little
-  const u = s < STRIKE ? keyed(s, [[.05, 0], [.3, .3], [STRIKE, 1]]) : 1 + .22 * ease(clamp((s - STRIKE) / .4, 0, 1));
+  const u = s < STRIKE ? keyed(s, [[.05, 0], [.3, .3], [STRIKE, 1]]) : 1 + CARRY * ease(clamp((s - STRIKE) / .4, 0, 1));
   const hx = lerp(P.start.x, P.hipAt.x, u), hy = lerp(P.start.y, P.hipAt.y, u);
   const lean = keyed(s, [[0, .04], [.25, .22], [.55, .2], [.7, .05], [STRIKE, -.18], [1, .1], [1.4, .04]]);
   // the hips and chest turn: open to the run, wound up against the swing, then square to the kick
@@ -111,5 +86,26 @@ export function takerAt(spot, aim, strike, s) {
   body.handR = hR; body.handL = hL;
   body.poleR = vAdd(vMul(fr.fwd, -1), [0, 0, -.4]);
   body.poleL = vMix(vAdd(vMul(fr.fwd, -1), [0, 0, -.4]), [0, 0, -1], wide);
+  return body;
+}
+
+/* the taker standing or stepping between kicks, from the walker (walker.js) at time t: the same body as takerAt's
+   at the start of the run-up (hips at 1.25 k over his feet, arms at his sides), with the foot in the air lifted */
+export function walkerBody(W, t) {
+  const k = TAKER_K, P = poseOf(W, t), yaw = P.yaw;
+  const foot = f => ({ pos: [f.x, f.y, .12 + f.lift * .16 * k], toe: f.toe, w: f.lift ? .5 : 1, planted: !f.lift });
+  const fL = foot(P.L), fR = foot(P.R);
+  // a small dip and sway with each step
+  const bob = P.stepping ? -.03 * Math.sin(Math.PI * P.w) : 0;
+  const pelvis = [P.hip.x, P.hip.y, (1.25 + bob) * k];
+  pelvis[2] = reachZ(pelvis, yaw, [fL, fR], k);
+  const body = { kind: 'kick', k, pelvis, hipYaw: yaw, chestYaw: yaw, lean: .04, roll: 0, footL: fL.pos, footR: fR.pos, toeL: yaw + fL.toe, toeR: yaw + fR.toe };
+  const fr = bodyFrame(body);
+  // arms at his sides, swinging a little against the step
+  const sw = P.stepping ? .25 * Math.sin(Math.PI * P.w) * (W.step.foot === 'L' ? 1 : -1) : 0;
+  body.handR = armAt(fr.shR, fr.fwd, .05 + sw, .8 * k);
+  body.handL = armAt(fr.shL, fr.fwd, .05 - sw, .8 * k);
+  body.poleR = vAdd(vMul(fr.fwd, -1), [0, 0, -.4]);
+  body.poleL = vAdd(vMul(fr.fwd, -1), [0, 0, -.4]);
   return body;
 }
