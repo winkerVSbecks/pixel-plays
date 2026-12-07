@@ -6,7 +6,7 @@ import { ctx, fit, image } from '../engine.js';
 import { loadAnalytics } from '../analytics.js';
 import { bake } from './scene.js';
 import { reseed, rng } from './rng.js';
-import { F, startKick } from './state.js';
+import { F, resetKick, startKick } from './state.js';
 import { clockOf, update as advanceState } from './update.js';
 import { drawFrame } from './draw.js';
 import { ballOf } from './ball.js';
@@ -50,7 +50,8 @@ loadAnalytics();
 // kick({ spot, aim, power, strike }) starts a kick now (the run-up first; the strike is STRIKE seconds in) and
 // returns how its flight ends; advance(dt) moves the clock on in 60 fps steps; until(phase or test, max) moves it
 // on until the kick reaches a phase ('runup', 'flight', 'loose', 'done', or 'strike' / 'hit' for those moments)
-// or test(F, clock) is true, at most max seconds; state() says where the kick and the ball are
+// or test(F, clock) is true, at most max seconds; state() says where the kick and the ball are; resetKick() clears
+// the ball and the marks and sets the taker waiting again
 const TICK = 1 / 60;
 const reached = (want, c) => typeof want === 'function' ? want(F, c)
   : want === 'strike' ? c.tb >= 0 : want === 'hit' ? c.phase === 'loose' || c.phase === 'done'
@@ -70,6 +71,8 @@ window.__freekicks = {
     draw();
     return { how: k.launch.end.how, obstacle: k.launch.end.obstacle?.name ?? null, flight: k.launch.t, rest: k.plan.tRest, gone: k.plan.tGone };
   },
+  // no ball in play and no marks on the wall: the taker waits at his spot, as at the start
+  resetKick() { resetKick(F); draw(); return state(); },
   advance(dt) {
     for (let left = dt; left > 1e-9; left -= TICK) update(Math.min(TICK, left));
     draw();

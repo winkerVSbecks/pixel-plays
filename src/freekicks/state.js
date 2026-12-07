@@ -33,3 +33,8 @@ export function startKick(S, params) {
   if (typeof params.spot === 'number') S.spot = params.spot;
   return S.kick;
 }
+// back to before any kick: no ball in play, the wall's marks rubbed off, the taker waiting at his spot (S.spot)
+export function resetKick(S) {
+  S.kick = null;
+  S.marks.length = 0;
+}
