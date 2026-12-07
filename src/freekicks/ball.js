@@ -37,7 +37,7 @@ export const SOLIDS = [
   ...GATES,
   CANOPY_BOX,
   WALL_BOX,
-  { kind: 'box', name: 'house', x0: -100, x1: FRONT_X + NEAR.t, y0: -100, y1: WALL.y0, h: 100 },
+  { kind: 'box', name: 'house', x0: -100, x1: ROW_END, y0: -100, y1: WALL.y0, h: 100 },
   { kind: 'box', name: 'near', x0: FRONT_X, x1: FRONT_X + NEAR.t, y0: WALL.y0, y1: PARAPET.y1, h: NEAR.h },
   { kind: 'box', name: 'next', x0: NEXT.x - NEXT.d, x1: NEXT.x, y0: NEXT.y0, y1: NEXT.y1, h: NEXT.h },
   NEXT_FRONT,
