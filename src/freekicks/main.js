@@ -5,6 +5,7 @@ import './page.js';
 import { ctx, fit, image } from '../engine.js';
 import { loadAnalytics } from '../analytics.js';
 import { bake } from './scene.js';
+import { frameDt } from './clock.js';
 import { reseed, rng } from './rng.js';
 import { F, resetKick, startKick } from './state.js';
 import { clockOf, update as advanceState } from './update.js';
@@ -37,10 +38,13 @@ muteButton.addEventListener('click', () => {
 });
 // pause while a popup is open or the tab is hidden: the clock stops
 const pausedNow = () => document.hidden || !!document.querySelector('dialog[open]');
-let last = performance.now();
+// the first frame after the page comes back into view counts no time (clock.js), nor does one after a long gap
+let last = performance.now(), resumed = false;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resumed = true; });
 function frame(now) {
   F.paused = pausedNow();
-  if (!F.paused && !F.frozen) update(Math.min(.04, (now - last) / 1000));
+  if (!F.paused && !F.frozen) update(frameDt(now - last, resumed));
+  if (!F.paused) resumed = false;
   last = now;
   draw();
   requestAnimationFrame(frame);
