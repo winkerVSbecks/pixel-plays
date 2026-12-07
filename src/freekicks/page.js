@@ -4,9 +4,11 @@ import { mount } from '../shell.js';
 import { MAX_BONUS, MAX_GOAL, MIN_GOAL } from './score.js';
 import { KICKS, MAX_TOTAL, PER_SPOT } from './session.js';
 
+const ORDINAL = ['', '', 'second', 'third', 'fourth', 'fifth'];
 const ABOUT = [
   ['Veranda Freekicks by ', ['Varun', 'https://varun.ca']],
-  ['A second game beside ', ['Gully Cricket', '../'], ', on the same pixel renderer.'],
+  ['Based on the original concept by ', ['abhi', 'https://x.com/awwbhi2'], ' and games by ', ['AmirMushich', 'https://x.com/AmirMushich']],
+  ['A second game beside ', ['Gully Cricket', '../'], ', drawn by the same code.'],
   [['Pixel Plays on GitHub', 'https://github.com/amirmushichge/pixel-plays']],
 ];
 
@@ -26,9 +28,10 @@ mount({
   ],
   rules: [
     `Take ${KICKS} freekicks at a goal chalked on the wall: ${PER_SPOT} from each of the 5 spots, the nearest first and the widest last.`,
-    `A goal scores ${MIN_GOAL} to ${MAX_GOAL}, more the nearer a top corner it goes in. Inside a chalked square, the top bins, is ${MAX_GOAL}.`,
+    `A goal scores ${MIN_GOAL} to ${MAX_GOAL}, more the nearer a top corner it goes in. A ball in either chalked square (the top bins) scores ${MAX_GOAL}.`,
     `Bend it in for up to ${MAX_BONUS} more: the more it bends, the more it adds. A miss scores nothing, bent or not.`,
-    'Short, wide, over the bar, over the wall into the neighbours\' yard, or off the scooter or the tulsi stand: all misses. From the widest spots, a straight kick at the far corner hits one of them, so bend it round.',
+    'Short, wide, over the bar, shanked, over the wall into the neighbours\' yard, or off the scooter or the tulsi stand: all misses. From the widest spots, a straight kick at the far corner hits one of them, so bend it round.',
+    `After every kick the taker walks back to his mark, and on to the next spot after every ${ORDINAL[PER_SPOT]} kick.`,
     `The most a session can score is ${MAX_TOTAL}. Your best is kept in this browser.`,
   ],
 });

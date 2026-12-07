@@ -112,7 +112,7 @@ test('the callouts say what each kick did; over the wall says where it went the 
   assert.ok(bins.length && bins.every(c => c.said === 'top bins' && c.points >= 70));
   // the blockers: a straight kick at the far top bin from each widest spot
   const yBin = s => SPOTS[s].y > 0 ? GOAL.left + .7 : GOAL.right - .7;
-  assert.equal(say({ spot: 3, aim: yBin(3), power: .5, strike: 0 }).said, 'off the tulsi');
+  assert.equal(say({ spot: 3, aim: yBin(3), power: .5, strike: 0 }).said, 'off the tulsi stand');
   assert.equal(say({ spot: 4, aim: yBin(4), power: .5, strike: 0 }).said, 'off the scooter');
 });
 
@@ -163,4 +163,15 @@ test('the last callout stays up CALLOUT_HOLD s before the result card, even afte
     assert.ok(againReady(S));
   }
   assert.equal(cardAt(makeSession()), Infinity, 'no card before a session ends');
+});
+
+test('each verdict claims no more goals than any session in its band must have', () => {
+  // a kick scores 100 at most, so a band from n hundred has at least n goals in it; 1 to 199 at least one, 0 none
+  const WORDS = { Two: 2, Four: 4, Six: 6, Eight: 8 };
+  for (const [from, text] of VERDICTS) {
+    const said = text.match(/^(\w+) or more in\./);
+    if (from >= 200) assert.equal(WORDS[said?.[1]], Math.ceil(from / 100), text);
+    else assert.ok(!said && !/\d|\bevery\b|\ball\b|\bnone\b|neighbour|clean/i.test(text), text);
+  }
+  assert.match(verdictOf(0), /^No goals/);
 });

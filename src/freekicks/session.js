@@ -41,12 +41,14 @@ export function newSession(S) {
 /* what a kick did, in a word or two, and its second line the first time only (a ball over the wall goes to the
    neighbours). The points come first for a goal */
 export const FIRST_LINES = { over: 'gone to the neighbours' };
+// the blockers (geometry.js OBSTACLES) by name, as the callout says them
+const BLOCKERS = { scooter: 'scooter', tulsi: 'tulsi stand' };
 export function calloutOf(launch, sc, firsts = []) {
   const { end } = launch;
   let said;
   if (sc.onTarget) said = sc.topBins ? 'top bins' : '';
   else if (launch.shank) said = 'shanked';
-  else if (end.how === 'obstacle') said = 'off the ' + (end.obstacle?.name || 'scooter');
+  else if (end.how === 'obstacle') said = 'off the ' + (BLOCKERS[end.obstacle?.name] || 'scooter');
   else if (end.how === 'over') said = 'over the wall';
   else if (end.how === 'short') said = 'short';
   else if (end.how === 'wall' && end.at.z > GOAL.bar && end.at.y >= GOAL.left && end.at.y <= GOAL.right) said = 'over the bar';
@@ -116,14 +118,15 @@ export function kickNumber(S) {
   return Math.max(1, Math.min(KICKS, n));
 }
 
-// the result card's verdict, by total out of 1000: short and dry
+/* the result card's verdict, by total out of 1000: short and dry, and true of any session with that total. A kick
+   scores 100 at most, so a total of n hundred or more means at least n goals: that is all a band claims */
 export const VERDICTS = [
-  [800, 'Top bins all afternoon. Nobody on the street is talking to you.'],
-  [600, 'Proper freekicks. The chalk needs redoing.'],
-  [400, 'Decent. The wall has the marks to show for it.'],
-  [200, 'Some on target. The rest went visiting.'],
-  [1, 'One or two in. The neighbours have the others.'],
-  [0, 'Not one in the goal. The wall is still clean.'],
+  [800, 'Eight or more in. Time to chalk a smaller goal.'],
+  [600, 'Six or more in. Proper freekicks.'],
+  [400, 'Four or more in. Not bad at all.'],
+  [200, 'Two or more in. Keep at it.'],
+  [1, 'On the board, just.'],
+  [0, 'No goals. The wall wins this one.'],
 ];
 export const verdictOf = total => VERDICTS.find(([from]) => total >= from)[1];
 
