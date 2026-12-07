@@ -1,7 +1,8 @@
 // Veranda Freekicks: the ball after its flight (ball.js). Rebounds, rolls and resting places, headless.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL_R, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
+import { BALL_R, inYard, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
+const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
 import { ballAt, launch } from '../../src/freekicks/kick.js';
 import { PROPS, SCREENS, SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
 import { pixelsSeen, seenShare } from '../../src/freekicks/view.js';
@@ -101,7 +102,13 @@ test('kick.js and the drawn ball agree on clearing the wall, right across its to
       for (let tb = k.t; tb <= planEnd(plan); tb += 1 / 120) assert.ok(ballOf(plan, tb).x < WALL.x + BALL_R + 1e-6, `${where}: came back`);
       assert.ok(last.x < WALL.x - WALL_T, `${where}: ends at x ${last.x.toFixed(2)}`);
     }
-    if (how === 'wall') assert.ok(last.x > WALL.x, `${where}: went over`);
+    // off the wall it comes back out into the veranda, and never ends up over it in the neighbours' yard (it may
+    // bounce on over the front wall into the street and roll along it past the wall's line)
+    if (how === 'wall') {
+      let back = false;
+      for (let tb = k.t; tb <= planEnd(plan) && !back; tb += 1 / 120) back = ballOf(plan, tb).x > WALL.x + 1;
+      assert.ok(back && !inYard(last.x, last.y) && (last.x > WALL.x || last.y > PARAPET.y1), `${where}: went over`);
+    }
   }
   assert.ok(seen.has('over') && seen.has('wall'));
 });

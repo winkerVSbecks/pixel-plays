@@ -76,6 +76,8 @@ const onCoping = (PARAPET.y0 + PARAPET.y1) / 2;
 export const LOW_WALLS = [
   PARAPET, ...POSTS, ...GATES, CANOPY_BOX,
   { ...SOLIDS.find(o => o.name === 'near'), name: 'near top', h: NEAR.h * 1.25 + .06 },
+  // the front wall runs on over the near wall's end to its outer face (scene.js frontWall)
+  { ...PARAPET, name: 'front wall end', x0: FRONT_X, x1: FRONT_X + NEAR.t },
   ...WALL_POTS.map(({ x, r }) => ({ kind: 'box', name: 'wall pot', x0: x - 1.2 * r, x1: x + 1.2 * r, y0: onCoping - 1.2 * r, y1: onCoping + 1.2 * r, z0: PARAPET.h, h: PARAPET.h + 2.8 * r })),
 ];
 const nearLow = p => p.y > PARAPET.y0 - 3 || p.x > FRONT_X - 2;

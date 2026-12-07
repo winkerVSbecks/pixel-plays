@@ -7,9 +7,13 @@
 // the whole veranda's scale: every length below is K times its first layout, so the veranda fills the canvas.
 // kick.js scales its paces, heights and bend by K too, so a kick's timing and bend against the goal stay the same
 export const K = 1.45;
+// the veranda's depth, from the family's house front across to the front wall on the street (along y), is DEEP of
+// that first layout's, about the middle; its width, the boundary wall to the near neighbours' (the way a kick travels),
+// is unchanged
+export const DEEP = .75;
 
 // the wall the goal is chalked on: its plane, its height, and how far it runs along y
-export const WALL = { x: -5 * K, h: 4.2 * K, y0: -6 * K, y1: 6 * K };
+export const WALL = { x: -5 * K, h: 4.2 * K, y0: -6 * DEEP * K, y1: 6 * DEEP * K };
 
 // the chalk goal on the wall: posts at y = left and y = right (left < right), crossbar at height bar, from the floor
 export const GOAL = { left: -2.1 * K, right: 2.1 * K, bar: 2.6 * K };
@@ -30,19 +34,19 @@ export const BINS = [
 // tulsi plant's masonry stand (its chaura) is on the street side; the leaves above it are not solid. The low front
 // wall (the parapet) runs along the street, out of every kick's way.
 export const OBSTACLES = [
-  { kind: 'box', name: 'scooter', x0: 1.85 * K, x1: 3.65 * K, y0: -3.07 * K, y1: -2.4 * K, h: .9 * K },
-  { kind: 'box', name: 'tulsi', x0: 2.12 * K, x1: 2.88 * K, y0: 2.37 * K, y1: 3.13 * K, h: .83 * K },
-  { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * K, y1: 6.1 * K, h: .9 * K },
+  { kind: 'box', name: 'scooter', x0: 1.7 * K, x1: 3.5 * K, y0: -2.37 * K, y1: -1.7 * K, h: .9 * K },
+  { kind: 'box', name: 'tulsi', x0: 2.02 * K, x1: 2.78 * K, y0: 1.16 * K, y1: 1.92 * K, h: .83 * K },
+  { kind: 'box', name: 'parapet', x0: -5 * K, x1: 5 * K, y0: 5.8 * DEEP * K, y1: 5.8 * DEEP * K + .3 * K, h: .9 * K },
 ];
 
 // the five kick spots, two kicks from each: nearest and most central first, the widest last. The widest stay far
 // enough in from the front wall that it never hides a spot or the taker's feet
 export const SPOTS = [
   { x: 2.5 * K, y: 0 },
-  { x: 3 * K, y: 1.6 * K },
-  { x: 3 * K, y: -1.6 * K },
-  { x: 3.5 * K, y: 4.2 * K },
-  { x: 3.5 * K, y: -4.2 * K },
+  { x: 3 * K, y: .7 * K },
+  { x: 3 * K, y: -.7 * K },
+  { x: 3.4 * K, y: 2.8 * K },
+  { x: 3.5 * K, y: -3.5 * K },
 ];
 
 // where the ball can go once a kick has ended (freekicks/ball.js rolls it on), and where the scene draws them:

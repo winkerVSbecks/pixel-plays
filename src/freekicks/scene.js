@@ -54,9 +54,12 @@ const PANEL = 1.6 * K, BAND = .55 * K, STRIP = .1; // terrazzo panels, the edge 
 const HOUSE = { x0: NEXT.x, x1: FRONT_X + NEAR_T, d: 1.9 * K, pier: .45 * K, porch: .7 * K, band: .2 * K };
 // its heights: the porch's plinth; the ledge over the porch; the lower window band; the balcony's slab; the first
 // floor behind it; the upper window band; the roof band; the roof, and the terrace railing on it
+// The shallower veranda (geometry.js DEEP) sets the house lower on the canvas, so it stands TALL times its first
+// height, as tall as the canvas allows with its roof railing in view
+const TALL = 1.12;
 const LEVEL = {
-  plinth: .3 * K, ledge: 2.45 * K, band0: 2.62 * K, balcony: 3.32 * K, floor1: 3.48 * K, band1: 5.05 * K,
-  roof: 5.65 * K, top: 6 * K, rail: .85 * K,
+  plinth: .3 * K, ledge: 2.45 * K * TALL, band0: 2.62 * K * TALL, balcony: 3.32 * K * TALL, floor1: 3.48 * K * TALL,
+  band1: 5.05 * K * TALL, roof: 5.65 * K * TALL, top: 6 * K * TALL, rail: .85 * K,
 };
 const DOOR_X = -3.4 * K;               // the front door, at the back of the porch
 // the right-hand neighbours' house, on the row's line past the near neighbours' wall: its ground floor, the deep

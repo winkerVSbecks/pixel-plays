@@ -1,7 +1,7 @@
 // A free kick's flight, worked out whole at the moment of the kick: no DOM and no engine, so it runs in Node.
 // launch() takes the three presses and returns the kick: its path (ballAt) and how it ended. The flight has no drag:
 // a steady pace towards the wall, gravity, and a steady sideways push from the spin that bends it.
-import { BALL_R, GATES, GRAVITY, K, OBSTACLES, POSTS, SPOTS, WALL, WALL_T } from './geometry.js';
+import { BALL_R, CANOPY_BOX, GATES, GRAVITY, K, OBSTACLES, POSTS, SPOTS, WALL, WALL_T } from './geometry.js';
 
 // Power sets pace and height. The height is the ball's centre where it meets the wall's plane, if nothing stops it:
 // from below the floor at no power (it lands short) to over the top of the wall at full power. Lengths scale with the
@@ -120,7 +120,7 @@ export function ballAt(kick, t) {
 
 // is the ball (centre p) touching obstacle o?
 function touches(o, p) {
-  if (p.z - BALL_R >= o.h) return false;
+  if (p.z - BALL_R >= o.h || p.z + BALL_R <= (o.z0 ?? 0)) return false;
   if (o.kind === 'cylinder') return Math.hypot(p.x - o.x, p.y - o.y) < o.r + BALL_R;
   const cx = clamp(p.x, o.x0, o.x1), cy = clamp(p.y, o.y0, o.y1);
   return Math.hypot(p.x - cx, p.y - cy) < BALL_R;
@@ -136,18 +136,22 @@ function firstTouch(kick, tStart, tEnd, test) {
   }
   return null;
 }
-// what a flight can meet on its way: the obstacles, and the front wall's gateposts and grille gates (they stand a
-// little proud of its faces and above its top, so a shank into the front wall can meet one first)
-const IN_THE_WAY = [...OBSTACLES, ...POSTS, ...GATES];
+// what a flight can meet on its way: the obstacles, and the front wall's gateposts, grille gates and the canopy over
+// the middle post (they stand a little proud of its faces and above its top, so a shank into the front wall can meet
+// one first)
+const IN_THE_WAY = [...OBSTACLES, ...POSTS, ...GATES, CANOPY_BOX];
 // the first moment before tEnd the ball meets an obstacle, to within a hair, or null
 function obstacleBefore(kick, tEnd) {
   for (let t = STEP; t < tEnd + STEP; t += STEP) {
     const tt = Math.min(t, tEnd), p = flight(kick, tt);
-    const o = IN_THE_WAY.find(o => touches(o, p));
-    if (!o) continue;
-    let a = tt - STEP, b = tt;
-    for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (touches(o, flight(kick, m))) b = m; else a = m; }
-    return { t: b, obstacle: o };
+    // all it touches by this step, and of those the one it met first (a gatepost stands a little proud of the wall)
+    let first = null;
+    for (const o of IN_THE_WAY.filter(o => touches(o, p))) {
+      let a = tt - STEP, b = tt;
+      for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (touches(o, flight(kick, m))) b = m; else a = m; }
+      if (!first || b < first.t) first = { t: b, obstacle: o };
+    }
+    if (first) return first;
   }
   return null;
 }
