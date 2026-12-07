@@ -6,6 +6,8 @@ import { location } from './game/location.js';
 const ABOUT = [
   ['Gully Cricket by ', ['Varun', 'https://varun.ca']],
   ['Based on the original concept by ', ['abhi', 'https://x.com/awwbhi2'], ' and games by ', ['AmirMushich', 'https://x.com/AmirMushich']],
+  // relative, so it works at the site's root and under a path prefix (the freekicks page sits in a folder beside this one)
+  ['Also try ', ['Veranda Freekicks', './veranda-freekicks/'], ', a second game drawn by the same code.'],
   [['Pixel Plays on GitHub', 'https://github.com/amirmushichge/pixel-plays']],
 ];
 
