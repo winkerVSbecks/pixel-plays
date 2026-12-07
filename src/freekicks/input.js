@@ -56,7 +56,8 @@ addEventListener('keydown', e => {
     held.delete(e.code); held.set(e.code, STEER[e.code]); steerNow();
     return;
   }
-  if (e.key === 'Escape') { back(F); return; }
+  // one step back for each press: a held Escape's auto-repeat does nothing more
+  if (e.key === 'Escape') { if (!e.repeat) back(F); return; }
   // TEMPORARY until the session task sets the spots: 1 to 5 choose the spot, so every spot can be played
   const digit = /^Digit([1-5])$/.exec(e.code);
   if (digit) { setSpot(F, Number(digit[1]) - 1); return; }
