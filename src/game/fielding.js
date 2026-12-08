@@ -156,7 +156,7 @@ function stepChill(d) {
       // a thump for each knock that has some pace (a ball resting against a fence makes no sound), then play on: the
       // event is cleared so the next knock is heard too
       if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * (e.prop ? .7 : 1)); d.knockT = b.t; }
-      d.knocks = (d.knocks || 0) + 1; d.knockProp = !!e.prop;
+      d.knocks = (d.knocks || 0) + 1; d.knockProp = !!e.prop; d.knockWall = e.wall;
       b.event = null;
     }
     // a tree has a bounce of its own, so it raises no event: ball.js notes the knock as b.propHit instead (a round
@@ -166,7 +166,7 @@ function stepChill(d) {
       b.propHit = null;
       if (isTrunk(k.prop)) {
         if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(k.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * .7); d.knockT = b.t; }
-        d.knocks = (d.knocks || 0) + 1; d.knockProp = true;
+        d.knocks = (d.knocks || 0) + 1; d.knockProp = true; d.knockWall = null;
       }
     }
     const f = gatherer(b);
@@ -179,7 +179,7 @@ function stepChill(d) {
     // (settled in the weeds where the grass fades out counts as gone)
     const { edge } = scene().bounds, out = b.x > edge.x - .4 || b.y > edge.y - .4;
     if (b.gone || b.still && out) return finish(d, 'hit', { runs: 0, out: false, how: 'lost' });
-    if (b.still || b.t >= CHILL.liveMax) return finish(d, 'hit', { runs: 0, out: false, how: 'played', knocks: d.knocks || 0, prop: d.knockProp });
+    if (b.still || b.t >= CHILL.liveMax) return finish(d, 'hit', { runs: 0, out: false, how: 'played', knocks: d.knocks || 0, prop: d.knockProp, wall: d.knockWall });
   }
 }
 // the ball reached the bricks without being hit: it either knocks them over or carries on into the drum
@@ -212,7 +212,7 @@ const OUTCOME_TEXT = o => o.say && !o.dropped ? o.say : o.dropped ? 'dropped! ' 
 // (the places it went are said in the location's words: see ./location.js)
 const CHILL_TEXT = (o, w = location().chill) => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
   : o.how === 'over the fence' ? w.over : o.how === 'lost' ? w.lost : o.how === 'fielded' ? 'stopped by the bowler'
-  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? w.offProp : w.off) : 'played';
+  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? w.offProp : w.offWall && w.offWall[o.wall] || w.off) : 'played';
 function finish(d, result, outcome) {
   d.stage = 'done';
   d.timer = DONE_T;

@@ -12,8 +12,8 @@ import { BACKYARD_MATCH } from './scenes/backyard-match.js';
      one line in half of a 320px wide screen). The house rules for each are in the Rules dialog (shell.js).
    - scene: the SCENES id it is played in. The Compound's scene keeps its old code id, 'lane'.
    - chill: chill mode's words for a ball there (see fielding.js's CHILL_TEXT): over (clear over a wall or fence:
-     gone, never out), off (off a wall or fence), offProp (off a prop with a bounce of its own: a tree), lost (away
-     off the open side).
+     gone, never out), off (off a wall or fence), offWall (optional: words for a wall with that id in place of
+     off, as the Backyard's house), offProp (off a prop with a bounce of its own: a tree), lost (away off the open side).
    - fields, target, rules: what a scored match there plays to. null is the Compound's: the lane's field placings
      (constants.js FIELDS), the level's target range (difficulty.js) and the lane's house rules (fielding.js
      compoundRules: a wall is 4 or 6, clear over a house is out). The Park's are in scenes/park-match.js:
@@ -48,7 +48,7 @@ export const LOCATIONS = {
   backyard: {
     id: 'backyard', name: 'Backyard', scene: 'backyard',
     about: 'Over the fence',
-    chill: { over: 'over the fence, gone', off: 'off the fence', offProp: 'off the Hills Hoist', lost: 'away off the lawn' },
+    chill: { over: 'over the fence, gone', off: 'off the fence', offWall: { house: 'off the house' }, offProp: 'off the Hills Hoist', lost: 'away off the lawn' },
     ...BACKYARD_MATCH,
   },
 };
