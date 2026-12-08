@@ -1,6 +1,6 @@
 # Gully Cricket
 
-Street cricket between the houses or in the park, shown as an isometric pixel diorama. Chase a target in 5 overs with 3 wickets and hit into the gaps between the fielders. It is plain JavaScript modules with their own software rasteriser, bundled by Vite, with no runtime dependencies. The scene uses no sprites or image assets. The only images are the favicon, the touch icon and the link preview, all made by a script (`npm run art`).
+Street and backyard cricket, between the houses, in the park, in an English back garden or in a Melbourne backyard, shown as an isometric pixel diorama. Chase a target in 5 overs with 3 wickets and hit into the gaps between the fielders. It is plain JavaScript modules with their own software rasteriser, bundled by Vite, with no runtime dependencies. The scene uses no sprites or image assets. The only images are the favicon, the touch icon and the link preview, all made by a script (`npm run art`).
 
 **Play: https://varun.ca/gully-cricket/**
 
@@ -24,13 +24,20 @@ Before each match the welcome screen asks for your team (nine kits; the fielding
 | 4 | hard | As 3, with no timing cue: judge the swing yourself. |
 | 5 | expert | As 4, with no movement wedge on the landing ring, and the ball moves 25% more off the pitch. |
 
-All the values are in `src/game/difficulty.js`. The targets are the Compound's; the Park has its own, a few runs higher (see the Park below).
+All the values are in `src/game/difficulty.js`. The targets are the Compound's; each other location has its own, tuned so the same bots win about as often there (see [Tuned targets](#tuned-targets)).
 
 ## Location
-The welcome screen's **Location** group, between the teams and Difficulty, picks where you play: the **Compound** (the paved space between the houses, the game's original scene) or the **Park** (grass and trees inside railings, with the road beyond). Choosing one shows it behind the screen at once; closing the screen without Play puts back the one in play. A match and chill mode can each be played at either. The choice is remembered: a first visit starts in the Compound, and someone who last played chill mode before there was a choice keeps the park.
+The welcome screen's **Location** group, between the teams and Difficulty, picks where you play, from four shown two to a row:
+
+- the **Compound**: the paved space between the houses, the game's original scene;
+- the **Park**: grass and trees inside railings, with the road beyond;
+- the **Garden**: a long, narrow English back lawn between hedges, with a net along one side, flower borders and a patio behind the batter (after @backyardcricketuk);
+- the **Backyard**: a Melbourne backyard, a dry lawn between Colorbond fences with the back of the house behind the batter and a Hills Hoist in the middle of play.
+
+Choosing one shows it behind the screen at once; closing the screen without Play puts back the one in play. A match and chill mode can each be played at any of them. The choice is remembered: a first visit starts in the Compound, and someone who last played chill mode before there was a choice keeps the park.
 
 - The Rules popup shows the house rules of the location in play.
-- In code, the location is `src/game/location.js`: `location()` is the one in play and `setLocation(id)` changes it (`'compound'` or `'park'`). It sets the scene (`'lane'` for the Compound, `'park'`) and nothing else. Each location carries chill mode's words for a ball there and, for a match, `fields`, `target` and `rules` (null for the Compound's: `constants.js`, `difficulty.js` and `fielding.js`; the Park's are in `src/game/scenes/park-match.js`). For scripted runs, `window.__cricket.setLocation(id)` plays on there and `location()` returns its id. The mode no longer chooses the scene.
+- In code, the location is `src/game/location.js`: `location()` is the one in play and `setLocation(id)` changes it (`'compound'`, `'park'`, `'garden'` or `'backyard'`). It sets the scene (`'lane'` for the Compound, otherwise the same id as the location) and nothing else. Each location carries chill mode's words for a ball there and, for a match, `fields`, `target` and `rules` (null for the Compound's: `constants.js`, `difficulty.js` and `fielding.js`; the others' are in `src/game/scenes/park-match.js`, `garden-match.js` and `backyard-match.js`). A location may also have `rest(b)` (how a ball that stops before anyone gathers it scores: the Garden's flower borders) and `watch(b, d)` (checked on every step of a hit ball: the Backyard's Hills Hoist and automatic keeper). For scripted runs, `window.__cricket.setLocation(id)` plays on there and `location()` returns its id. The mode no longer chooses the scene.
 
 ### A match in the Park
 The same chase (5 overs, 3 wickets, the same five fielders and the bowler), with the Park's own house rules, field placings and targets:
@@ -44,14 +51,59 @@ The same chase (5 overs, 3 wickets, the same five fielders and the bowler), with
 
 The field placings are park versions of the Compound's four (ring, leg, off, deep): deeper on the lines a lofted hit takes towards the railings, with every spot inside the railings and the rope, clear of the tree trunks, and out of the batter's view. The fielding side still changes its field between overs.
 
-The Park's targets are tuned by `npm run tune` (`scripts/tune-targets.js`): bots that know each placing's gaps and read the landing ring play whole matches headless in both locations, and the Park's ranges are set so each bot wins about as often there as in the Compound at every level. Three bots differ only in timing (sharp, average, loose). Bots don't use the timing cue, so 3 and 4 stars play the same for them. With 2,000 matches per cell (win %):
+The Park's targets are a few runs higher than the Compound's, mostly because a lofted hit over a railing is 6 there where over a house front is out (see [Tuned targets](#tuned-targets)).
 
-| Stars | Compound target | Park target | sharp: Compound / Park | average | loose |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 50–85 | 53–88 | 66.8 / 67.6 | 37.1 / 37.0 | 19.5 / 17.2 |
-| 2 | 60–95 | 62–97 | 51.1 / 51.9 | 20.7 / 21.8 | 6.7 / 7.0 |
-| 3, 4 | 60–95 | 64–99 | 22.6 / 24.5 | 9.0 / 9.3 | 1.2 / 1.3 |
-| 5 | 60–95 | 66–101 | 21.4 / 23.4 | 7.4 / 4.9 | 1.0 / 0.5 |
+### A match in the Backyard
+Classic Aussie backyard rules: the same chase, the same five fielders and the bowler, with the Backyard's own house rules, field placings and targets.
+
+- A fence or the house is 4, after a bounce or on the full.
+- Over the fence on the full is out: the ball is lost in the neighbour's yard. Onto the roof of the house on the full is out too. One that bounced first and still cleared a fence is 4.
+- The Hills Hoist on the full is 6 (4 for a ground shot). After a bounce it plays on: the ball comes back off it and, having touched it, can't be caught.
+- No one hand, one bounce: catches are on the full only, as everywhere else.
+- The automatic keeper: an edge that gets behind the stumps (past their line, or off the house wall at the batter's back) is out, bounced or not.
+- On the open sides, past the edge of the lawn is 4 after a bounce, 6 on the full, as the Compound's chalk. The lawn's edge is a boundary only in a match (chill mode in the Backyard is unchanged).
+- A ground shot is worth 4 at most.
+
+A fence on the full is only 4 and over it is out, so the field placings (backyard versions of the Compound's ring, leg, off and deep) stay round the bat rather than back on the fences. Two of them stand a fielder in front of the Hills Hoist, on the line of a lofted drive. Every spot is inside the fences, clear of the Hoist and out of the batter's view.
+
+### A match in the Garden
+The same chase (5 overs, 3 wickets), with the Garden's own house rules, field placings and targets:
+
+- The net or a side hedge is 4, after a bounce or on the full.
+- The end hedge behind the bowler (or the raised beds and hutch in front of it) is 4; over it on the full is 6.
+- Over a side hedge or the net, into a neighbour's garden, is out: the ball is lost.
+- Behind the batter, onto the patio is 4 after a bounce, 6 on the full. The patio's edge is a boundary only in a match (chill mode in the Garden is unchanged).
+- A ball that stops in a flower border before a fielder gets to it is 2. The borders soon stop a ball.
+- A catch must come before the ball touches the ground, a hedge or the net.
+- A ground shot is worth 4 at most.
+
+The narrow lawn is played with four fielders rather than five (the bowler is the fifth): a permanent wicketkeeper, the same man all match, standing behind the stumps a little back and to the net side, who takes an edge behind on the full like any fielder; and three outfielders, at least 5 apart from each other and from the keeper, who change with the placing between overs. The side hedges are so close that the field leaves the sides to them and stands down the long lawn. `match.js` fields as many as a placing has spots, and benches the rest.
+
+### Tuned targets
+Each location's targets are tuned by `npm run tune` (`scripts/tune-targets.js`): bots that know each placing's gaps and read the landing ring play whole matches headless at every location, and each range is set so the bots win about as often there as in the Compound at every level. Three bots differ only in timing (sharp, average, loose). Bots don't use the timing cue, so 3 and 4 stars play the same for them. `npm run tune -- --loc garden` runs only some locations (the Compound always comes first).
+
+| Stars | Compound | Park | Backyard | Garden |
+| --- | --- | --- | --- | --- |
+| 1 | 50–85 | 53–88 | 51–86 | 99–115 |
+| 2 | 60–95 | 62–97 | 60–95 | 104–120 |
+| 3 | 60–95 | 64–99 | 57–92 | 105–127 |
+| 4 | 60–95 | 64–99 | 57–92 | 105–127 |
+| 5 | 60–95 | 66–101 | 57–92 | 107–126 |
+
+- **Park**: a few runs higher, because a lofted hit over a railing is 6 there.
+- **Backyard**: a little lower from 3 stars, because the automatic keeper and the fence (only 4, and out over it) make it harder. It rewards timing a little more than the Compound, so no range matches all three bots; these split the difference.
+- **Garden**: far higher. The side hedges are so close that a ground shot past the field is an easy 4, lofting risks a side hedge (out), and four fielders leave wide gaps. The win rate falls steeply between about 100 and 120, so the ranges are narrower; they are fitted to the average bot.
+
+With 2,000 matches per cell (win %, Compound / Park / Backyard / Garden):
+
+| Stars | sharp | average | loose |
+| --- | --- | --- | --- |
+| 1 | 66.8 / 67.6 / 71.4 / 66.8 | 37.1 / 37.0 / 35.8 / 36.8 | 19.5 / 17.2 / 14.4 / 18.1 |
+| 2 | 51.1 / 51.9 / 55.6 / 48.3 | 20.7 / 21.8 / 19.1 / 19.7 | 6.7 / 7.0 / 4.5 / 7.2 |
+| 3, 4 | 22.6 / 24.5 / 24.4 / 26.1 | 9.0 / 9.3 / 6.5 / 6.6 | 1.2 / 1.3 / 0.8 / 3.9 |
+| 5 | 21.4 / 23.4 / 20.8 / 11.8 | 7.4 / 4.9 / 4.3 / 6.8 | 1.0 / 0.5 / 0.7 / 1.8 |
+
+At 5 stars the sharp bot wins less often in the Garden than in the Compound (11.8% against 21.4%).
 
 ## Chill mode
 **chill mode**, after the stars on the welcome screen, is endless batting against one bowler, with nothing to win or lose, at the location chosen. It is its own choice, not a sixth star, and it is remembered like the stars; picking a star level again goes back to a match.
@@ -59,7 +111,7 @@ The Park's targets are tuned by `npm run tune` (`scripts/tune-targets.js`): bots
 - Only the bowler and the batter are on the field: no fielders and no watching kids (in the Compound the kids on the step are gone, and so is their place in the ball's way).
 - Batting is as at 5 stars: no timing cue, no movement wedge, and 25% more movement off the pitch. The bowler alternates fast and spin every over of 6 balls, without end.
 - There is no target, score, overs or wickets. The scoreboard shows only *chill mode*, beside the change team and sound buttons.
-- A hit ball plays out against the location: off a house wall, a fence or a tree it comes back and plays on. Over the houses in the Compound, or over a fence onto the road in the Park, it is gone; it is never out for that. Nobody fetches it. It ends when it stops, leaves, or after 4 seconds, and the bowler starts the next ball with a new one.
+- A hit ball plays out against the location: off a house wall, a fence, a hedge, a tree or the Hills Hoist it comes back and plays on. Over the houses in the Compound, over a fence onto the road in the Park, over a fence or the house in the Backyard, or over a hedge or the net in the Garden, it is gone; it is never out for that. Nobody fetches it. It ends when it stops, leaves, or after 4 seconds, and the bowler starts the next ball with a new one.
 - Bowled, or caught and bowled, shows the bricks going down or the catch and says *out*, then the next ball comes as usual. The session never ends or pauses for it, and there is no result screen.
 
 The settings are `CHILL` in `src/game/mode.js`. For scripted runs, `window.__cricket.setMode('chill')` starts it at the location in play and `setMode('match')` goes back.
@@ -74,7 +126,7 @@ npm run build            # bundle the game into dist/, with relative paths
 npm run preview          # serve dist/ as it will be deployed
 npm run storybook        # parts of the game in Storybook, at http://localhost:6006/
 npm run build-storybook  # a static Storybook in storybook-static/
-npm run tune             # bots play whole matches in both locations: the win-rate table behind the Park's targets
+npm run tune             # bots play whole matches at every location: the win-rate table behind each location's targets
 ```
 
 Netlify runs `npm run build` and serves `dist/` at https://play-gully-cricket.netlify.app/ (see `netlify.toml`). Old `/cricket/` links redirect to `/`. varun.ca serves the same deploy at https://varun.ca/gully-cricket/, which is the canonical address: the build uses relative asset paths (`vite build --base=./`), so it works at the root and under that prefix alike, and the canonical link and sharing tags in `index.html` point at varun.ca.
@@ -82,16 +134,16 @@ Netlify runs `npm run build` and serves `dist/` at https://play-gully-cricket.ne
 ## Files
 - `index.html` is the page: the canvas, the HUD and the team picker's markup and styles. It loads `src/main.js`.
 - `src/main.js` mounts the page chrome (`src/page.js`, using `src/shell.js`: the Controls, Rules and About popups and the music), starts the game, then loads analytics.
-- `src/analytics.js` loads Plausible (reporting to varun.ca's site) only when the page is served from varun.ca, never on localhost, the netlify.app address, Storybook or `npm run art`. `track()` sends two events and does nothing when Plausible isn't loaded: `Gully Cricket: Play` (`mode`: match or chill, `location`: compound or park, and `stars` for a match) when Play is pressed, and `Gully Cricket: Result` (`result`: win, lose or tie, `stars` and `location`) when a match ends. A blocked script changes nothing in the game.
+- `src/analytics.js` loads Plausible (reporting to varun.ca's site) only when the page is served from varun.ca, never on localhost, the netlify.app address, Storybook or `npm run art`. `track()` sends two events and does nothing when Plausible isn't loaded: `Gully Cricket: Play` (`mode`: match or chill, `location`: compound, park, garden or backyard, and `stars` for a match) when Play is pressed, and `Gully Cricket: Result` (`result`: win, lose or tie, `stars` and `location`) when a match ends. A blocked script changes nothing in the game.
 - `src/engine.js` is the renderer: camera, depth buffer, colour ramps, shadows, edges, figures, trees and wind. `createTarget(canvas)` gives a canvas its own buffers and `useTarget(target)` draws to it, so several canvases can each show a scene.
 - `src/game.js` boots the game: the pause rule, the frame loop and the test controls on `window.__cricket` (freeze, seed, step, advance, swing, setDifficulty, setLocation, setMode, simulate and more).
-- `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the Compound and the default, and `park`, the Park with its railings, gate, trees, road and houses, and its match rope and spectators; `park-match`, the Park's field placings, targets and house rules; plus `common`, the bake steps they share, and `houses`, the house builders they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels), `location` (the Compound or the Park), `mode` (a match or chill mode) and `simulate` (headless seeded balls that tally what each shot type does).
-- `src/stories/` holds the Storybook stories: Scene/Ground (the empty Compound, and the empty park), Scene/Park (the park, with a lofted ball and a drive into the gate, in chill mode), Park match (a four off a railing, a six onto the road, over the houses, a six over the rope, a catch, a ball off a tree, and the Park's four placings), Batter, Bowler, Fielding, Ball and UI (the HUD and the welcome screen, each also in chill mode, and the welcome screen at each location). Each story has time, play, rate, seed and difficulty controls.
+- `src/game/` holds the game's parts as modules: `constants` (layout, bowling, teams, fields), `scene` (the scene in play, and baking and drawing it), `scenes/` (one module per scene: `lane`, the Compound and the default, `park`, the Park with its railings, gate, trees, road and houses, and its match rope and spectators; `garden`, the Garden with its hedges, net, flower borders, raised beds and patio; `backyard`, the Backyard with its fences, house, pergola and Hills Hoist; `park-match`, `garden-match` and `backyard-match`, each one's field placings, targets and house rules; plus `common`, the bake steps they share, and `houses`, the house builders they share), `state` (`G`), `rng` (the seeded mulberry32 sequence), `screen` (the page canvas as the render target), `figures`, `bowler`, `delivery`, `ball`, `fielding`, `match`, `celebration`, `batter`, `fx`, `update` (one step of `dt` seconds), `draw`, `hud`, `input` (aim and the grounded and aerial shots), `sound`, `picker` (the welcome screen), `difficulty` (the five levels), `location` (the Compound, the Park, the Garden or the Backyard), `mode` (a match or chill mode) and `simulate` (headless seeded balls that tally what each shot type does).
+- `src/stories/` holds the Storybook stories: Scene/Ground (the empty Compound, and the empty park), Scene/Park (the park, with a lofted ball and a drive into the gate, in chill mode), Park match (a four off a railing, a six onto the road, over the houses, a six over the rope, a catch, a ball off a tree, and the Park's four placings), Scene/Garden and Garden match, Scene/Backyard and Backyard match (each scene in chill mode, then each house rule and placing in a match), Batter, Bowler, Fielding, Ball and UI (the HUD and the welcome screen, each also in chill mode, and the welcome screen at each location). Each story has time, play, rate, seed and difficulty controls.
 - `src/stories/harness/` drives them: `dom` loads the page markup the game modules expect, `scenario` replays a seeded delivery through the real game modules to any time, and `view` is the story frame and its shared controls.
 - `public/cricket.mp3` is the background track, copied into the build as it is.
 - `public/favicon.svg` is the favicon, a 16×16 pixel red cricket ball with a stitched seam, copied into the build as it is.
 - `public/apple-touch-icon.png` is the same ball as a home-screen icon, and `public/og.png` is the 1200×630 link preview image that the sharing tags in `index.html` point at. The preview is a frame rendered by the game's own engine (a moment staged with the Storybook scenario harness), scaled up by whole pixels, with the title lettered on.
-- `scripts/` makes those three images; `npm run art` regenerates them in Node, with no extra dependencies (`scripts/engine-node.js` stands in for the few browser things the engine touches). `scripts/tune-targets.js` (`npm run tune`) plays bot matches the same way, to tune the Park's targets.
+- `scripts/` makes those three images; `npm run art` regenerates them in Node, with no extra dependencies (`scripts/engine-node.js` stands in for the few browser things the engine touches). `scripts/tune-targets.js` (`npm run tune`) plays bot matches the same way, to tune each location's targets.
 
 ## Visual rules
 - One small place floating on pure white, with no UI chrome around it.
