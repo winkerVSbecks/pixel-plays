@@ -37,7 +37,7 @@ The welcome screen's **Location** group, between the teams and Difficulty, picks
 Choosing one shows it behind the screen at once; closing the screen without Play puts back the one in play. A match and chill mode can each be played at any of them. The choice is remembered: a first visit starts in the Compound, and someone who last played chill mode before there was a choice keeps the park.
 
 - The Rules popup shows the house rules of the location in play.
-- In code, the location is `src/game/location.js`: `location()` is the one in play and `setLocation(id)` changes it (`'compound'`, `'park'`, `'garden'` or `'backyard'`). It sets the scene (`'lane'` for the Compound, otherwise the same id as the location) and nothing else. Each location carries chill mode's words for a ball there and, for a match, `fields`, `target` and `rules` (null for the Compound's: `constants.js`, `difficulty.js` and `fielding.js`; the others' are in `src/game/scenes/park-match.js`, `garden-match.js` and `backyard-match.js`). A location may also have `rest(b)` (how a ball that stops before anyone gathers it scores: the Garden's flower borders) and `watch(b, d)` (checked on every step of a hit ball: the Backyard's Hills Hoist and automatic keeper). For scripted runs, `window.__cricket.setLocation(id)` plays on there and `location()` returns its id. The mode no longer chooses the scene.
+- In code, the location is `src/game/location.js`: `location()` is the one in play and `setLocation(id)` changes it (`'compound'`, `'park'`, `'garden'` or `'backyard'`). It sets the scene (`'lane'` for the Compound, otherwise the same id as the location) and nothing else. Each location carries chill mode's words for a ball there and, for a match, `fields`, `target` and `rules` (null for the Compound's: `constants.js`, `difficulty.js` and `fielding.js`; the others' are in `src/game/scenes/park-match.js`, `garden-match.js` and `backyard-match.js`). A location may also have `rest(b)` (how a ball that stops before anyone gathers it scores: the Garden's flower borders) and `watch(b, d)` (checked on every step of a hit ball: the Backyard's Hills Hoist and automatic keeper), and `shots: { fan, drive }` (where the 8 aims send the ball and how much harder a drive comes off the bat, read by `src/game/shots.js`: the Garden's narrow V). For scripted runs, `window.__cricket.setLocation(id)` plays on there and `location()` returns its id. The mode no longer chooses the scene.
 
 ### A match in the Park
 The same chase (5 overs, 3 wickets, the same five fielders and the bowler), with the Park's own house rules, field placings and targets:
@@ -77,6 +77,8 @@ The same chase (5 overs, 3 wickets), with the Garden's own house rules, field pl
 - A catch must come before the ball touches the ground, a hedge or the net.
 - A ground shot is worth 4 at most.
 
+The 8 aims are the same keys, mouse and touch, but the Garden squeezes them into a narrow V so they go down the long lawn rather than into a side hedge or the net. Straight runs to the middle of the far end, and each drive to a far corner of the lawn, just inside the flower border (about 7° off straight on the net side and 10° on the hedge side, as the batter stands nearer the net). The squarer aims go 26° off straight and those behind 125°. The dotted aim line shows where each one goes. A drive (straight or either side) that the bat meets well comes off 25% harder than elsewhere.
+
 The narrow lawn is played with four fielders rather than five (the bowler is the fifth): a permanent wicketkeeper, the same man all match, standing behind the stumps a little back and to the net side, who takes an edge behind on the full like any fielder; and three outfielders, about 5 apart from each other and from the keeper, who change with the placing between overs. The side hedges are so close that the field leaves the sides to them and stands down the long lawn. `match.js` fields as many as a placing has spots, and benches the rest.
 
 ### Tuned targets
@@ -84,26 +86,24 @@ Each location's targets are tuned by `npm run tune` (`scripts/tune-targets.js`):
 
 | Stars | Compound | Park | Backyard | Garden |
 | --- | --- | --- | --- | --- |
-| 1 | 50–85 | 53–88 | 51–86 | 99–115 |
-| 2 | 60–95 | 62–97 | 60–95 | 104–120 |
-| 3 | 60–95 | 64–99 | 57–92 | 105–127 |
-| 4 | 60–95 | 64–99 | 57–92 | 105–127 |
-| 5 | 60–95 | 66–101 | 57–92 | 107–126 |
+| 1 | 50–85 | 53–88 | 51–86 | 93–111 |
+| 2 | 60–95 | 62–97 | 60–95 | 98–116 |
+| 3 | 60–95 | 64–99 | 57–92 | 102–120 |
+| 4 | 60–95 | 64–99 | 57–92 | 102–120 |
+| 5 | 60–95 | 66–101 | 57–92 | 105–123 |
 
 - **Park**: a few runs higher, because a lofted hit over a railing is 6 there.
 - **Backyard**: a little lower from 3 stars, because the automatic keeper and the fence (only 4, and out over it) make it harder. It rewards timing a little more than the Compound, so no range matches all three bots; these split the difference.
-- **Garden**: far higher. The side hedges are so close that a ground shot past the field is an easy 4, lofting risks a side hedge (out), and four fielders leave wide gaps. The win rate falls steeply between about 100 and 120, so the ranges are narrower; they are fitted to the average bot.
+- **Garden**: far higher. The drives run the length of the lawn and come off the bat 25% harder, so a well-timed one is often 4 or a six over the end hedge, and four fielders leave wide gaps; lofting a squarer shot still risks a side hedge (out). The win rate falls steeply between about 90 and 115, so the ranges are narrower (18 wide); they are fitted to the average bot.
 
 With 2,000 matches per cell (win %, Compound / Park / Backyard / Garden):
 
 | Stars | sharp | average | loose |
 | --- | --- | --- | --- |
-| 1 | 66.8 / 67.6 / 71.4 / 66.8 | 37.1 / 37.0 / 35.8 / 36.8 | 19.5 / 17.2 / 14.4 / 18.1 |
-| 2 | 51.1 / 51.9 / 55.6 / 48.3 | 20.7 / 21.8 / 19.1 / 19.7 | 6.7 / 7.0 / 4.5 / 7.2 |
-| 3, 4 | 22.6 / 24.5 / 24.4 / 26.1 | 9.0 / 9.3 / 6.5 / 6.6 | 1.2 / 1.3 / 0.8 / 3.9 |
-| 5 | 21.4 / 23.4 / 20.8 / 11.8 | 7.4 / 4.9 / 4.3 / 6.8 | 1.0 / 0.5 / 0.7 / 1.8 |
-
-At 5 stars the sharp bot wins less often in the Garden than in the Compound (11.8% against 21.4%).
+| 1 | 66.8 / 67.6 / 71.4 / 69.3 | 37.1 / 37.0 / 35.8 / 36.0 | 19.5 / 17.2 / 14.4 / 13.7 |
+| 2 | 51.1 / 51.9 / 55.6 / 47.6 | 20.7 / 21.8 / 19.1 / 17.9 | 6.7 / 7.0 / 4.5 / 4.8 |
+| 3, 4 | 22.6 / 24.5 / 24.4 / 25.7 | 9.0 / 9.3 / 6.5 / 6.7 | 1.2 / 1.3 / 0.8 / 1.1 |
+| 5 | 21.4 / 23.4 / 20.8 / 20.6 | 7.4 / 4.9 / 4.3 / 6.9 | 1.0 / 0.5 / 0.7 / 0.9 |
 
 ## Chill mode
 **chill mode**, after the stars on the welcome screen, is endless batting against one bowler, with nothing to win or lose, at the location chosen. It is its own choice, not a sixth star, and it is remembered like the stars; picking a star level again goes back to a match.

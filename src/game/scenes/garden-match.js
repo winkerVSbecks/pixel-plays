@@ -40,24 +40,24 @@ export const onLawn = (x, y) => x > STAND.x0 && x < STAND.x1 && y > STAND.y0 && 
 /* ---------- targets ----------
    The range each level's chase target is drawn from in the Garden, tuned by simulation (scripts/tune-targets.js, `npm
    run tune`) so the average bot wins about as often here as in the Compound at each level. They are far higher than
-   the Compound's: the side hedges are so close that a ground shot past the field is an easy 4, while lofting it risks
-   a side hedge (out), so the bots keep it down and score steadily, and with four fielders there are wide gaps. The
-   win rate falls steeply between about 100 and 120 here, so the ranges are narrower than the Compound's; no range
-   matches all three bots at 3 to 5 stars, so these match the average bot. Win %, 2000 matches each, at these ranges:
+   the Compound's: the drives run the length of the lawn 25% harder (see shots below), so a well-timed one is often 4
+   or a six over the end hedge, and with four fielders there are wide gaps; lofting a squarer shot still risks a side
+   hedge (out). The win rate falls steeply between about 90 and 115 here, so the ranges are narrower than the
+   Compound's (18 wide); no range matches all three bots, so these match the average bot. Win %, 2000 matches each:
      stars  bot      Compound  Garden
-     1      sharp      66.8     66.8
-     1      average    37.1     36.8
-     1      loose      19.5     18.1
-     2      sharp      51.1     48.3
-     2      average    20.7     19.7
-     2      loose       6.7      7.2
-     3, 4   sharp      22.6     26.1
-     3, 4   average     9.0      6.6
-     3, 4   loose       1.2      3.9
-     5      sharp      21.4     11.8
-     5      average     7.4      6.8
-     5      loose       1.0      1.8 */
-const TARGETS = [[99, 115], [104, 120], [105, 127], [105, 127], [107, 126]];
+     1      sharp      66.8     69.3
+     1      average    37.1     36.0
+     1      loose      19.5     13.7
+     2      sharp      51.1     47.6
+     2      average    20.7     17.9
+     2      loose       6.7      4.8
+     3, 4   sharp      22.6     25.7
+     3, 4   average     9.0      6.7
+     3, 4   loose       1.2      1.1
+     5      sharp      21.4     20.6
+     5      average     7.4      6.9
+     5      loose       1.0      0.9 */
+const TARGETS = [[93, 111], [98, 116], [102, 120], [102, 120], [105, 123]];
 export const target = level => TARGETS[level.stars - 1];
 
 /* ---------- house rules ----------
