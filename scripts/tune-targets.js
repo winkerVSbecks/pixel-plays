@@ -13,9 +13,12 @@
 // The same bots play in every location, so a location's targets can be set to give each bot the same chance there
 // as in the Compound.
 //
-//   node scripts/tune-targets.js                    the win-rate table, both locations, at their targets
+//   node scripts/tune-targets.js                    the win-rate table, every location in LOCATIONS, at its targets
+//   node scripts/tune-targets.js --loc park,backyard   the table for only these locations (the Compound always comes
+//                                                    first, as the one the others are tuned against)
 //   node scripts/tune-targets.js --curve park 1     a bot's win rate against fixed targets (for tuning a range)
 //   --matches N (default 2000), --jobs N (parallel processes, default the CPU count less 2)
+// A location with no match of its own (fields, target and rules null) plays the Compound's, in its own scene.
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -143,13 +146,19 @@ if (process.argv[2] === '--job') {
     specs.forEach((s, i) => { for (const T of s.targets) (win[s.skill] ||= {})[T] = res[i][T].win; });
     console.log(JSON.stringify(win));
   } else {
+    await import('./engine-node.js');
+    const { LOCATIONS } = await import(new URL('../src/game/location.js', import.meta.url));
+    const asked = opt('--loc', null)?.split(',') ?? Object.keys(LOCATIONS);
+    for (const id of asked) if (!LOCATIONS[id]) throw new Error('no location ' + id + ' (' + Object.keys(LOCATIONS).join(', ') + ')');
+    const locs = ['compound', ...asked.filter(id => id !== 'compound')];
     const specs = [];
-    for (const loc of ['compound', 'park']) for (const stars of [1, 2, 3, 4, 5]) for (const skill of Object.keys(SKILLS)) specs.push({ loc, stars, skill, targets: null, matches, seed: 1 });
+    for (const loc of locs) for (const stars of [1, 2, 3, 4, 5]) for (const skill of Object.keys(SKILLS)) specs.push({ loc, stars, skill, targets: null, matches, seed: 1 });
     const res = await pool(specs, jobs), pct = v => (100 * v).toFixed(1).padStart(5);
-    console.log('stars  bot      Compound   Park   (win %, ' + matches + ' matches each; timeouts)');
+    const col = loc => LOCATIONS[loc].name.padStart(9);
+    console.log('stars  bot     ' + locs.map(col).join('') + '   (win %, ' + matches + ' matches each; timeouts)');
     for (const stars of [1, 2, 3, 4, 5]) for (const skill of Object.keys(SKILLS)) {
       const r = loc => res[specs.findIndex(s => s.loc === loc && s.stars === stars && s.skill === skill)].range;
-      console.log(`${stars}★     ${skill.padEnd(8)} ${pct(r('compound').win)}   ${pct(r('park').win)}   (${r('compound').timeouts}, ${r('park').timeouts})`);
+      console.log(`${stars}★     ${skill.padEnd(8)}` + locs.map(loc => pct(r(loc).win).padStart(9)).join('') + '   (' + locs.map(loc => r(loc).timeouts).join(', ') + ')');
     }
   }
 }
