@@ -28,6 +28,17 @@ function floorUnder(b, props) {
 function hitProps(b, props, walls) {
   for (const p of props) {
     if (b.z - BALL_R >= p.h - .05) continue;
+    if (p.z0 != null && b.z + BALL_R <= p.z0) continue;     // under a raised prop (the Hills Hoist's lines)
+    const e = p.bounce != null ? p.bounce : PROP_BOUNCE;
+    // a ball that comes up into a raised prop from below, inside its footprint, knocks back off its underside
+    if (p.z0 != null && b.z < p.z0 && (p.r != null ? Math.hypot(b.x - p.x, b.y - p.y) < p.r : b.x > p.x0 && b.x < p.x1 && b.y > p.y0 && b.y < p.y1)) {
+      b.z = p.z0 - BALL_R;
+      if (b.vz > 0) {
+        if (p.bounce != null) b.propHit = { prop: p, speed: b.vz, at: { x: b.x, y: b.y, z: b.z } };
+        b.vz = -b.vz * e; b.touched = true;
+      }
+      continue;
+    }
     let nx, ny, gap;
     if (p.r != null) {
       const dx = b.x - p.x, dy = b.y - p.y, dist = Math.hypot(dx, dy) || 1e-6;
@@ -44,7 +55,6 @@ function hitProps(b, props, walls) {
     if (gap >= 0) continue;
     b.x -= nx * gap; b.y -= ny * gap;
     const vn = b.vx * nx + b.vy * ny;
-    const e = p.bounce != null ? p.bounce : PROP_BOUNCE;
     if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; }
     // a prop with its own bounce raises no event, so a real knock on it is only noted (chill mode hears tree knocks by it)
     if (vn < 0 && p.bounce != null) b.propHit = { prop: p, speed: -vn, at: { x: b.x, y: b.y, z: b.z } };
