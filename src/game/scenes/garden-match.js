@@ -84,10 +84,10 @@ export const rest = b => inBed(b.x, b.y) ? { runs: 2, out: false, how: 'flower b
 /* ---------- shots ----------
    The lawn is about 20 long and under 8 wide, so the usual compass sends most aims straight into a side hedge or the
    net. Here the same 8 aims are squeezed into a narrow V round straight (../shots.js): the drives either side of
-   straight go 12 degrees off it and run most of the lawn's length before they reach a side, and the squarer aims 26
-   degrees, down the lawn at an angle rather than square into the net or the hedge; the aims behind come in a little,
-   to 125 degrees. A connecting drive (straight or either side) comes off the bat 12% harder, so a good one carries
+   straight go only 5 degrees off it, so all three front aims run nearly straight down the lawn, and the squarer aims
+   26 degrees, down the lawn at an angle rather than square into the net or the hedge; the aims behind come in a
+   little, to 125 degrees. A connecting drive (straight or either side) comes off the bat 12% harder, so a good one carries
    further down the long lawn. Aims, in DIRS order: */
-const SHOTS = { fan: [12, 26, 125, 180, 125, 26, 12, 0], drive: 1.12 };
+const SHOTS = { fan: [5, 26, 125, 180, 125, 26, 5, 0], drive: 1.12 };
 
 export const GARDEN_MATCH = { fields: { FIELDS, FIELD_NAMES: Object.keys(FIELDS), stand: onLawn }, target, rules, rest, shots: SHOTS };
