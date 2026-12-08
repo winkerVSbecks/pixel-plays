@@ -5,7 +5,7 @@ import {
   STILL, W, WIND_FPS, zb,
 } from '../engine.js';
 import {
-  BALL_COLOR, BALL_R, BRICK, BRICKWORK, CONTACT_X, CUE_GAP, CUE_NOW, CUE_T, CUE_TICK, FIG_SCALE, ROSE_IN, ROSE_OUT,
+  BALL_COLOR, BALL_R, BRICK, BRICKWORK, CONTACT_X, CUE_GAP, DIR_WORLD, CUE_NOW, CUE_T, CUE_TICK, FIG_SCALE, ROSE_IN, ROSE_OUT,
   STUMP_BRICKS,
 } from './constants.js';
 import { CHEER_T, G } from './state.js';
@@ -18,6 +18,7 @@ import { drawFx } from './fx.js';
 import { drawBatter } from './batter.js';
 import { aimDir } from './input.js';
 import { difficulty } from './difficulty.js';
+import { shotWorld } from './shots.js';
 
 // a little jump, out of step by k
 export const hop = (age, k) => age < CHEER_T ? .16 * Math.abs(Math.sin(age * 11 + k * 1.3)) * (1 - age / CHEER_T) : 0;
@@ -153,12 +154,14 @@ function drawCue(d) {
   const b = G.ball, c = b && project(b.x, b.y, b.z), r = c && Math.abs(project(b.x, b.y, b.z + BALL_R).sy - c.sy) + 2;
   drawSignal(c ? fill.filter(([px, py]) => Math.hypot(px - c.sx, py - c.sy) > r) : fill);
 }
-// the direction guide: one faint dotted spoke from the batter, the way you aim (aimDir()); the other seven are not drawn
+// the direction guide: one faint dotted spoke from the batter, the way you aim (aimDir(), sent where shots.js says); the other seven are not drawn
 export const roseCenter = () => { const b = scene().spots.batter; return project(b.x, b.y, 1.05); };
 export const dirFromScreen = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
 function drawRose() {
   const c = roseCenter(), cx = Math.round(c.sx), cy = Math.round(c.sy), k = aimDir();
-  const ux = Math.sin(k * Math.PI / 4), uy = -Math.cos(k * Math.PI / 4);
+  // on the screen's compass (N up is world (-1, -1)), turned to where the location sends aim k (shots.js)
+  const w = shotWorld(k), a = w === DIR_WORLD[k] ? k * Math.PI / 4 : Math.atan2(w[1], w[0]) + 3 * Math.PI / 4;
+  const ux = Math.sin(a), uy = -Math.cos(a);
   for (let r = ROSE_IN; r <= ROSE_OUT; r += 2) {
     const ix = Math.round(cx + ux * r), iy = Math.round(cy + uy * r);
     if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
