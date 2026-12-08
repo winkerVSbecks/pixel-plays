@@ -60,12 +60,13 @@ export const PLANTER = { d: .6 * K, wall: .12 * K, soil: .07 * K, plants: .3 * K
 // pickSpots) anywhere on this patch of floor, x0..x1 from the goal wall's end of the veranda and y0..y1 across it.
 // It is about the box round the five fixed spots the game used to have, so a kick is 10.9 to 12.3 from the wall, as
 // before, and up to 24 degrees off the goal's middle. Its house side stops a little short of the old widest spot's
-// line: nearer the wall than that, a low kick at the near post could clip the end of the charpai. Everywhere in it the
-// ball, the taker and his run-up are in view and clear of everything (the front wall never hides his feet, and the
+// line: nearer the wall than that, a low kick at the near post could clip the end of the charpai. Its street side stops
+// .435 short of the old widest spot's line (2.8K), so the aim arrow clears the gateposts at every aim at the goal and
+// the taker never waits close behind the front wall. Everywhere in it the ball, the taker and his run-up are in view and clear of everything (the front wall never hides his feet, and the
 // charpai, the bucket, the planter and the gate are out of the way of every kick that could score), both top bins can
 // be reached, and no kick with the power for a top bin ends on the scooter or the bike (the tests check all of this
 // over the whole patch)
-export const KICK_AREA = { x0: 2.5 * K, x1: 3.5 * K, y0: -3.35 * K, y1: 2.8 * K };
+export const KICK_AREA = { x0: 2.5 * K, x1: 3.5 * K, y0: -3.35 * K, y1: 2.5 * K };
 // the spot the taker waits at before the first session: the patch's nearest, most central point
 export const HOME = { x: KICK_AREA.x0, y: 0 };
 export const inKickArea = p => p.x >= KICK_AREA.x0 - 1e-9 && p.x <= KICK_AREA.x1 + 1e-9 && p.y >= KICK_AREA.y0 - 1e-9 && p.y <= KICK_AREA.y1 + 1e-9;

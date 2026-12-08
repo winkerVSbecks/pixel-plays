@@ -18,8 +18,9 @@ const STARTS = [[1.8, .35], [1.8, 1], [1.3, 1], [1.8, -.6], [1.3, -.9], [1.3, .3
 const CLEAR = .75;                                    // across the screen from the ball (x - y), about 7 px
 const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
 // the floor he may wait on: in from the near wall, the house, and far enough in from the front wall (it stands
-// 1.3 high) that it doesn't hide his feet
-const ROOM = { x1: FRONT_X - .45, y0: WALL.y0 + .5, y1: PARAPET.y0 - 1.7 };
+// 1.3 high) that it doesn't hide his feet: his shoes reach about .3 past this line, and the floor still shows
+// between them and the wall's coping on screen
+const ROOM = { x1: FRONT_X - .45, y0: WALL.y0 + .5, y1: PARAPET.y0 - 2.1 };
 
 // which way he kicks from a spot: towards the point on the wall the ball sets off at
 export function kickYaw(spot, aim) { return Math.atan2(aim - spot.y, WALL.x - spot.x); }

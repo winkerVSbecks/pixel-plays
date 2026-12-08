@@ -2,10 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OBSTACLES } from '../../src/freekicks/geometry.js';
+import { LOW_WALLS } from '../../src/freekicks/ball.js';
+import { AIM_RANGE } from '../../src/freekicks/meters.js';
+import { VIEW } from '../../src/freekicks/view.js';
 import { pickSpots } from '../../src/freekicks/session.js';
 import { mulberry32 } from '../../src/random.js';
-import { AREA, HOUSE_CORNER, STREET_CORNER, where } from './spots.js';
-import { endStance, offBy, poseOf, settled, stanceAt, walkerAt, walkTo } from '../../src/freekicks/walker.js';
+import { AREA, areaGrid, HOUSE_CORNER, STREET_CORNER, where } from './spots.js';
+import { endStance, offBy, poseOf, settled, stanceAt, TAKER_K, walkerAt, walkTo } from '../../src/freekicks/walker.js';
 
 test('the taker steps to the top of his run-up one foot at a time, never jumping', () => {
   // from where a kick from the house-side corner leaves him to the start for a new aim there, across the area to the
@@ -50,4 +53,33 @@ test('waiting, kicking and walking between spots anywhere in the area, he keeps 
     }
     assert.ok(settled(W, to), `he gets from ${where(a)} to ${where(b)}`);
   });
+});
+
+// how far the line from floor point p towards the camera passes over box o, in height (below 0: o hides p; Infinity:
+// the line misses o). The line rises as it goes, so it is lowest where it enters o
+function clearOver(o, p) {
+  let near = 0, far = Infinity;
+  for (const [lo, hi, a, d] of [[o.x0, o.x1, p.x, VIEW.x], [o.y0, o.y1, p.y, VIEW.y]]) {
+    const t0 = (lo - a) / d, t1 = (hi - a) / d;
+    near = Math.max(near, Math.min(t0, t1)); far = Math.min(far, Math.max(t0, t1));
+  }
+  return near > far ? Infinity : VIEW.z * near - o.h;
+}
+test('waiting anywhere in the area, at any aim, the front wall never hides his feet: the floor shows between his shoes and its coping', () => {
+  // the front wall to the street with its coping, gateposts, canopy and gates, and the planter (ball.js LOW_WALLS,
+  // all but the near neighbours' wall at the back)
+  const front = LOW_WALLS.filter(o => o.name !== 'near top');
+  // a shoe's outline on the floor (game/figures.js: a capsule from the foot .16k on along his toe, .1k round), a
+  // little generous; and one pixel on screen, in height
+  const shoe = (f, yaw) => [-.1, .1, .3].flatMap(a => [-.1, .1].map(s => ({
+    x: f.x + (Math.cos(yaw) * a - Math.sin(yaw) * s) * TAKER_K, y: f.y + (Math.sin(yaw) * a + Math.cos(yaw) * s) * TAKER_K,
+  })));
+  const PX = 1 / (10 * Math.sqrt(3) / 2);
+  for (const spot of [...AREA, ...areaGrid(7, 25)]) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1 + 1e-9; aim += .25) {
+    const st = stanceAt(spot, aim);
+    for (const f of ['L', 'R']) for (const p of shoe(st[f], st.yaw)) for (const o of front) {
+      const c = clearOver(o, p);
+      assert.ok(c >= PX, `spot ${where(spot)}, aim ${aim.toFixed(2)}: his ${f} shoe is ${(c / PX).toFixed(1)} px clear of the ${o.name}`);
+    }
+  }
 });

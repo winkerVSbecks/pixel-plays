@@ -2,7 +2,7 @@
 // best kept in the browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL_R, GOAL, HOME, inKickArea } from '../../src/freekicks/geometry.js';
+import { BALL_R, GOAL, HOME, inKickArea, KICK_AREA } from '../../src/freekicks/geometry.js';
 import { reseed } from '../../src/freekicks/rng.js';
 import { mulberry32 } from '../../src/random.js';
 import { AREA, FEW, HOUSE_CORNER, STREET_CORNER } from './spots.js';
@@ -56,10 +56,10 @@ test('the spots: ten in the kick area, each well away from the one before and cl
   }
   assert.ok(nearestNext >= NEXT_APART, `two in a row only ${nearestNext.toFixed(2)} apart`);
   assert.ok(nearest >= APART && APART > 2 * BALL_R, `two in a session only ${nearest.toFixed(2)} apart`);
-  // and they spread over the whole area, not bunched in its middle
+  // and they spread over the whole area, out to its edges to a tenth, not bunched in its middle
   const spread = v => [Math.min(...v), Math.max(...v)].map(n => n.toFixed(1));
-  assert.deepEqual(spread(xs), ['3.6', '5.1']);
-  assert.deepEqual(spread(ys), ['-4.9', '4.1']);
+  assert.deepEqual(spread(xs), spread([KICK_AREA.x0, KICK_AREA.x1]));
+  assert.deepEqual(spread(ys), spread([KICK_AREA.y0, KICK_AREA.y1]));
   // the same seed gives the same spots
   assert.deepEqual(pickSpots(N, mulberry32(42)), pickSpots(N, mulberry32(42)));
   assert.notDeepEqual(pickSpots(N, mulberry32(42)), pickSpots(N, mulberry32(43)));
