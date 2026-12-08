@@ -4,6 +4,7 @@
 import { scene, setScene } from './scene.js';
 import { PARK_MATCH } from './scenes/park-match.js';
 import { GARDEN_MATCH } from './scenes/garden-match.js';
+import { BACKYARD_MATCH } from './scenes/backyard-match.js';
 
 /* each location is shown in a scene (../scene.js), and carries what differs from place to place:
    - id: its name ('compound' or 'park'): the key in LOCATIONS, what is saved and what analytics reports.
@@ -21,7 +22,10 @@ import { GARDEN_MATCH } from './scenes/garden-match.js';
      - rules(e, b): how the event that ends a hit ball scores, as an outcome { runs, out, how }, or null to play on
        until it can be told (read by fielding.js stepLive). An outcome may carry its words for the status line (say)
      - rest(b), optional: how a ball that has stopped before anyone gathered it scores, or null to field it as usual
-       (the Garden's flower borders; read by fielding.js stepLive). The Garden's are in scenes/garden-match.js */
+       (the Garden's flower borders; read by fielding.js stepLive). The Garden's are in scenes/garden-match.js
+     - watch(b, d), optional: called on every step of a hit ball before anything else can end it; an outcome ends it
+       now, null plays on (the Backyard's Hills Hoist and automatic keeper; read by fielding.js stepLive). The
+       Backyard's are in scenes/backyard-match.js */
 export const LOCATIONS = {
   compound: {
     id: 'compound', name: 'Compound', scene: 'lane',
@@ -45,7 +49,7 @@ export const LOCATIONS = {
     id: 'backyard', name: 'Backyard', scene: 'backyard',
     about: 'Over the fence',
     chill: { over: 'over the fence, gone', off: 'off the fence', offProp: 'off the Hills Hoist', lost: 'away off the lawn' },
-    fields: null, target: null, rules: null,
+    ...BACKYARD_MATCH,
   },
 };
 export const LOCATION_IDS = Object.keys(LOCATIONS);

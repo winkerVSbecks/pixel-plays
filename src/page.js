@@ -20,6 +20,11 @@ const HOUSE = {
     scoring: 'Scoring in the Garden: the net or a side hedge is 4, after a bounce or on the full. The end hedge behind the bowler is 4; over it on the full is 6. Behind the batter, onto the patio is 4 if the ball bounces first, 6 on the full. A ball that stops in a flower border before a fielder reaches it is 2 (the borders soon stop a ball). Ground shots are 4 at most. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
     out: 'You\'re out if the ball hits the stumps, or is caught before touching the ground or a hedge. You\'re also out if it goes over a side hedge or the net into a neighbour\'s garden: the ball is lost. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
   },
+  backyard: {
+    aerial: 'Aerial shots can go for 6 off the Hills Hoist, but can be caught, or go over the fence for out.',
+    scoring: 'Scoring in the Backyard: a fence or the house is 4, after a bounce or on the full. The Hills Hoist on the full is 6; after a bounce it plays on, and a ball off it can\'t be caught. On the open sides, off the edge of the lawn is 4 if the ball bounces first, 6 on the full. Ground shots are 4 at most. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
+    out: 'You\'re out if the ball hits the bricks, or is caught before touching the ground, a fence or the Hoist (no one hand, one bounce: catches are on the full only). Over the fence or onto the roof on the full is out: the ball is lost. An edge that goes behind the stumps is out, caught by the automatic keeper. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
+  },
 };
 
 mount({

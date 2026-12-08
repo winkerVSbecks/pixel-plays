@@ -95,6 +95,10 @@ export function stepLive(d) {
     stepFielders(d, PHYS_DT);
     // (noted for the result: a ball off a tree trunk, which the park's rules leave in play but uncatchable)
     if (b.propHit && isTrunk(b.propHit.prop)) d.tree = true;
+    // a location may end the ball before anything else can (the backyard's Hills Hoist and automatic keeper: see
+    // ./location.js watch)
+    const w = location().watch && location().watch(b, d);
+    if (w) return finish(d, 'hit', w);
     const e = b.event;
     if (e && e !== d.event) { d.event = e; if (e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); } }
     if (e) {
@@ -199,8 +203,9 @@ export function passStumps(d) {
    by and dist), 'caught' (out, with by; by 'bowler' reads "caught and bowled"), 'over the wall' (out), 'bowled'
    (out), or 'beaten' (missed or left, into the drum, no run). The park adds 'road' and 'gardens' (6: over a railing
    on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost). The
-   garden adds 'over the end hedge' and 'patio' (4 or 6), 'flower bed' (2) and 'over the hedge' (out, lost) */
-export const LOST_OUT = ['over the wall', 'over the houses', 'over the hedge'];
+   garden adds 'over the end hedge' and 'patio' (4 or 6), 'flower bed' (2) and 'over the hedge' (out, lost); the
+   backyard 'hoist' (6, or 4 for a ground shot), 'over the fence' and 'over the house' (out, lost) and 'keeper' (out) */
+export const LOST_OUT = ['over the wall', 'over the houses', 'over the hedge', 'over the fence', 'over the house'];
 // (an outcome may carry its own words, say: the garden's do)
 const OUTCOME_TEXT = o => o.say && !o.dropped ? o.say : o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
 // chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)

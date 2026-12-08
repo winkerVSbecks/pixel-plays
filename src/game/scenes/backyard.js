@@ -361,6 +361,8 @@ export const BACKYARD = {
       { id: 'house', axis: 'y', at: RIGHT, facing: 1, span: [HOUSE_X0, Infinity], top: () => RIDGE },
     ],
     boundary: { x: Infinity, y: Infinity },   // no chalk: there is no score in chill mode
+    // in a match, the edge of the lawn on the open sides is the boundary (4, or 6 on the full: see backyard-match.js)
+    matchBoundary: { x: EDGE_X - 1.2, y: EDGE_Y - 1.2 },
     edge: { x: EDGE_X, y: EDGE_Y },
   },
   /* the red-lidded bin behind the stumps (the backstop), the stack of bricks the batter defends, the Hills Hoist (its
