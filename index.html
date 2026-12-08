@@ -62,8 +62,8 @@
   #picker p { margin: 0 0 12px; color: var(--muted); }
   #picker #picker-new { color: var(--ink); }
   #picker #level-about { min-height: 4.05em; margin: 6px 0 0; }
-  /* location: two native radios (arrow keys move and choose), each a name and a line about it; the chosen one is
-     framed in ink with its mark filled */
+  /* location: one native radio per location (arrow keys move and choose), two to a row, each a name and a line
+     about it; the chosen one is framed in ink with its mark filled */
   #where { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
   #where legend { padding: 0; margin: 0 0 4px; font-weight: 600; }
   #locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -137,6 +137,27 @@
     #picker-back { flex: none; padding: 13px 4px; }
     #play { flex: 1; min-width: 0; }
   }
+  /* a short phone (320 x 568): with four locations (two rows) Play still fits, in every state. The team tiles are
+     44px with a smaller swatch, the groups closer, the difficulty's line a size smaller */
+  @media (max-width: 480px) and (max-height: 600px) {
+    #picker { padding: 10px; }
+    #picker h1 { margin-bottom: 4px; }
+    #picker p { margin-bottom: 4px; }
+    #teams { gap: 2px; }
+    #teams button { gap: 3px; min-height: 44px; padding: 4px 0; }
+    #teams .swatch { width: 24px; height: 16px; }
+    #where, #level { margin-top: 6px; }
+    #locations { gap: 2px; }
+    #locations label { padding: 3px 6px; }
+    #picker #level-about { font-size: 12px; line-height: 15px; min-height: 60px; }
+    .welcome-actions { margin-top: 6px; }
+  }
+  /* too narrow for "chill mode" beside the five stars: it reads "chill" there (its aria-label is unchanged), with the
+     stars touching, so it keeps to the stars' row */
+  @media (max-width: 359px) {
+    #stars { gap: 0; }
+    #chill-choice .wide { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -166,7 +187,7 @@
     <legend>Difficulty</legend>
     <div class="level-row">
       <div id="stars"></div>
-      <label id="chill-choice"><input type="radio" name="difficulty" value="chill" id="chill" aria-label="chill mode, no score"><span aria-hidden="true">chill mode</span></label>
+      <label id="chill-choice"><input type="radio" name="difficulty" value="chill" id="chill" aria-label="chill mode, no score"><span aria-hidden="true">chill<span class="wide"> mode</span></span></label>
     </div>
     <p id="level-about" aria-live="polite"></p>
   </fieldset>
