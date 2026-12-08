@@ -168,14 +168,31 @@ function resetDelivery() {
 // the placing for an over, and the one the next ball will be bowled to
 export const fieldFor = over => G.forceField || G.fieldOrder[over % G.fieldOrder.length];
 export const nextField = () => fieldFor(G.ballInOver >= 6 ? G.over + 1 : G.over);
+/* a location fields as many as its placings have spots: the Compound, the Park and the Backyard five, the Garden four
+   (see ./location.js). The rest wait off the field until a location needs them again, and come back in the fielding
+   side's kit (the bowler's), straight onto their spots. Chill mode has no fielders, so nothing changes in it */
+const bench = [];
+function fieldCount(n) {
+  if (chill()) return [];
+  while (G.fielders.length > n) bench.unshift(G.fielders.pop());
+  const back = [];
+  while (G.fielders.length < n && bench.length) {
+    const f = bench.shift(), kit = G.bowler.palette;
+    f.palette = { ...f.palette, shirt: kit.shirt, stripe: kit.stripe, legs: kit.legs };
+    f.cele = null;
+    G.fielders.push(f); back.push(f);
+  }
+  return back;
+}
 // send the fielders to a placing (snap puts them straight there)
 export function setField(name, snap) {
   G.field = name;
-  placings().FIELDS[name].forEach((s, k) => {
+  const spots = placings().FIELDS[name], back = fieldCount(spots.length);
+  spots.forEach((s, k) => {
     const f = G.fielders[k];
     if (!f) return;  // chill mode has no fielders
     f.name = s.name; f.home = { x: s.x, y: s.y };
-    if (snap) { f.x = s.x; f.y = s.y; f.yaw = facing(f, BATTER); f.pose = POSE_FIELDER; f.running = false; f.via = null; f.routeFor = f.home; }
+    if (snap || back.includes(f)) { f.x = s.x; f.y = s.y; f.yaw = facing(f, BATTER); f.pose = POSE_FIELDER; f.running = false; f.via = null; f.routeFor = f.home; }
   });
 }
 export const fieldSet = () => G.fielders.every(f => Math.hypot(f.x - f.home.x, f.y - f.home.y) < .05);
