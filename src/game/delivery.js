@@ -2,7 +2,7 @@
 import { clamp, figure, lerp } from '../engine.js';
 import {
   AIM_X, BACKSTOP, BALL_R, BOUNCE, BOWLER, BOWLER_YAW, BOWLERS, BRICK, CHALK_X, CONTACT_X, crossOf,
-  DIR_WORLD, GLANCE, GLANCE_LIFT, GLANCE_PACE, GRAVITY, LEG, LEG_SIDE, LINE_ODDS, LINES, OFF_SIDE, PITCH_Y,
+  GLANCE, GLANCE_LIFT, GLANCE_PACE, GRAVITY, LEG, LEG_SIDE, LINE_ODDS, LINES, OFF_SIDE, PITCH_Y,
   DEFAULT_SHOT, GROUND_SAFE, REACT, RELEASE_X, SHOT_TYPES, SHOTS, STUMPS_FACE,
 } from './constants.js';
 import { G } from './state.js';
@@ -16,6 +16,7 @@ import { BAT_SWING, batterAt, planSwing } from './batter.js';
 import { sfx } from './sound.js';
 import { difficulty } from './difficulty.js';
 import { chill } from './mode.js';
+import { shotPace, shotWorld } from './shots.js';
 
 // start a delivery now. opts (and G.force) may fix: type 'fast'|'spin', line 'stumps'|'off'|'leg', move 'in'|'away'|'none',
 // amount (sideways movement at the stumps), offset (aim at the stumps relative to PITCH_Y), length (pitching x)
@@ -114,9 +115,10 @@ export function swingAt(dir, t = G.time, shotType = DEFAULT_SHOT) {
    with the middle is marked grounded, so it cannot be caught on the full either (see GROUND_SAFE) */
 export function strike(d) {
   const at = ballAt(d, d.hitAt), sw = d.swing, S = SHOTS[sw.shotType][sw.grade], f = G.force;
-  const w = DIR_WORLD[sw.dir], aim = Math.atan2(w[1], w[0]);
+  // the aim's way and a drive's extra pace are the location's (see shots.js)
+  const w = shotWorld(sw.dir), aim = Math.atan2(w[1], w[0]);
   const scatter = f.scatter != null ? f.scatter : (rng() * 2 - 1) * S.scatter;
-  let lift = f.lift != null ? f.lift : range(S.lift), speed = f.speed != null ? f.speed : range(S.speed);
+  let lift = f.lift != null ? f.lift : range(S.lift), speed = f.speed != null ? f.speed : range(S.speed) * shotPace(sw.dir, sw.grade);
   let yaw = aim + scatter * Math.PI / 180, flat = Math.cos(lift * Math.PI / 180) * speed;
   if (sw.dir === GLANCE) {
     // aim a ball's width and more past the far side of the bricks and the drum, at the chalk
@@ -128,7 +130,7 @@ export function strike(d) {
   }
   // played across a ball that moved: pushed towards the movement and slower, or a thin edge (see CROSS)
   const CROSS = difficulty().cross;
-  const cross = f.cross != null ? f.cross : crossOf(d, sw.dir) * CROSS.timing[Math.min(sw.timed, 2)], side = Math.sign(d.end - d.aim);
+  const cross = f.cross != null ? f.cross : crossOf(d, w) * CROSS.timing[Math.min(sw.timed, 2)], side = Math.sign(d.end - d.aim);
   let edge = false;
   if (cross > 0) {
     edge = f.edge != null ? f.edge : rng() < clamp((cross - CROSS.edgeFrom) * CROSS.edgeRate, 0, CROSS.edgeMax);

@@ -18,6 +18,7 @@ import { drawFx } from './fx.js';
 import { drawBatter } from './batter.js';
 import { aimDir } from './input.js';
 import { difficulty } from './difficulty.js';
+import { aimSpoke } from './shots.js';
 
 // a little jump, out of step by k
 export const hop = (age, k) => age < CHEER_T ? .16 * Math.abs(Math.sin(age * 11 + k * 1.3)) * (1 - age / CHEER_T) : 0;
@@ -67,6 +68,7 @@ function drawFigure(p, pose) {
 }
 function drawStumps() {
   const st = G.stumps, u = st.down ? ease(clamp((G.time - st.t) / .35, 0, 1)) : 0, at = scene().spots.stumps;
+  if (scene().drawStumps) return scene().drawStumps(at, u, st.seed || 0);
   for (let k = 0; k < STUMP_BRICKS; k++) {
     const off = k % 2 ? .05 : -.04;
     let x = at.x + off * .4, y = at.y + off, z = k * BRICK.h;
@@ -152,12 +154,13 @@ function drawCue(d) {
   const b = G.ball, c = b && project(b.x, b.y, b.z), r = c && Math.abs(project(b.x, b.y, b.z + BALL_R).sy - c.sy) + 2;
   drawSignal(c ? fill.filter(([px, py]) => Math.hypot(px - c.sx, py - c.sy) > r) : fill);
 }
-// the direction guide: one faint dotted spoke from the batter, the way you aim (aimDir()); the other seven are not drawn
+// the direction guide: one faint dotted spoke from the batter, the way you aim (aimDir(), sent where shots.js says); the other seven are not drawn
 export const roseCenter = () => { const b = scene().spots.batter; return project(b.x, b.y, 1.05); };
 export const dirFromScreen = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
 function drawRose() {
   const c = roseCenter(), cx = Math.round(c.sx), cy = Math.round(c.sy), k = aimDir();
-  const ux = Math.sin(k * Math.PI / 4), uy = -Math.cos(k * Math.PI / 4);
+  // on the screen's compass, or, where a location sends aim k its own way, along the ball's real way (shots.js)
+  const [ux, uy] = aimSpoke(k);
   for (let r = ROSE_IN; r <= ROSE_OUT; r += 2) {
     const ix = Math.round(cx + ux * r), iy = Math.round(cy + uy * r);
     if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;

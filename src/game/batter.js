@@ -8,6 +8,7 @@ import { ARM_LEN, bodyFrame, drawBody, mixBody, vAdd, vCross, vDot, vLen, vMix, 
 import { reachZ } from './bowler.js';
 import { ballAt } from './delivery.js';
 import { batterCeleAt } from './celebration.js';
+import { shotWorld } from './shots.js';
 
 /* ---------- the batter ----------
    Drawn jointed like the bowler, as a right-hander (back to the camera, chest to -y, left shoulder to the bowler)
@@ -158,7 +159,8 @@ export function batterPlay(t) {
 // plan the swing's arc when the button is pressed: the shot for the direction, and where it meets the ball
 export function planSwing(sw, d) {
   const C0 = sw.C, C = [C0.x, myY(C0.y), C0.z], dirC = mirrorDir(sw.dir), kind = SHOT_KIND[dirC];
-  const w = DIR_WORLD[dirC], E = vNorm([w[0], w[1], 0]);
+  // the ball's way is the location's (shots.js), in his own frame: mirrored for a left-hander as mirrorDir is
+  const w = shotWorld(sw.dir), E = vNorm([w[0], HAND === 'right' ? w[1] : -w[1], 0]);
   const arc = shotArc(kind, E, C[2] < .75);
   // the shoulders he will have at contact; if the bat along Dc would leave the hands out of reach, the bat tilts
   // towards the ball until they can reach (a ball struck late, behind him, is played with the bat reaching back)

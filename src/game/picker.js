@@ -1,4 +1,4 @@
-// The welcome screen: the title, your team (nine kits in a 3 x 3 grid), the location (the Compound or the Park), the
+// The welcome screen: the title, your team (nine kits in a 3 x 3 grid), the location (two to a row), the
 // difficulty (1 to 5 stars, or chill mode) and Play.
 import { canvas } from '../engine.js';
 import { TEAMS } from './constants.js';
@@ -13,10 +13,10 @@ import { bake } from './scene.js';
 
 /* ---------- welcome screen ----------
    Shown before every match. Pick a team: click or tap one, or move with the arrow keys and press Enter or Space.
-   Pick a location, the Compound or the Park (a radio group: arrow keys, or a tap); its scene shows behind the screen
-   at once. Pick a difficulty from the stars, or chill mode after them (one radio group too). Play starts the match,
-   or chill mode, at that location. The rival is drawn at random from the other eight, less any kit too close to
-   yours (KIT_CLASH). The team, the location, the stars and chill mode are remembered in localStorage; all take effect
+   Pick a location (a radio group, two to a row: the arrow keys move through them all, or a tap); its scene shows
+   behind the screen at once. Pick a difficulty from the stars, or chill mode after them (one radio group too). Play
+   starts the match, or chill mode, at that location. The rival is drawn at random from the other eight, less any kit
+   too close to yours (KIT_CLASH). The team, the location, the stars and chill mode are remembered in localStorage; all take effect
    only on Play, so looking mid-match changes nothing: closed without Play, the screen puts back the location in play */
 const STORE = { level: 'gully-cricket.difficulty', team: 'gully-cricket.team', mode: 'gully-cricket.mode', location: 'gully-cricket.location' };
 const load = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -73,8 +73,8 @@ teamGrid.addEventListener('keydown', e => {
   focusTeam(next);
 });
 
-// the locations: native radios, so the arrow keys and a screen reader treat them as one choice of two. Each is a
-// name, with a mark that fills when chosen, and a line about it
+// the locations: native radios, so the arrow keys and a screen reader treat them as one choice of all the
+// locations. Each is a name, with a mark that fills when chosen, and a line about it
 const locationInputs = Object.values(LOCATIONS).map(loc => {
   const label = document.createElement('label');
   const input = document.createElement('input');

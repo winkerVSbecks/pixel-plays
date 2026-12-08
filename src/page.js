@@ -26,6 +26,16 @@ const HOUSE = {
     scoring: 'Scoring in the Park: a railing or the gate is 4, after a bounce or on the full. Over a railing on the full, onto the road, is 6. Behind the batter there are no houses, only garden walls: over those on the full is still 6. On the open side, past the rope is 4 if the ball bounces first, 6 on the full. Ground shots are 4 at most. A tree is in play: the ball comes back off it and can be fielded. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
     out: 'You\'re out if the ball hits the bricks, or is caught before touching the ground, a railing or a tree (a ball off a tree can\'t be caught). You\'re also out if it clears the houses across the road. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
   },
+  garden: {
+    aerial: 'Aerial shots can go for 6 over the end hedge, but can be caught, or go over a side hedge or the net for out.',
+    scoring: 'Scoring in the Garden: the net or a side hedge is 4, after a bounce or on the full. The end hedge behind the bowler is 4; over it on the full is 6. Behind the batter, onto the patio is 4 if the ball bounces first, 6 on the full. A ball that stops in a flower border before a fielder reaches it is 2 (the borders soon stop a ball). Ground shots are 4 at most. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
+    out: 'You\'re out if the ball hits the stumps, or is caught before touching the ground, a hedge or the net. The Garden has a wicketkeeper behind the stumps, who can catch an edge. You\'re also out if it goes over a side hedge or the net into a neighbour\'s garden: the ball is lost. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
+  },
+  backyard: {
+    aerial: 'Aerial shots can go for 6 off the Hills Hoist, but can be caught, or go over the fence for out.',
+    scoring: 'Scoring in the Backyard: a fence or the house is 4, after a bounce or on the full. The Hills Hoist on the full is 6; after a bounce it plays on, and a ball off it can\'t be caught. On the open sides, off the edge of the lawn is 4 if the ball bounces first, 6 on the full. Ground shots are 4 at most. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
+    out: 'You\'re out if the ball hits the bricks, or is caught before touching the ground, a fence or the Hoist (no one hand, one bounce: catches are on the full only). Over the fence or onto the roof on the full is out: the ball is lost. An edge that goes behind the stumps is out, caught by the automatic keeper. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
+  },
 };
 
 mount({
@@ -37,7 +47,7 @@ mount({
     ['Ground shot:', 'Space, Enter, or click.'],
     ['Aerial shot:', 'hold Shift as you hit.'],
     ['Touch:', 'tap around the batter to aim and hit along the ground. Tap aerial first to hit the next ball in the air.'],
-    ['Location:', 'pick the Compound or the Park on the welcome screen (change team opens it). A match and chill mode play at either.'],
+    ['Location:', 'pick the Compound, the Park, the Garden or the Backyard on the welcome screen (change team opens it). A match and chill mode play at any of them.'],
     ['Chill mode:', 'the same controls. To leave it, tap change team and pick a star level on the welcome screen.'],
   ],
   // the Rules popup, numbered: text, or { text, items } for a rule with a list under it. The house rules are the
@@ -49,7 +59,7 @@ mount({
     'The wedge on the landing ring shows which way and how far the ball will move. Hit with it for more runs and more risk. Hit across it and the ball slows, goes off line, or edges to a catch. The bigger the wedge, the worse. A moving ball scores one step less unless timed perfectly; hitting across it always does.',
     house.scoring,
     house.out,
-    'Location, chosen before each match: the Compound, a paved space between houses, or the Park, grass and trees inside railings. These rules are for the ' + location().name + '; pick the other on the welcome screen to see its own.',
+    'Location, chosen before each match: the Compound, a paved space between houses; the Park, grass and trees inside railings; the Garden, a long English back lawn between hedges; or the Backyard, a Melbourne backyard with a Hills Hoist. These rules are for the ' + location().name + '; pick another on the welcome screen to see its own.',
     {
       text: 'Difficulty, chosen before each match. Each level adds to the last:',
       items: [
@@ -60,11 +70,11 @@ mount({
       ],
     },
     {
-      text: 'Chill mode, chosen instead of the stars: bat in the Compound or the Park for as long as you like.',
+      text: 'Chill mode, chosen instead of the stars: bat at any location for as long as you like.',
       items: [
         'Just you and the bowler: no fielders, no target, no score, no overs or wickets. He still alternates fast and spin each over.',
         'Batting is as at 5 stars: no ticks, no wedge, and the ball moves more.',
-        'A ball off a wall, fence or tree comes back and rolls on. In the Compound one over the houses is gone; in the Park one over the fence is gone onto the road. Neither is out. Either way the bowler starts the next ball with a new one.',
+        'A ball off a wall, fence, hedge or tree comes back and rolls on. One that clears the houses in the Compound, a fence in the Park or the Backyard, or a hedge in the Garden is gone, never out. Either way the bowler starts the next ball with a new one.',
         'Bowled, or caught and bowled, is out, but the next ball comes as usual.',
       ],
     },

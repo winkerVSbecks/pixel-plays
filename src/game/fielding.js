@@ -95,6 +95,10 @@ export function stepLive(d) {
     stepFielders(d, PHYS_DT);
     // (noted for the result: a ball off a tree trunk, which the park's rules leave in play but uncatchable)
     if (b.propHit && isTrunk(b.propHit.prop)) d.tree = true;
+    // a location may end the ball before anything else can (the backyard's Hills Hoist and automatic keeper: see
+    // ./location.js watch)
+    const w = location().watch && location().watch(b, d);
+    if (w) return finish(d, 'hit', w);
     const e = b.event;
     if (e && e !== d.event) { d.event = e; if (e.how === 'wall') { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', e.prop ? .7 : 1); } }
     if (e) {
@@ -114,6 +118,10 @@ export function stepLive(d) {
       if (caught) return finish(d, 'hit', { runs: 0, out: true, how: 'caught', by: f.name || 'bowler', dist });
       return finish(d, 'hit', { runs: runsFor(dist), out: false, how: 'fielded', by: f.name || 'bowler', dist, dropped });
     }
+    // a location may score a ball that has stopped before anyone gathered it (the garden's flower borders: see
+    // ./location.js rest)
+    const r = b.still && location().rest && location().rest(b);
+    if (r) return finish(d, 'hit', r);
     if (b.gone) return finish(d, 'hit', { runs: 0, out: false, how: 'lost' });
     // the planned gather did not happen: plan again from here, with no reaction delay
     if (b.t > d.chase.t + .25 || d.chase.t === Infinity && b.still) { d.chase = planChase(b, 0); d.tReact = b.t; }
@@ -148,7 +156,7 @@ function stepChill(d) {
       // a thump for each knock that has some pace (a ball resting against a fence makes no sound), then play on: the
       // event is cleared so the next knock is heard too
       if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(e.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * (e.prop ? .7 : 1)); d.knockT = b.t; }
-      d.knocks = (d.knocks || 0) + 1; d.knockProp = !!e.prop;
+      d.knocks = (d.knocks || 0) + 1; d.knockProp = !!e.prop; d.knockWall = e.wall;
       b.event = null;
     }
     // a tree has a bounce of its own, so it raises no event: ball.js notes the knock as b.propHit instead (a round
@@ -158,7 +166,7 @@ function stepChill(d) {
       b.propHit = null;
       if (isTrunk(k.prop)) {
         if (speed > 1.5 && b.t - (d.knockT ?? -1) > .12) { burst(k.at, 8, DUST, 1.4, 1.2, .45); sfx('wall', Math.min(1, speed / 12) * .7); d.knockT = b.t; }
-        d.knocks = (d.knocks || 0) + 1; d.knockProp = true;
+        d.knocks = (d.knocks || 0) + 1; d.knockProp = true; d.knockWall = null;
       }
     }
     const f = gatherer(b);
@@ -171,7 +179,7 @@ function stepChill(d) {
     // (settled in the weeds where the grass fades out counts as gone)
     const { edge } = scene().bounds, out = b.x > edge.x - .4 || b.y > edge.y - .4;
     if (b.gone || b.still && out) return finish(d, 'hit', { runs: 0, out: false, how: 'lost' });
-    if (b.still || b.t >= CHILL.liveMax) return finish(d, 'hit', { runs: 0, out: false, how: 'played', knocks: d.knocks || 0, prop: d.knockProp });
+    if (b.still || b.t >= CHILL.liveMax) return finish(d, 'hit', { runs: 0, out: false, how: 'played', knocks: d.knocks || 0, prop: d.knockProp, wall: d.knockWall });
   }
 }
 // the ball reached the bricks without being hit: it either knocks them over or carries on into the drum
@@ -194,14 +202,17 @@ export function passStumps(d) {
 /* settle the ball. outcome = { runs, out, how } where how is 'wall' or 'chalk' (4 or 6), 'fielded' (0 to 3, with
    by and dist), 'caught' (out, with by; by 'bowler' reads "caught and bowled"), 'over the wall' (out), 'bowled'
    (out), or 'beaten' (missed or left, into the drum, no run). The park adds 'road' and 'gardens' (6: over a railing
-   on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost) */
-export const LOST_OUT = ['over the wall', 'over the houses'];
-const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
+   on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost). The
+   garden adds 'over the end hedge' and 'patio' (4 or 6), 'flower bed' (2) and 'over the hedge' (out, lost); the
+   backyard 'hoist' (6, or 4 for a ground shot), 'over the fence' and 'over the house' (out, lost) and 'keeper' (out) */
+export const LOST_OUT = ['over the wall', 'over the houses', 'over the hedge', 'over the fence', 'over the house'];
+// (an outcome may carry its own words, say: the garden's do)
+const OUTCOME_TEXT = o => o.say && !o.dropped ? o.say : o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
 // chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)
 // (the places it went are said in the location's words: see ./location.js)
 const CHILL_TEXT = (o, w = location().chill) => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'
   : o.how === 'over the fence' ? w.over : o.how === 'lost' ? w.lost : o.how === 'fielded' ? 'stopped by the bowler'
-  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? w.offProp : w.off) : 'played';
+  : o.how === 'beaten' ? 'beaten' : o.knocks ? (o.prop ? w.offProp : w.offWall && w.offWall[o.wall] || w.off) : 'played';
 function finish(d, result, outcome) {
   d.stage = 'done';
   d.timer = DONE_T;

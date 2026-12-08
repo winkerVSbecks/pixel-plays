@@ -108,14 +108,15 @@ export const GLANCE = 3, GLANCE_PACE = .72, GLANCE_LIFT = { ground: 12, air: 30 
    edgeFrom up, at most edgeMax of the time) takes a thin edge: a slow ball off at an angle on the movement side,
    fine to square (atan2 of fine), that loops up where it can be caught (loops of the time) or skids away low */
 export const CROSS = { timing: [.6, .85, 1], push: 40, pace: .35, edgeFrom: .3, edgeRate: 1.6, edgeMax: .75, edgeSpeed: [5, 9], fine: [.25, 1.1], loops: .5, loop: [16, 40], low: [-8, 4] };
-export function crossOf(d, dir) {
+export function crossOf(d, w) {   // w: the shot's flat world direction (shots.js shotWorld)
   if (d.move === 'none' || !d.amount) return 0;
-  const w = DIR_WORLD[dir], across = -w[1] / Math.hypot(w[0], w[1]) * Math.sign(d.end - d.aim);
+  const across = -w[1] / Math.hypot(w[0], w[1]) * Math.sign(d.end - d.aim);
   return Math.max(0, across) * d.amount;
 }
 export const PHYS_DT = 1 / 240;                           // the loose ball is stepped at a fixed rate, so a replay is exact
 export const BOUNCE = .45, SKID = .8, BOUNCE_MIN = 1.2;   // paving: vertical restitution, speed kept along the ground per bounce
 export const ROLL = 3.2, VERGE_ROLL = 14;                 // rolling slow-down on the paving, and in the weeds past the chalk
+export const BED_ROLL = 45, BED_BOUNCE = .3;              // in a flower border (a scene's bounds.beds): the soil and plants stop a ball
 export const WALL_BOUNCE = .4, PROP_BOUNCE = .45;
 export const LIVE_MAX = 8;                                // backstop: no ball stays live longer than this after the hit
 

@@ -9,14 +9,14 @@
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gully Cricket</title>
-<meta name="description" content="Street cricket between the houses or in the park. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
+<meta name="description" content="Street and backyard cricket: between the houses, in the park, in an English back garden or a Melbourne backyard. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://varun.ca/gully-cricket/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gully Cricket">
-<meta property="og:description" content="Street cricket between the houses or in the park. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
+<meta property="og:description" content="Street and backyard cricket: between the houses, in the park, in an English back garden or a Melbourne backyard. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
 <meta property="og:url" content="https://varun.ca/gully-cricket/">
 <meta property="og:site_name" content="Gully Cricket">
 <meta property="og:image" content="https://varun.ca/gully-cricket/og.png">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="Pixel-art street cricket: a batter in yellow lofts a tennis ball past fielders in red between rows of houses, with a large GULLY CRICKET logo in sand and brick colours">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Gully Cricket">
-<meta name="twitter:description" content="Street cricket between the houses or in the park. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
+<meta name="twitter:description" content="Street and backyard cricket: between the houses, in the park, in an English back garden or a Melbourne backyard. Chase a target in 5 overs with 3 wickets and hit into the gaps.">
 <meta name="twitter:image" content="https://varun.ca/gully-cricket/og.png">
 <style>
   :root { --ink: #1c1b19; --muted: #6b675f; --paper: #fff; --a: #2f4f86; --b: #3e7a56; }
@@ -62,8 +62,8 @@
   #picker p { margin: 0 0 12px; color: var(--muted); }
   #picker #picker-new { color: var(--ink); }
   #picker #level-about { min-height: 4.05em; margin: 6px 0 0; }
-  /* location: two native radios (arrow keys move and choose), each a name and a line about it; the chosen one is
-     framed in ink with its mark filled */
+  /* location: one native radio per location (arrow keys move and choose), two to a row, each a name and a line
+     about it; the chosen one is framed in ink with its mark filled */
   #where { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
   #where legend { padding: 0; margin: 0 0 4px; font-weight: 600; }
   #locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -137,10 +137,31 @@
     #picker-back { flex: none; padding: 13px 4px; }
     #play { flex: 1; min-width: 0; }
   }
+  /* a short phone (320 x 568): with four locations (two rows) Play still fits, in every state. The team tiles are
+     44px with a smaller swatch, the groups closer, the difficulty's line a size smaller */
+  @media (max-width: 480px) and (max-height: 600px) {
+    #picker { padding: 10px; }
+    #picker h1 { margin-bottom: 4px; }
+    #picker p { margin-bottom: 4px; }
+    #teams { gap: 2px; }
+    #teams button { gap: 3px; min-height: 44px; padding: 4px 0; }
+    #teams .swatch { width: 24px; height: 16px; }
+    #where, #level { margin-top: 6px; }
+    #locations { gap: 2px; }
+    #locations label { padding: 3px 6px; }
+    #picker #level-about { font-size: 12px; line-height: 15px; min-height: 60px; }
+    .welcome-actions { margin-top: 6px; }
+  }
+  /* too narrow for "chill mode" beside the five stars: it reads "chill" there (its aria-label is unchanged), with the
+     stars touching, so it keeps to the stars' row */
+  @media (max-width: 359px) {
+    #stars { gap: 0; }
+    #chill-choice .wide { display: none; }
+  }
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="Gully cricket in the Compound, between houses, or in the Park, inside railings. You bat at the near end; the bowler runs in from the far end. Hold the arrow keys to aim, then press Space to hit along the ground or Shift+Space to hit in the air; or point and click, with Shift to hit in the air. On a touch screen, tap around the batter, and press aerial first to hit in the air."></canvas></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="Gully cricket in the Compound, between houses; the Park, inside railings; the Garden, an English back lawn between hedges; or the Backyard, a Melbourne backyard. You bat at the near end; the bowler runs in from the far end. Hold the arrow keys to aim, then press Space to hit along the ground or Shift+Space to hit in the air; or point and click, with Shift to hit in the air. On a touch screen, tap around the batter, and press aerial first to hit in the air."></canvas></div>
 <div id="scores">
   <div id="mode-hud"></div>
   <div class="team" id="you"><b id="runs" aria-label="runs for wickets"></b><span id="overs"></span><span id="level-hud"></span></div>
@@ -166,7 +187,7 @@
     <legend>Difficulty</legend>
     <div class="level-row">
       <div id="stars"></div>
-      <label id="chill-choice"><input type="radio" name="difficulty" value="chill" id="chill" aria-label="chill mode, no score"><span aria-hidden="true">chill mode</span></label>
+      <label id="chill-choice"><input type="radio" name="difficulty" value="chill" id="chill" aria-label="chill mode, no score"><span aria-hidden="true">chill<span class="wide"> mode</span></span></label>
     </div>
     <p id="level-about" aria-live="polite"></p>
   </fieldset>

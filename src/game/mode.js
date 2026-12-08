@@ -4,7 +4,7 @@
 import { G, setTeams } from './state.js';
 import { difficulty, setDifficulty } from './difficulty.js';
 
-/* chill mode: you bat against one bowler for as long as you like, in the Compound or the Park. There are no
+/* chill mode: you bat against one bowler for as long as you like, at any location. There are no
    fielders and no watching kids, no target, score, overs or wickets. The bowler still swaps between fast and spin
    every over of 6 balls. Batting is as at 5 stars (no timing cue, no movement wedge, more movement off the pitch),
    so the bowler can also catch a soft hit straight back (caught and bowled). A hit ball plays out against the
