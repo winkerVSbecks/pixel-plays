@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  // Asset paths are relative, so /veranda-freekicks (no trailing slash) would load them from the wrong folder: add the
+  // slash before anything loads (as Gully Cricket's page does)
+  (function (l) { var p = l.pathname; if (!/\/$/.test(p) && !/\.[^/]*$/.test(p)) l.replace(p + '/' + l.search + l.hash); })(location);
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Veranda Freekicks</title>
+<meta name="description" content="Take ten freekicks at a goal chalked on the wall of a 1990s Delhi veranda, and bend them into the top corners for more points.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://varun.ca/gully-cricket/veranda-freekicks/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Veranda Freekicks">
+<meta property="og:description" content="Take ten freekicks at a goal chalked on the wall of a 1990s Delhi veranda, and bend them into the top corners for more points.">
+<meta property="og:url" content="https://varun.ca/gully-cricket/veranda-freekicks/">
+<meta property="og:site_name" content="Veranda Freekicks">
+<meta property="og:image" content="https://varun.ca/gully-cricket/veranda-freekicks/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pixel-art freekick from behind: a boy in a red shirt with a white 7 faces a goal chalked on a yellow veranda wall, the ball on the terrazzo ahead of him, with a large VERANDA FREEKICKS logo in yellow and red">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Veranda Freekicks">
+<meta name="twitter:description" content="Take ten freekicks at a goal chalked on the wall of a 1990s Delhi veranda, and bend them into the top corners for more points.">
+<meta name="twitter:image" content="https://varun.ca/gully-cricket/veranda-freekicks/og.png">
+<style>
+  :root { --ink: #1c1b19; --muted: #6b675f; --paper: #fff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink); }
+  body { font: 13px/1.35 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: pointer; outline: none; }
+  .hud { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); display: flex; justify-content: space-between; gap: 16px; pointer-events: none; }
+  #scores { position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: grid; gap: 2px; pointer-events: none; }
+  #total { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #kick, #best { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #bottom { bottom: max(14px, env(safe-area-inset-bottom)); align-items: flex-end; }
+  #status { color: var(--muted); text-wrap: balance; }
+  button { pointer-events: auto; font: inherit; color: var(--muted); background: none; border: 0; padding: 10px; margin: -10px; cursor: pointer; }
+  button:hover, button:focus-visible { color: var(--ink); }
+  .buttons { display: flex; gap: 20px; flex-shrink: 0; white-space: nowrap; }
+  /* the callout after each kick (hud.js): hangs from a point in the white page below the veranda */
+  .fk-callout { position: fixed; transform: translateX(-50%); text-align: center; white-space: nowrap; pointer-events: none; z-index: 1; }
+  .fk-callout[hidden] { display: none; }
+  .fk-callout .fk-main { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fk-callout .fk-more { color: var(--muted); }
+  /* the start and result cards (hud.js): the shell's popup chrome, over the middle of the canvas */
+  .fk-card { position: fixed; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 24px)); padding: 16px; border: 1px solid var(--ink); background: var(--paper); z-index: 2; }
+  .fk-card[hidden] { display: none; }
+  .fk-card h1 { margin: 0 0 10px; font: inherit; font-size: 18px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .fk-card p { margin: 0 0 10px; color: var(--muted); text-wrap: pretty; }
+  .fk-card .fk-verdict { color: var(--ink); }
+  .fk-card .fk-best:empty { display: none; }
+  .fk-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .fk-card button.fk-play { margin: 0; padding: 8px 18px; border: 1px solid var(--ink); color: var(--ink); touch-action: manipulation; }
+  .fk-card button.fk-play:hover, .fk-card button.fk-play:focus-visible { background: var(--ink); color: var(--paper); }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="Veranda Freekicks: a front veranda with a goal chalked on the neighbours' wall. Aim freekicks at its top corners, each from a new spot, and bend them in for more. Press Space three times: aim, power, strike."></canvas></div>
+<div id="scores">
+  <div id="total" aria-label="total"></div>
+  <div id="kick"></div>
+  <div id="best"></div>
+</div>
+<div class="hud" id="bottom">
+  <div id="status" role="status" aria-live="polite"></div>
+  <div class="buttons"><button id="mute" type="button" aria-pressed="false">sound on</button></div>
+</div>
+<script type="module" src="../src/freekicks/main.js"></script>
+</body>
+</html>

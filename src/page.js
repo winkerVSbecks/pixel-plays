@@ -2,6 +2,15 @@
 import { mount } from './shell.js';
 import { location } from './game/location.js';
 
+// the About popup, one paragraph per line: text, and [text, url] for a link
+const ABOUT = [
+  ['Gully Cricket by ', ['Varun', 'https://varun.ca']],
+  ['Based on the original concept by ', ['abhi', 'https://x.com/awwbhi2'], ' and games by ', ['AmirMushich', 'https://x.com/AmirMushich']],
+  // relative, so it works at the site's root and under a path prefix (the freekicks page sits in a folder beside this one)
+  ['Also try ', ['Veranda Freekicks', './veranda-freekicks/'], ', a second game drawn by the same code.'],
+  [['Pixel Plays on GitHub', 'https://github.com/amirmushichge/pixel-plays']],
+];
+
 /* the house rules that differ between the locations (the Rules popup shows the ones where you play, chosen on the
    welcome screen): how the aerial shot can get you out, how a hit scores, and how you are out */
 const HOUSE = {
@@ -19,6 +28,7 @@ const HOUSE = {
 
 mount({
   music: 'cricket.mp3',
+  about: ABOUT,
   // the Controls popup: a bold label, then its text
   controls: [
     ['Aim:', 'arrow keys (two for a diagonal), Q W E A D Z X C, or the mouse. The dotted line shows where. With no key held, you hit straight past the bowler.'],

@@ -2,7 +2,7 @@
   "name": "pixel-plays",
   "private": true,
   "version": "1.0.0",
-  "description": "Street cricket between the houses or in the park, shown as an isometric pixel diorama.",
+  "description": "Two games shown as isometric pixel dioramas: Gully Cricket, street cricket between the houses or in the park, and Veranda Freekicks, freekicks at a goal chalked on a veranda wall.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -11,8 +11,9 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "art": "node scripts/make-art.js",
-    "tune": "node scripts/tune-targets.js"
+    "art": "node scripts/make-art.js && node scripts/make-freekicks-art.js",
+    "tune": "node scripts/tune-targets.js",
+    "test": "node --test \"test/**/*.test.js\""
   },
   "devDependencies": {
     "@storybook/addon-docs": "^10.6.9",
