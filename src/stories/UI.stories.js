@@ -1,7 +1,7 @@
 // The page UI over the game: the HUD (score, overs, difficulty stars, target, this over, the status line and the
 // touch aerial toggle) and the welcome screen (team, location, difficulty, Play). These are the page's own nodes and
 // styles from index.html, driven by the game's own functions (renderHud, endMatch, openPicker), over a frame of the
-// location in play: the Compound (the lane), or the Park.
+// location in play: the Compound (the lane), the Park, the Garden or the Backyard.
 import { TEAMS } from './harness/scenario.js';
 import { pageCss } from './harness/dom.js';
 import { stage, timeArgs, timeArgTypes } from './harness/view.js';

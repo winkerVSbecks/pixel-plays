@@ -6,7 +6,7 @@ import '../../game/screen.js';
 import { createTarget, project, useTarget } from '../../engine.js';
 import { BOWLER_YAW, BOWLERS, DIRS, FIELD_NAMES, GRADES, TEAMS } from '../../game/constants.js';
 import { bake, scene, setScene } from '../../game/scene.js';
-import { setLocation } from '../../game/location.js';
+import { LOCATIONS, setLocation } from '../../game/location.js';
 import { G, POSE_BOWLER, setTeams } from '../../game/state.js';
 import '../../game/hud.js';
 import { reseed } from '../../game/rng.js';
@@ -46,12 +46,13 @@ export function pressOffset(type, timing, side = 'late') {
 
 /* a fresh match in a known state: seeded, the kits and the field fixed, nobody moving, no delivery yet.
    sc = { seed, mode ('match' by default, or 'chill': no fielders, no match, 5 stars), difficulty (1 to 5 stars),
-   location ('compound' or 'park': the Compound by default, the Park in chill mode), scene (a SCENES id, shown in
-   place of the location's: 'lane' is the Compound's, 'park' the Park's), you, rival, field, type } */
+   location (an id in LOCATIONS: the Compound by default, the Park in chill mode, or the location whose scene is the
+   scene given), scene (a SCENES id, shown in place of the location's: 'lane' is the Compound's), you, rival, field,
+   type } */
 function reset(sc) {
   const isChill = sc.mode === 'chill';
   setMode(isChill ? 'chill' : 'match');
-  setLocation(sc.location || (sc.scene ? (sc.scene === 'lane' ? 'compound' : 'park') : isChill ? 'park' : 'compound'));
+  setLocation(sc.location || (sc.scene ? Object.values(LOCATIONS).find(l => l.scene === sc.scene).id : isChill ? 'park' : 'compound'));
   if (sc.scene) setScene(sc.scene);
   setDifficulty(sc.difficulty || (isChill ? 5 : 1));
   reseed(sc.seed >>> 0);

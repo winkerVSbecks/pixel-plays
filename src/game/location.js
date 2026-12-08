@@ -1,13 +1,13 @@
-// The location: where you play, the Compound (the lane between the houses) or the Park. Pure state and a getter/setter,
-// with no DOM, so stories and scripted runs can set it before they draw or play. The mode (a match or chill mode,
-// ./mode.js) and the location are independent: any mode can be played at any location.
+// The location: where you play: the Compound (the lane between the houses), the Park, the Garden or the Backyard.
+// Pure state and a getter/setter, with no DOM, so stories and scripted runs can set it before they draw or play. The
+// mode (a match or chill mode, ./mode.js) and the location are independent: any mode can be played at any location.
 import { scene, setScene } from './scene.js';
 import { PARK_MATCH } from './scenes/park-match.js';
 import { GARDEN_MATCH } from './scenes/garden-match.js';
 import { BACKYARD_MATCH } from './scenes/backyard-match.js';
 
 /* each location is shown in a scene (../scene.js), and carries what differs from place to place:
-   - id: its name ('compound' or 'park'): the key in LOCATIONS, what is saved and what analytics reports.
+   - id: its name ('compound', 'park', 'garden' or 'backyard'): the key in LOCATIONS, what is saved and what analytics reports.
    - name, about: its label and its line on the welcome screen (a few words: at most 15 characters, so it fits on
      one line in half of a 320px wide screen). The house rules for each are in the Rules dialog (shell.js).
    - scene: the SCENES id it is played in. The Compound's scene keeps its old code id, 'lane'.
@@ -54,7 +54,7 @@ export const LOCATIONS = {
 };
 export const LOCATION_IDS = Object.keys(LOCATIONS);
 export const DEFAULT_LOCATION = 'compound';
-// an id as saved or typed, made current: the scene's code id 'lane' is the Compound (or null if it is neither)
+// an id as saved or typed, made current: the scene's code id 'lane' is the Compound (or null if it is none)
 export const locationId = id => {
   const k = id === 'lane' ? 'compound' : id;
   return LOCATIONS[k] ? k : null;
@@ -63,7 +63,7 @@ export const locationId = id => {
 let current = LOCATIONS[DEFAULT_LOCATION];
 // the location in play (an entry of LOCATIONS)
 export const location = () => current;
-/* set the location ('compound' or 'park'; 'lane' is taken as the Compound). It sets the scene but draws nothing:
+/* set the location (an id in LOCATIONS; 'lane' is taken as the Compound). It sets the scene but draws nothing:
    bake() it where it is shown (as window.__cricket.setLocation and the welcome screen do). Returns whether the scene
    changed */
 export function setLocation(id) {

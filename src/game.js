@@ -131,12 +131,12 @@ window.__cricket = {
   // difficulty, 1 to 5 stars (see game/difficulty.js): setDifficulty(n) sets it for the next ball and the next
   // match's target (it is not saved; the welcome screen saves its own choice); difficulty() is the level in play
   setDifficulty(stars) { const lv = setDifficulty(stars); renderHud(); return lv; }, difficulty, LEVELS,
-  // the location: setLocation(id) plays on at that location ('compound' or 'park', see game/location.js), its scene
+  // the location: setLocation(id) plays on at that location ('compound', 'park', 'garden' or 'backyard', see game/location.js), its scene
   // baked and drawn now; location() is the id in play; LOCATIONS the ids. Like setScene, it changes the place only,
   // not the match in play (the welcome screen's choice is saved; this is not)
   setLocation(id) { if (setLocation(id)) bake(); draw(); return location().id; },
   location: () => location().id, LOCATIONS: LOCATION_IDS, locations: LOCATIONS,
-  // the scene: setScene(id) shows that scene (a SCENES id, 'lane' or 'park'), baked and drawn now, without changing
+  // the scene: setScene(id) shows that scene (a SCENES id: 'lane', 'park', 'garden' or 'backyard'), baked and drawn now, without changing
   // the location (for looking at a scene; setLocation is how the game picks one); scene() is the id in play
   setScene(id) { setScene(id); bake(); draw(); return scene().id; },
   scene: () => scene().id, SCENES: Object.keys(SCENES),
