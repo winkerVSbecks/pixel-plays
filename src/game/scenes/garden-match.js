@@ -26,7 +26,7 @@ const FIELDS = {
   // the net side: on the line of the squarer aim and of the drive (see shots below), and long
   [byHand('off', 'leg')]: [{ ...KEEPER }, at(byHand('cover', 'midwicket'), 3.6, -2.6), at(byHand('deep mid-off', 'deep mid-on'), -2.5, -2.6), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
   // the hedge side: wide of the bowler and deeper, and long on the net side
-  [byHand('leg', 'off')]: [{ ...KEEPER }, at(byHand('midwicket', 'cover'), 2.3, 3.1), at(byHand('deep midwicket', 'deep cover'), -4, 2.6), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
+  [byHand('leg', 'off')]: [{ ...KEEPER }, at(byHand('midwicket', 'cover'), 1.8, 2.25), at(byHand('deep midwicket', 'deep cover'), -4, 2.6), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
   // back down the long lawn: deep on either side, and long
   deep: [{ ...KEEPER }, at(byHand('deep cover', 'deep midwicket'), -1.5, -2.2), at(byHand('deep midwicket', 'deep cover'), -4.5, 2.6), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
 };
