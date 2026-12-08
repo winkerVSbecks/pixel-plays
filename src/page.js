@@ -15,6 +15,11 @@ const HOUSE = {
     scoring: 'Scoring in the Park: a railing or the gate is 4, after a bounce or on the full. Over a railing on the full, onto the road, is 6. Behind the batter there are no houses, only garden walls: over those on the full is still 6. On the open side, past the rope is 4 if the ball bounces first, 6 on the full. Ground shots are 4 at most. A tree is in play: the ball comes back off it and can be fielded. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
     out: 'You\'re out if the ball hits the bricks, or is caught before touching the ground, a railing or a tree (a ball off a tree can\'t be caught). You\'re also out if it clears the houses across the road. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
   },
+  garden: {
+    aerial: 'Aerial shots can go for 6 over the end hedge, but can be caught, or go over a side hedge for out.',
+    scoring: 'Scoring in the Garden: the net or a side hedge is 4, after a bounce or on the full. The end hedge behind the bowler is 4; over it on the full is 6. Behind the batter, onto the patio is 4 if the ball bounces first, 6 on the full. A ball that stops in a flower border before a fielder reaches it is 2 (the borders soon stop a ball). Ground shots are 4 at most. A ball a fielder stops is worth 0 to 3, more the further it went, so find the gaps.',
+    out: 'You\'re out if the ball hits the stumps, or is caught before touching the ground or a hedge. You\'re also out if it goes over a side hedge or the net into a neighbour\'s garden: the ball is lost. From 3 stars, the bowler can catch soft hits straight back at him. Hard-hit catches are sometimes dropped.',
+  },
 };
 
 mount({
