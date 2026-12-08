@@ -78,10 +78,15 @@ const RIGHT = { x0: HOUSE.x1, x1: ROW_END, ground: 2.45 * K, slab: .35 * K, cut:
 // how far back the row runs from its building line. No house has a finished back: like the ground's open sides
 // (groundColor), each dissolves into the page from about BACK, a ragged, dithered edge, and nothing is left past
 // BACK_END. All of it stands inside ball.js's 'house' solid (x up to ROW_END, y behind WALL.y0), so it can hide nothing
-// the ball or the taker could be, and the visibility helpers already count it as something behind the ball
+// the ball or the taker could be, and the visibility helpers already count it as something behind the ball.
+// The right-hand house frays from its own, nearer line, RIGHT_BACK: its end wall runs off the canvas's right edge
+// about 6.7 back from the building line, so it must be gone (RIGHT_BACK_END) a little before that
 const BACK = WALL.y0 - 5 * K, BACK_END = BACK - 1.6;
-const frayed = (x, y, z, ix, iy) => {
-  const out = BACK - y + (noise(x * 1.1, z * 1.1 + 40) - .5) * 1.3;
+const RIGHT_BACK = WALL.y0 - 3 * K, RIGHT_BACK_END = RIGHT_BACK - 1.6;
+// how far (x, y, z) is past the back line, with the fray's noise: past .9 it is never drawn, past -.5 dithered out
+const pastBack = (x, y, z, back = BACK) => back - y + (noise(x * 1.1, z * 1.1 + 40) - .5) * 1.3;
+const frayed = (x, y, z, ix, iy, back = BACK) => {
+  const out = pastBack(x, y, z, back);
   return out > .9 || (out > -.5 && hash(ix, iy) < (out + .5) / 1.4);
 };
 
@@ -207,13 +212,13 @@ function windowOn(side, face, c, w, z0, z1) {
 
 /* ---------- the row of houses ---------- */
 // engine.js box, plot and houses.js paint, but fraying out past BACK (in front of it they draw exactly as those do)
-function frayBox(x0, y0, z0, x1, y1, z1, c, seed = 0) {
+function frayBox(x0, y0, z0, x1, y1, z1, c, seed = 0, back = BACK) {
   const ramp = rampOf(c);
   const put = (x, y, z, base, grain) => {
     const p = project(x, y, z), ix = p.sx | 0, iy = p.sy | 0;
     if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
     const i = iy * W + ix;
-    if (p.d <= zb[i] || frayed(x, y, z, ix, iy)) return;
+    if (p.d <= zb[i] || frayed(x, y, z, ix, iy, back)) return;
     zb[i] = p.d;
     pix[i] = ramp[clamp(Math.floor(base + (grain - .5) * 1.3 + (bayerAt(ix, iy) - .5) * .5), 0, 4)];
   };
@@ -224,15 +229,15 @@ function frayBox(x0, y0, z0, x1, y1, z1, c, seed = 0) {
   for (let a = x0; a <= x1; a += step) for (let b = z0; b <= z1; b += step) put(a, y1, b, 2.3, noise(a * .8 + seed, b * 9));
   for (let a = y0; a <= y1; a += step) for (let b = z0; b <= z1; b += step) put(x1, a, b, 1.2, noise(a * .8 + seed, b * 9));
 }
-function frayPlot(x, y, z, c) {
+function frayPlot(x, y, z, c, back = BACK) {
   const p = project(x, y, z);
-  if (!frayed(x, y, z, p.sx | 0, p.sy | 0)) plot(x, y, z, c);
+  if (!frayed(x, y, z, p.sx | 0, p.sy | 0, back)) plot(x, y, z, c);
 }
 // a face at x = at (a runs along y), as houses.js paint('x', ...)
-function frayPaintX(at, a0, a1, z0, z1, colorAt, base) {
+function frayPaintX(at, a0, a1, z0, z1, colorAt, base, back = BACK) {
   for (let a = a0; a <= a1; a += .045) for (let z = z0; z <= z1; z += .045) {
     const c = colorAt(a, z, base);
-    if (c != null) frayPlot(at, a, z, c);
+    if (c != null) frayPlot(at, a, z, c, back);
   }
 }
 // the left-hand neighbours' house (NEXT in geometry.js), the next in the row beyond the boundary wall: lower and
@@ -338,11 +343,20 @@ function familyHouse() {
   // the roof terrace: a tall, thin railing round its edge, bars 3 px apart under a rail
   const steel = rampOf(STEEL), top = L.top, rt = top + L.rail;
   // (where the roof is behind it, the engine's edges rim each bar warm, so those take a darker step to read as before)
+  // Going back, the railing stops whole where the roof under it starts to dither out (judged at the roof's level, so
+  // no bar or bit of rail is left standing past the roof's ragged edge)
+  const onRoof = (x, y) => pastBack(x, y, top) < -.5;
   const bars = (ax, ay, bx, by, k0 = 2) => {
     const n = Math.round(Math.hypot(bx - ax, by - ay) / .45);
-    for (let k = 0; k <= n; k++) for (let z = top; z <= rt; z += .04) frayPlot(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, z, steel[k0]);
+    for (let k = 0; k <= n; k++) {
+      const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n;
+      if (onRoof(x, y)) for (let z = top; z <= rt; z += .04) plot(x, y, z, steel[k0]);
+    }
     const m = Math.ceil(Math.hypot(bx - ax, by - ay) / .03);
-    for (let k = 0; k <= m; k++) frayPlot(ax + (bx - ax) * k / m, ay + (by - ay) * k / m, rt, steel[k0 + 1]);
+    for (let k = 0; k <= m; k++) {
+      const x = ax + (bx - ax) * k / m, y = ay + (by - ay) * k / m;
+      if (onRoof(x, y)) plot(x, y, rt, steel[k0 + 1]);
+    }
   };
   const ri = .15, rf = y - .4 * K;     // set back from the front, behind the roof band's edge
   bars(x0 + ri, rf, x1 - ri, rf, 0);
@@ -357,8 +371,8 @@ function familyHouse() {
 function rightHouse() {
   const { x0, x1, ground, slab, cut } = RIGHT, y = WALL.y0, out = y + slab;
   const wall = fresh(RIGHT_C), frame = rampOf(RIGHT_FRAME), set = y - .35 * K, t = .14 * K;
-  frayBox(x0, BACK_END, 0, x1, set, ground, RIGHT_C, 31);
-  frayPaintX(x1 + .01, BACK_END, set, 0, ground, fresh(RIGHT_C), 1);   // the open end, as evenly painted
+  frayBox(x0, RIGHT_BACK_END, 0, x1, set, ground, RIGHT_C, 31, RIGHT_BACK);
+  frayPaintX(x1 + .01, RIGHT_BACK_END, set, 0, ground, fresh(RIGHT_C), 1, RIGHT_BACK);   // the open end, as evenly painted
   paint('y', set + .01, x0, x1, 0, ground, (a, z, b) => wall(a, z, b - 1), 3);
   paint('y', set + .03, x0 + .7 * K, x0 + 1.6 * K, .1, 1.8 * K, (a, z) => frame[Math.abs(a - (x0 + 1.15 * K)) < .05 ? 0 : 1]);
   paint('y', set + .03, x0 + 2.1 * K, x0 + 3.1 * K, .8 * K, 1.8 * K, (a, z) => {
@@ -373,7 +387,7 @@ function rightHouse() {
     paint('x', c1 + .01, d0, d1, 0, ground, fresh(RIGHT_C), 1);
   }
   const fl = ground + .2 * K;
-  frayBox(x0, BACK_END, ground, x1, out, fl, RIGHT_C, 34);
+  frayBox(x0, RIGHT_BACK_END, ground, x1, out, fl, RIGHT_C, 34, RIGHT_BACK);
   // the floor above, cut away: the stub of its front wall over the ground floor's, and of the balcony's low wall
   for (let a = x0; a < x1 - 1e-9; a += .3) {
     const b = Math.min(x1, a + .3), hb = fl + (cut - fl) * (.55 + .45 * noise(a * 1.3, 9)), hf = fl + .25 * K * (.6 + noise(a * 1.7, 4) * .5);
@@ -387,12 +401,12 @@ function rightHouse() {
   const across = set - 2.2 * K;
   for (let a = x0; a < x1 - 1e-9; a += .3) {
     const b = Math.min(x1, a + .3), hb = fl + (cut - fl) * (.35 + .4 * noise(a * 1.3, 17));
-    frayBox(a, across - t, fl, b, across, hb, RIGHT_C, 75 + a);
+    frayBox(a, across - t, fl, b, across, hb, RIGHT_C, 75 + a, RIGHT_BACK);
   }
-  for (let a = BACK_END; a < set - 1e-9; a += .3) {
+  for (let a = RIGHT_BACK_END; a < set - 1e-9; a += .3) {
     const b = Math.min(set, a + .3), hb = fl + (cut - fl) * (.45 + .5 * noise(a * 1.3, 23));
-    frayBox(x1 - t, a, fl, x1, b, hb, RIGHT_C, 95 + a);
-    frayPaintX(x1 + .01, a, b, fl, hb, fresh(RIGHT_C), 1);
+    frayBox(x1 - t, a, fl, x1, b, hb, RIGHT_C, 95 + a, RIGHT_BACK);
+    frayPaintX(x1 + .01, a, b, fl, hb, fresh(RIGHT_C), 1, RIGHT_BACK);
   }
   for (let a = x0; a <= x1; a += .45) castShadow(a, out - .2, ground, .4);
 }
