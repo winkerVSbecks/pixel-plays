@@ -30,11 +30,13 @@ export const BINS = [
 // solid things in the way. A cylinder: { kind: 'cylinder', x, y, r, h }. A box: { kind: 'box', x0, x1, y0, y1, h }.
 // Low things left about the veranda. The family's scooter is parked on the house side (y < 0) and a child's toy
 // tricycle (the bike) is left on the street side, each at the goal wall's end of the veranda, about a quarter to a
-// third of the way from the wall to the spots, out to the side of the goal mouth's centre. Near the wall a well-struck
-// ball is already high, so they stop only an under-hit or low kick: from every spot a kick with the power for either
-// top bin clears them, bent or straight, and from the three central spots the straight lines to the goal's centre and
-// its near half are open at every height up to the bar. Low, along the ground, the scooter stands on spot 4's lines to
-// the near post and the bike on spot 3's (the tests check all of this), so bend is a bonus, never a must. A plastic
+// third of the way from the wall to the kick area (KICK_AREA below), out to the side of the goal mouth's centre. Near
+// the wall a well-struck ball is already high, so they stop only an under-hit or low kick: from anywhere in the area a
+// kick with the power for either top bin clears them, bent or straight. From the middle of the area (within 1.4 of
+// the goal's centre line) every straight line at the goal is open at every height up to the bar, and from anywhere the
+// lines to its centre and far half are. Low, along the ground, from out wide on its own side, the scooter stands on the
+// lines to the near post on the house side and the bike on the street side, within about 1.4 of that post (the tests
+// check all of this), so bend is a bonus, never a must. A plastic
 // bucket stands by the porch, and a metal charpai (a cot, sized for one grown-up) is pushed against the house front
 // beside it: both out of every kick at the goal, every run-up and every walk between the spots, and solid (the charpai
 // as a low box: the ball meets its bed or its frame). Each stays low enough for its distance from the wall that the
@@ -70,8 +72,6 @@ export const KICK_AREA = { x0: 2.5 * K, x1: 3.5 * K, y0: -3.35 * K, y1: 2.5 * K 
 // the spot the taker waits at before the first session: the patch's nearest, most central point
 export const HOME = { x: KICK_AREA.x0, y: 0 };
 export const inKickArea = p => p.x >= KICK_AREA.x0 - 1e-9 && p.x <= KICK_AREA.x1 + 1e-9 && p.y >= KICK_AREA.y0 - 1e-9 && p.y <= KICK_AREA.y1 + 1e-9;
-// no fixed spots any more: scene.js still scratches a ring on the floor for each spot listed here, so it is empty
-export const SPOTS = [];
 
 // where the ball can go once a kick has ended (freekicks/ball.js rolls it on), and where the scene draws them:
 // the near neighbours' wall along x = FRONT_X (the floor ends at its inner face), cut away NEAR.h high and NEAR.t

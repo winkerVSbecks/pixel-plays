@@ -20,7 +20,7 @@ import {
 import { bakeGround } from '../game/scenes/common.js';
 import { paint, wallShadow } from '../game/scenes/houses.js';
 import {
-  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, PLANTER, ROW_END, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, SPOTS, WALL, WALL_T, WICKET,
+  BINS, CANOPY, FRONT_X, NEXT_FRONT, pastGround, PLANTER, ROW_END, GATE, GATE_H, GOAL, K, NEAR, NEXT, OBSTACLES, OUT, PIER, POST, RISE, WALL, WALL_T, WICKET,
 } from './geometry.js';
 import { bedPlants, bucket, charpai, scooter, toyBike, yardTree } from './props.js';
 
@@ -30,7 +30,7 @@ import { bedPlants, bucket, charpai, scooter, toyBike, yardTree } from './props.
 const CREAM = [[234, 225, 204], [238, 229, 208], [242, 233, 212], [245, 237, 217]];
 const BAND_C = [[206, 180, 148], [210, 184, 152], [214, 188, 156], [218, 192, 160]];
 const CHIP_LIGHT = [252, 249, 240], CHIP_DARK = [170, 162, 150], CHIP_RUST = [200, 138, 108], CHIP_GREEN = [146, 162, 136];
-const STRIP_C = rgb(150, 132, 110), SPOT_MARK = rgb(176, 78, 58);  // the strips, and the brick-scratched spots
+const STRIP_C = rgb(150, 132, 110);                                 // the strips
 // (cast, and deeper: two casts) keeping cream's warm order, red over green over blue, so it doesn't turn mauve-grey
 const FLOOR_SHADE = [[.90, .88, .85], [.80, .775, .75]];
 const SHADE = [[.72, .69, .86], [.56, .53, .76]];                   // shade on the street and the neighbours' floor            // the floor's shade: cast, and deeper (two casts)
@@ -124,12 +124,6 @@ function groundColor(x, y, ix, iy, i) {
 // the veranda floor: pale terrazzo, a field of small chips set in cream, laid in large panels divided by thin dark
 // strips, with a darker band round the edge. The chips and the panels keep to close tones, so the dither stays calm
 function terrazzo(x, y, ix, iy, fine) {
-  // the taker's spots, scratched on with a piece of brick: a scuffed ring and a dot
-  for (const s of SPOTS) {
-    const d = Math.hypot(x - s.x, y - s.y);
-    if (Math.abs(d - .2 * K) < .06 * K && fine > .15) return SPOT_MARK;
-    if (d < .07 * K) return SPOT_MARK;
-  }
   // the edge band, inset from the walls round the floor, and the strip that bounds it
   const inset = Math.min(x - WALL.x, y - WALL.y0, FLOOR.x1 - x, FLOOR.y1(x) - y);
   const field = inset > BAND;
