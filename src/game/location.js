@@ -32,6 +32,12 @@ export const LOCATIONS = {
     chill: { over: 'over the fence, onto the road', off: 'off the fence', offProp: 'off a tree', lost: 'away across the grass' },
     ...PARK_MATCH,
   },
+  garden: {
+    id: 'garden', name: 'Garden', scene: 'garden',
+    about: 'Long back lawn',
+    chill: { over: 'over the hedge, gone', off: 'off the hedge', offProp: 'off the veg patch', lost: 'away onto the patio' },
+    fields: null, target: null, rules: null,
+  },
 };
 export const LOCATION_IDS = Object.keys(LOCATIONS);
 export const DEFAULT_LOCATION = 'compound';

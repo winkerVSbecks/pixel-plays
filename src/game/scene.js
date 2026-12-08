@@ -5,6 +5,7 @@ import {
 } from '../engine.js';
 import { LANE } from './scenes/lane.js';
 import { PARK } from './scenes/park.js';
+import { GARDEN } from './scenes/garden.js';
 
 /* ---------- scenes ----------
    A scene is one module under scenes/ that exports an object with:
@@ -38,11 +39,13 @@ import { PARK } from './scenes/park.js';
    - tufts (optional): the five-step ramp of colours its grass tufts are drawn in; the engine's GRASS if left out.
    - spectators: figures drawn every frame that react to the play ({ x, y, yaw, pose, cheer, palette }, see draw.js's
      drawKids). [] for none. Chill mode has nobody watching: they are not drawn, and their props are left out.
+   - drawStumps (optional): drawStumps(at, u, seed) draws the stumps at spots.stumps in place of the lane's brick
+     stack (draw.js), knocked over by u (0 standing, 1 down) with seed for the scatter: the garden's plastic stumps.
    - matchMarks (optional): draws what is only there in a match into each frame, on the ground before the figures
      (the park's boundary rope); left out in chill mode, so it is not baked.
    The game reads the scene in play through scene(), at the moment it needs it: never keep scene() or anything in it
    in a module-level constant, since the scene can change after the modules load. */
-export const SCENES = { lane: LANE, park: PARK };
+export const SCENES = { lane: LANE, park: PARK, garden: GARDEN };
 let current = LANE;
 export const scene = () => current;
 /* change the scene in play (an id in SCENES). It does not draw anything: bake() it into each target that shows it

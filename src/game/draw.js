@@ -67,6 +67,7 @@ function drawFigure(p, pose) {
 }
 function drawStumps() {
   const st = G.stumps, u = st.down ? ease(clamp((G.time - st.t) / .35, 0, 1)) : 0, at = scene().spots.stumps;
+  if (scene().drawStumps) return scene().drawStumps(at, u, st.seed || 0);
   for (let k = 0; k < STUMP_BRICKS; k++) {
     const off = k % 2 ? .05 : -.04;
     let x = at.x + off * .4, y = at.y + off, z = k * BRICK.h;
