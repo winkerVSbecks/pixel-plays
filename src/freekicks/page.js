@@ -12,8 +12,8 @@ const ABOUT = [
 ];
 
 mount({
-  // the track is at the site's root, one folder up from this page
-  music: '../cricket.mp3',
+  // Gully Cricket's track: the build copies it beside this page, so the page works served on its own
+  music: 'cricket.mp3',
   about: ABOUT,
   controls: [
     ['Play:', 'Space, Enter, a click or a tap on the start card.'],
