@@ -1,13 +1,15 @@
 // The page chrome around Veranda Freekicks: the Controls, Rules and About popups and the music (shell.js).
 // The numbers in the rules come from score.js and session.js, so they stay true if those change.
 import { mount } from '../shell.js';
+import { onVarunCa } from '../analytics.js';
 import { MAX_BONUS, MAX_GOAL, MIN_GOAL } from './score.js';
 import { KICKS, MAX_TOTAL } from './session.js';
 
 const ABOUT = [
   ['Veranda Freekicks by ', ['Varun', 'https://varun.ca']],
   ['Based on the original concept by ', ['abhi', 'https://x.com/awwbhi2'], ' and games by ', ['AmirMushich', 'https://x.com/AmirMushich']],
-  ['A second game beside ', ['Gully Cricket', '../'], ', drawn by the same code.'],
+  // on varun.ca each game has its own address; elsewhere this page sits in a folder beside Gully Cricket's
+  ['A second game beside ', ['Gully Cricket', onVarunCa() ? 'https://varun.ca/gully-cricket/' : '../'], ', drawn by the same code.'],
   [['Pixel Plays on GitHub', 'https://github.com/amirmushichge/pixel-plays']],
 ];
 
