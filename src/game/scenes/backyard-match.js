@@ -37,8 +37,19 @@ export const clearOfHoist = (x, y) => Math.hypot(x - HOIST.x, y - HOIST.y) > HOI
 
 /* ---------- targets ----------
    The range each level's chase target is drawn from in the Backyard, tuned by simulation (scripts/tune-targets.js,
-   `npm run tune`) so the same bots win about as often here as in the Compound at each level. */
-const TARGETS = [[50, 85], [60, 95], [60, 95], [60, 95], [60, 95]];
+   `npm run tune`) so the same bots win about as often here as in the Compound at each level. Each range is 35 wide,
+   as the Compound's, placed to fit the bots' win-rate curves here (--curve backyard N) to the Compound's table. The
+   backyard rewards timing a little more than the Compound (the Hoist's six favours a clean lofted drive; a fence on
+   the full is only 4 and an edge behind is out), so the sharp bot does a few points better here and the loose one a
+   few worse, and no range can match all three: these split the difference. From 3 stars the ranges sit a little
+   below the Compound's 60 to 95. Win % with 2,000 matches per cell (bots do not use the timing cue, so 3 and 4
+   stars play the same for them):
+     stars  target   sharp: Compound / Backyard   average        loose
+     1      51-86    66.8 / 71.4                  37.1 / 35.8    19.5 / 14.4
+     2      60-95    51.1 / 55.6                  20.7 / 19.1     6.7 /  4.5
+     3, 4   57-92    22.6 / 24.4                   9.0 /  6.5     1.2 /  0.8
+     5      57-92    21.4 / 20.8                   7.4 /  4.3     1.0 /  0.7 */
+const TARGETS = [[51, 86], [60, 95], [57, 92], [57, 92], [57, 92]];
 export const target = level => TARGETS[level.stars - 1];
 
 /* ---------- house rules ----------
