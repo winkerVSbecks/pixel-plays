@@ -1,6 +1,6 @@
 // A scored match in the Garden: its field placings, its chase targets and its house rules (see ../location.js, which
 // hands them to the match). The garden itself is in ./garden.js.
-import { BACKSTOP, HAND } from '../constants.js';
+import { BACKSTOP, CONTACT_X, HAND, PITCH_Y } from '../constants.js';
 import { BEDS, END, inBed, NEAR, PATIO_X, SIGN } from './garden.js';
 
 /* ---------- field placings ----------
@@ -83,11 +83,17 @@ export const rest = b => inBed(b.x, b.y) ? { runs: 2, out: false, how: 'flower b
 
 /* ---------- shots ----------
    The lawn is about 20 long and under 8 wide, so the usual compass sends most aims straight into a side hedge or the
-   net. Here the same 8 aims are squeezed into a narrow V round straight (../shots.js): the drives either side of
-   straight go only 5 degrees off it, so all three front aims run nearly straight down the lawn, and the squarer aims
-   26 degrees, down the lawn at an angle rather than square into the net or the hedge; the aims behind come in a
-   little, to 125 degrees. A connecting drive (straight or either side) comes off the bat 25% harder, so a good one carries
-   further down the long lawn. Aims, in DIRS order: */
-const SHOTS = { fan: [5, 26, 125, 180, 125, 26, 5, 0], drive: 1.25 };
+   net. Here the same 8 aims are squeezed into a narrow V round straight (../shots.js). The three front aims all run the
+   length of the lawn: straight to the middle of the far end, and each drive to a far corner of the lawn, a little
+   inside the flower border (DRIVE_IN) at the front of the far end (STAND.x0), measured from where the bat meets the
+   ball. The batter stands nearer the net than the hedge, so the net-side drive (N) is the finer one, about 7 degrees,
+   and the hedge-side drive (W) about 10. The squarer aims go 26 degrees, down the lawn at an angle rather than square
+   into the net or the hedge, and the aims behind come in a little, to 125. A connecting drive (straight or either
+   side) comes off the bat 25% harder, so a good one carries further down the long lawn. */
+const DRIVE_IN = .5;
+const corner = y => +(Math.atan2(Math.abs(y - PITCH_Y), CONTACT_X - STAND.x0) * 180 / Math.PI).toFixed(1);
+const NET_DRIVE = corner(RIGHT_BED.y1 + DRIVE_IN), HEDGE_DRIVE = corner(LEFT_BED.y0 - DRIVE_IN);
+// aims in DIRS order: N (the net-side drive), NE, E, SE, S, SW, W (the hedge-side drive), NW (straight)
+export const SHOTS = { fan: [NET_DRIVE, 26, 125, 180, 125, 26, HEDGE_DRIVE, 0], drive: 1.25 };
 
 export const GARDEN_MATCH = { fields: { FIELDS, FIELD_NAMES: Object.keys(FIELDS), stand: onLawn }, target, rules, rest, shots: SHOTS };
