@@ -159,9 +159,14 @@ export const roseCenter = () => { const b = scene().spots.batter; return project
 export const dirFromScreen = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
 function drawRose() {
   const c = roseCenter(), cx = Math.round(c.sx), cy = Math.round(c.sy), k = aimDir();
-  // on the screen's compass (N up is world (-1, -1)), turned to where the location sends aim k (shots.js)
-  const w = shotWorld(k), a = w === DIR_WORLD[k] ? k * Math.PI / 4 : Math.atan2(w[1], w[0]) + 3 * Math.PI / 4;
-  const ux = Math.sin(a), uy = -Math.cos(a);
+  // on the screen's compass (N up is world (-1, -1)); where a location sends aim k its own way (shots.js), the spoke
+  // follows the ball's real way across the ground, projected, so it runs down the lawn the way the ball will
+  const w = shotWorld(k);
+  let ux = Math.sin(k * Math.PI / 4), uy = -Math.cos(k * Math.PI / 4);
+  if (w !== DIR_WORLD[k]) {
+    const b = scene().spots.batter, q = project(b.x + w[0], b.y + w[1], 1.05), l = Math.hypot(q.sx - c.sx, q.sy - c.sy);
+    ux = (q.sx - c.sx) / l; uy = (q.sy - c.sy) / l;
+  }
   for (let r = ROSE_IN; r <= ROSE_OUT; r += 2) {
     const ix = Math.round(cx + ux * r), iy = Math.round(cy + uy * r);
     if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
