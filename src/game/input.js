@@ -9,11 +9,13 @@ import { aerial, setTouchInput, showHint, touchInput } from './hud.js';
 import { swingAt } from './delivery.js';
 import { replay } from './match.js';
 import { dirFromScreen, roseCenter } from './draw.js';
+import { aimFromScreen } from './shots.js';
 
 /* ---------- input ----------
    Aim, then hit: one swing per ball. Keyboard: hold the arrows (two for a diagonal, opposite ones cancel), or a
    numpad or Q W E / A D / Z X C key, and press Space or Enter to swing that way; with no direction key held the
-   swing goes straight. Mouse: the pointer's direction from the batter, snapped to the nearest of the 8, and a click
+   swing goes straight. Mouse: the pointer's direction from the batter picks one of the 8 (the nearest compass
+   spoke, or at a location with its own aims the one whose aim line it points along), and a click
    swings that way. Touch has no hover, so a tap aims and swings at once. A press is graded at the moment it was
    made (pressTime). Nothing reaches the game while the team picker (or any other dialog) is open.
    The shot type: a hit key or a click plays along the ground; with Shift held it is lofted. Touch has no Shift, so
@@ -65,11 +67,12 @@ addEventListener('click', e => {
   }
 }, true);
 addEventListener('close', guardFrom, true);
-// the screen direction from the batter to a pointer event, or null right on top of him
+// the aim a pointer event points along from the batter (shots.js: the compass, or the location's own aims), or null
+// right on top of him
 function pointerAim(e) {
   const r = canvas.getBoundingClientRect(), c = roseCenter();
   const dx = (e.clientX - r.left) * W / r.width - c.sx, dy = (e.clientY - r.top) * H / r.height - c.sy;
-  return Math.hypot(dx, dy) < 3 ? null : dirFromScreen(dx, dy);
+  return Math.hypot(dx, dy) < 3 ? null : aimFromScreen(dx, dy);
 }
 // a mouse aims as it moves; touch (and a pen) do not hover, so a tap aims and swings at once
 const hovers = e => e.pointerType === 'mouse';

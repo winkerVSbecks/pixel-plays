@@ -5,7 +5,7 @@ import {
   STILL, W, WIND_FPS, zb,
 } from '../engine.js';
 import {
-  BALL_COLOR, BALL_R, BRICK, BRICKWORK, CONTACT_X, CUE_GAP, DIR_WORLD, CUE_NOW, CUE_T, CUE_TICK, FIG_SCALE, ROSE_IN, ROSE_OUT,
+  BALL_COLOR, BALL_R, BRICK, BRICKWORK, CONTACT_X, CUE_GAP, CUE_NOW, CUE_T, CUE_TICK, FIG_SCALE, ROSE_IN, ROSE_OUT,
   STUMP_BRICKS,
 } from './constants.js';
 import { CHEER_T, G } from './state.js';
@@ -18,7 +18,7 @@ import { drawFx } from './fx.js';
 import { drawBatter } from './batter.js';
 import { aimDir } from './input.js';
 import { difficulty } from './difficulty.js';
-import { shotWorld } from './shots.js';
+import { aimSpoke } from './shots.js';
 
 // a little jump, out of step by k
 export const hop = (age, k) => age < CHEER_T ? .16 * Math.abs(Math.sin(age * 11 + k * 1.3)) * (1 - age / CHEER_T) : 0;
@@ -159,14 +159,8 @@ export const roseCenter = () => { const b = scene().spots.batter; return project
 export const dirFromScreen = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
 function drawRose() {
   const c = roseCenter(), cx = Math.round(c.sx), cy = Math.round(c.sy), k = aimDir();
-  // on the screen's compass (N up is world (-1, -1)); where a location sends aim k its own way (shots.js), the spoke
-  // follows the ball's real way across the ground, projected, so it runs down the lawn the way the ball will
-  const w = shotWorld(k);
-  let ux = Math.sin(k * Math.PI / 4), uy = -Math.cos(k * Math.PI / 4);
-  if (w !== DIR_WORLD[k]) {
-    const b = scene().spots.batter, q = project(b.x + w[0], b.y + w[1], 1.05), l = Math.hypot(q.sx - c.sx, q.sy - c.sy);
-    ux = (q.sx - c.sx) / l; uy = (q.sy - c.sy) / l;
-  }
+  // on the screen's compass, or, where a location sends aim k its own way, along the ball's real way (shots.js)
+  const [ux, uy] = aimSpoke(k);
   for (let r = ROSE_IN; r <= ROSE_OUT; r += 2) {
     const ix = Math.round(cx + ux * r), iy = Math.round(cy + uy * r);
     if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
