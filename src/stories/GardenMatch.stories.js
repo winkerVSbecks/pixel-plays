@@ -5,8 +5,9 @@ import { findBall, moment } from './harness/scenario.js';
 import { stage, timeArgs, timeArgTypes } from './harness/view.js';
 import { DIRS } from '../game/constants.js';
 import { LOCATIONS } from '../game/location.js';
+import { hidesView } from '../game/match.js';
 
-const GARDEN_FIELDS = LOCATIONS.garden.fields.FIELD_NAMES;
+const GARDEN = LOCATIONS.garden.fields, GARDEN_FIELDS = GARDEN.FIELD_NAMES;
 const argTypes = {
   field: { control: 'select', options: GARDEN_FIELDS, description: 'Field setting (the Garden\'s FIELDS)', table: { category: 'Field' } },
   dir: { control: 'select', options: DIRS, description: 'Aim of the shot', table: { category: 'Shot' } },
@@ -42,12 +43,23 @@ export const OverTheHedge = outcome('Over the hedge, out', o => o.how === 'over 
 export const Catch = outcome('Catch', o => o.how === 'caught' && o.by !== 'bowler', { shot: 'air', dir: 'W' }, .3,
   'A fielder in the Garden taking a catch');
 
-/* the Garden's placings with nobody moving, one story each */
+/* the Garden's placings with nobody moving, one story each: the keeper behind the stumps and three spread down the
+   lawn. Each asserts that the placing has a keeper first, that no fielder stands in the batter's view or off the lawn
+   (as match.js nudges them on load), and that no two stand within a few strides of each other */
+const GAP = 4;
 const setting = field => ({
   name: `Field: ${field}`,
   args: { ...timeArgs, field, focus: 'lane', zoom: 1, time: 0 },
   argTypes: { dir: { table: { disable: true } }, shot: { table: { disable: true } }, timing: { table: { disable: true } } },
-  render: a => stage({ seed: a.seed, location: 'garden', field: a.field, bowl: false, length: 2 }, a, { label: `The fielders set in the Garden's ${a.field} field` }),
+  render: a => {
+    const spots = GARDEN.FIELDS[a.field];
+    if (spots[0].name !== 'keeper') throw new Error(`The Garden's ${a.field} field has no keeper first`);
+    const bad = spots.filter(s => hidesView(s.x, s.y) || !GARDEN.stand(s.x, s.y));
+    if (bad.length) throw new Error(`In the Garden's ${a.field} field, ${bad.map(s => s.name).join(', ')} stand in the batter's view or off the lawn`);
+    const close = spots.flatMap((s, i) => spots.slice(i + 1).filter(t => Math.hypot(s.x - t.x, s.y - t.y) < GAP).map(t => s.name + ' and ' + t.name));
+    if (close.length) throw new Error(`In the Garden's ${a.field} field, ${close.join(', ')} stand too close together`);
+    return stage({ seed: a.seed, location: 'garden', field: a.field, bowl: false, length: 2 }, a, { label: `The fielders set in the Garden's ${a.field} field` });
+  },
 });
 export const FieldRing = setting('ring');
 export const FieldOff = setting(GARDEN_FIELDS[1]);
