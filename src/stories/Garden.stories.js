@@ -1,5 +1,5 @@
 // The garden, an English back garden (game/scenes/garden.js): empty with the wind in the hedges, borders and tufts,
-// and a ball played there in chill mode, lofted over the right-hand net and driven along the ground into the end hedge.
+// and balls played there in chill mode: lofted into the net, lofted over the left hedge, and driven into the end hedge.
 import { createTarget, H, STILL, useTarget, W } from '../engine.js';
 import { bake, drawGround, setScene } from '../game/scene.js';
 import { moment } from './harness/scenario.js';
@@ -54,7 +54,9 @@ const story = (name, swing, plus, label) => ({
   args: { ...DEFAULTS, time: +moment(shot(DEFAULTS, swing), 'contact', plus).toFixed(2) },
   render: a => stage(shot(a, swing), a, { label }),
 });
-export const OverTheNet = story('Lofted over the net', { dir: 'NE', shot: 'air', timing: 'perfect' }, 1.2,
-  'A lofted hit that has cleared the net on the right-hand side, gone into the neighbour\'s garden');
+export const IntoTheNet = story('Lofted into the net', { dir: 'NE', shot: 'air', timing: 'perfect' }, 1.2,
+  'A lofted hit to the right that has run into the net and is dropping back off it');
+export const OverTheHedge = story('Lofted over the hedge', { dir: 'SW', shot: 'air', timing: 'perfect' }, .4,
+  'A lofted hit to the left, clearing the low hedge into the neighbour\'s garden');
 export const IntoTheHedge = story('Driven into the end hedge', { dir: 'NW', shot: 'ground', timing: 'perfect' }, 1.6,
   'A drive along the ground straight past the bowler, coming back off the end hedge');
