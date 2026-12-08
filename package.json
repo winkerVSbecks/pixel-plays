@@ -2,7 +2,7 @@
   "name": "pixel-plays",
   "private": true,
   "version": "1.0.0",
-  "description": "Street cricket between the houses or in the park, shown as an isometric pixel diorama.",
+  "description": "Street and backyard cricket, between the houses, in the park, in an English back garden or in a Melbourne backyard, shown as an isometric pixel diorama.",
   "license": "MIT",
   "type": "module",
   "scripts": {
