@@ -8,9 +8,10 @@ const eng = await import('../../src/engine.js');
 eng.useTarget(eng.createTarget({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }));
 const { bake, beginFrame, endFrame } = await import('../../src/freekicks/scene.js');
 const { drawPlay } = await import('../../src/freekicks/draw.js');
-const { BAR, drawGuides, drawPanel, ICON_R, iconColumn, ZONE_PX } = await import('../../src/freekicks/guides.js');
+const { ARROW_SHARE, arrowPixels, BAR, drawGuides, drawPanel, ICON_R, iconColumn, PANEL, ZONE_PX } = await import('../../src/freekicks/guides.js');
 const { AIM_RANGE, powerAt, strikeAt, zoneOf } = await import('../../src/freekicks/meters.js');
-const { SPOTS, WALL } = await import('../../src/freekicks/geometry.js');
+const { HOME, WALL } = await import('../../src/freekicks/geometry.js');
+const { AREA, where } = await import('./spots.js');
 const { newTurn } = await import('../../src/freekicks/turn.js');
 const { stanceAt, walkerAt } = await import('../../src/freekicks/walker.js');
 bake();
@@ -20,12 +21,12 @@ const PAGE = eng.bakedPix[0];
 function stateAt(spot, aim, stage) {
   return {
     time: 10, frozen: true, paused: false, spot, kick: null, marks: [], lastTurn: null, pending: null, steer: 0,
-    turn: { ...newTurn(aim), stage, t0: 9.6, power: stage === 'strike' ? .5 : null }, walk: walkerAt(stanceAt(SPOTS[spot], aim), 0),
+    turn: { ...newTurn(aim), stage, t0: 9.6, power: stage === 'strike' ? .5 : null }, walk: walkerAt(stanceAt(spot, aim), 0),
   };
 }
 
-test('from every spot and aim, the power bar and strike icon cover only the white page: no part of the veranda, the scooter, the bike, the bucket, the goal or the taker', () => {
-  for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) for (const stage of ['power', 'strike']) {
+test('from anywhere in the kick area and every aim, the power bar and strike icon cover only the white page: no part of the veranda, the scooter, the bike, the bucket, the goal or the taker', () => {
+  for (const spot of AREA) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) for (const stage of ['power', 'strike']) {
     const S = stateAt(spot, aim, stage);
     beginFrame(); drawPlay(S); endFrame(S.time);
     const before = Uint32Array.from(eng.pix), was = Float32Array.from(eng.zb);
@@ -34,7 +35,7 @@ test('from every spot and aim, the power bar and strike icon cover only the whit
     for (let i = 0; i < eng.W * eng.H; i++) {
       if (eng.pix[i] === before[i]) continue;
       n++;
-      const at = `spot ${spot}, aim ${aim.toFixed(1)}, ${stage}: pixel (${i % eng.W}, ${Math.floor(i / eng.W)})`;
+      const at = `spot ${where(spot)}, aim ${aim.toFixed(1)}, ${stage}: pixel (${i % eng.W}, ${Math.floor(i / eng.W)})`;
       assert.equal(eng.bakedPix[i], PAGE, `${at} covers the veranda`);
       assert.equal(was[i], eng.bakedZ[i], `${at} covers the taker or the ball`);
     }
@@ -58,25 +59,48 @@ test('the strike icon reads at native size: each shank zone at least 3 px wide, 
   assert.equal(iconColumn(1), ZONE_PX.shank);
 });
 
-test('the aim line lies on the floor only where the floor shows: the scooter, the bike and the taker break it', () => {
-  // from every spot, aims all along the wall, the far-bin lines from spots 3 and 4 among them (the stand and the
-  // scooter stand in their way; aimed far to the left from spot 3 most of it runs behind the front wall)
-  for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) {
-    const S = stateAt(spot, aim, 'aim');
-    beginFrame(); drawPlay(S); endFrame(S.time);
-    const before = Uint32Array.from(eng.pix);
-    drawGuides(S);
-    const foot = eng.project(WALL.x, aim, 0).sy;
-    let dots = 0, hidden = 0;
-    for (let i = 0; i < eng.W * eng.H; i++) {
-      if (eng.pix[i] === before[i]) continue;
-      const y = Math.floor(i / eng.W);
-      if (y < foot - 1) continue;   // up the wall: the dotted column and the marker
-      dots++;
-      if (!(eng.ground[i] === 1 && eng.bakedZ[i] === eng.groundZ[i] && eng.zb[i] === eng.bakedZ[i])) hidden++;
+// the guide's pixels that changed: drawn over the frame as it was before the guides
+function guidePixels(S) {
+  beginFrame(); drawPlay(S); endFrame(S.time);
+  const before = Uint32Array.from(eng.pix);
+  drawGuides(S);
+  const out = [];
+  for (let i = 0; i < eng.W * eng.H; i++) if (eng.pix[i] !== before[i]) out.push(i);
+  return out;
+}
+const inPanel = i => { const x = i % eng.W, y = Math.floor(i / eng.W); return x >= PANEL.x - 4 && y >= PANEL.y - 16; };
+
+test('the aim is a short arrow on the floor at the ball: only over the floor (never a wall or the scooter), a fifth of the way to the wall at most, and nothing on the wall', () => {
+  // from all over the kick area, aims all along the wall, while aiming and once it is locked (power, strike)
+  for (const spot of AREA) for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += .5) for (const stage of ['aim', 'power', 'strike']) {
+    const S = stateAt(spot, aim, stage), at = `spot ${where(spot)}, aim ${aim.toFixed(1)}, ${stage}`;
+    const ball = eng.project(spot.x, spot.y, 0), foot = eng.project(WALL.x, aim, 0);
+    const reach = Math.hypot(foot.sx - ball.sx, foot.sy - ball.sy) * ARROW_SHARE + 2;
+    let arrow = 0;
+    for (const i of guidePixels(S)) {
+      if (stage !== 'aim' && inPanel(i)) continue;
+      arrow++;
+      const x = i % eng.W, y = Math.floor(i / eng.W);
+      assert.ok(eng.ground[i] === 1 && eng.bakedZ[i] === eng.groundZ[i], `${at}: pixel (${x}, ${y}) drawn over something standing on the floor, or off it`);
+      assert.ok(Math.hypot(x - ball.sx, y - ball.sy) <= reach, `${at}: pixel (${x}, ${y}) is more than a fifth of the way to the wall`);
     }
-    assert.equal(hidden, 0, `spot ${spot}, aim ${aim.toFixed(1)}: ${hidden} dots drawn over something standing on the floor`);
-    assert.ok(dots >= 8, `spot ${spot}, aim ${aim.toFixed(1)}: the line shows (${dots} px)`);
+    assert.ok(arrow >= 20, `${at}: the arrow shows (${arrow} px)`);
+  }
+});
+
+test('the arrow turns with the aim, and points at it', () => {
+  for (const spot of [HOME, ...AREA.slice(0, 7)]) {
+    const ball = eng.project(spot.x, spot.y, 0);
+    let last = null;
+    for (let aim = AIM_RANGE.y0; aim <= AIM_RANGE.y1; aim += 1) {
+      const px = arrowPixels(spot, aim), foot = eng.project(WALL.x, aim, 0);
+      // its far end: the pixel furthest from the ball, which lies on the line to the aim's foot of the wall
+      const tip = px.reduce((a, b) => Math.hypot(b[0] - ball.sx, b[1] - ball.sy) > Math.hypot(a[0] - ball.sx, a[1] - ball.sy) ? b : a);
+      const want = Math.atan2(foot.sy - ball.sy, foot.sx - ball.sx), got = Math.atan2(tip[1] - ball.sy, tip[0] - ball.sx);
+      assert.ok(Math.abs(Math.atan2(Math.sin(got - want), Math.cos(got - want))) < .2, `spot ${where(spot)}, aim ${aim}: the arrow points ${got.toFixed(2)}, the aim is ${want.toFixed(2)}`);
+      if (last) assert.notDeepEqual(tip, last, 'it turns');
+      last = tip;
+    }
   }
 });
 

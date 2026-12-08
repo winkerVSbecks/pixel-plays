@@ -6,7 +6,6 @@ import { clamp, ease, lerp } from '../engine.js';
 import { armAt, bodyFrame, ik, keyed, mixBody, SHIN, THIGH, UPPER_ARM, FOREARM, vAdd, vMix, vMul } from '../game/figures.js';
 import { footAt, reachZ } from '../game/bowler.js';
 import { CARRY, endFeet, kickYaw, poseOf, startOf, strikeHip, TAKER_K } from './walker.js';
-import { SPOTS } from './geometry.js';
 import { STRIKE } from './state.js';
 import { clockOf } from './update.js';
 
@@ -132,7 +131,7 @@ function standing(W, t) {
 export function bodyOf(S) {
   const k = S.kick, { s, phase } = clockOf(S);
   if (S.walk && (!k || phase === 'done')) return walkerBody(S.walk, S.time);
-  return k ? takerAt(k.launch.spot, k.aim, k.strike, s) : takerAt(SPOTS[S.spot], 0, 0, 0);
+  return k ? takerAt(k.launch.spot, k.aim, k.strike, s) : takerAt(S.spot, 0, 0, 0);
 }
 // the points of a body spec as drawBody places them: pelvis, neck, head, shoulders, hips, knees, ankles, elbows,
 // hands ({ name: [x, y, z] })

@@ -6,7 +6,8 @@ import page from 'virtual:freekicks-page';
 import { createTarget, ctx, H, image, useTarget, W } from '../engine.js';
 import { bake } from '../freekicks/scene.js';
 import { drawFrame } from '../freekicks/draw.js';
-import { SPOTS } from '../freekicks/geometry.js';
+import { HOME } from '../freekicks/geometry.js';
+import { reseed } from '../freekicks/rng.js';
 import { POWER_SWEEP, STRIKE_SWEEP } from '../freekicks/meters.js';
 import { newTurn, playOn, press, stageOf } from '../freekicks/turn.js';
 import { update } from '../freekicks/update.js';
@@ -34,11 +35,16 @@ if (!document.getElementById('freekicks-page-css')) {
 
 /* ---------- a session, played by the game's own code ---------- */
 
-// the game's state as main.js keeps it (state.js F), with the frame loop stopped: the story moves the clock
-const fresh = best => ({
-  time: 0, frozen: true, paused: false, spot: 0, kick: null, marks: [], session: makeSession(best),
-  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0, walking: false,
-});
+// the game's state as main.js keeps it (state.js F), with the frame loop stopped: the story moves the clock. The
+// seeded sequence starts again from the same number, so a session's random spots are the same every time
+const SEED = 2026;
+const fresh = best => {
+  reseed(SEED);
+  return {
+    time: 0, frozen: true, paused: false, spot: HOME, kick: null, marks: [], session: makeSession(best),
+    turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(HOME, 0)), pending: null, steer: 0, walking: false,
+  };
+};
 const TICK = 1 / 60;
 // on dt seconds, a frame at a time, as main.js's update()
 function run(S, dt) {
@@ -58,7 +64,8 @@ function kick(S, { aim, power, strike }) {
 // a kick played out: the taker handed back, and walking to the next one
 const played = (S, params) => { kick(S, params); until(S, () => S.kick?.handed); };
 
-// the kicks the stories play: a ball bent into the top bin, a straight one low in the goal, and one over the wall
+// the kicks the stories play: a ball bent into the top bin, a straight one low in the goal, and one over the wall.
+// Where a kick meets the wall comes from its aim, power and strike alone, so each does the same from any spot
 const BENT = { aim: -1.4, power: .5, strike: .5 };
 const LOW = { aim: 0, power: .35, strike: 0 };
 const OVER = { aim: 0, power: .9, strike: 0 };
@@ -119,7 +126,7 @@ export const Hud = {
     S.turn.aim = -2.2;
     press(S);
     run(S, .4);
-    return render(Object.assign(S, { scale }), 'Kick 4 of 10 on its power meter: the total and the best in the top-left corner, the aim marker and its dotted line, and the power bar filling in the bottom-right corner');
+    return render(Object.assign(S, { scale }), 'Kick 4 of 10 on its power meter: the total and the best in the top-left corner, the aim arrow on the floor at the ball, and the power bar filling in the bottom-right corner');
   },
 };
 

@@ -5,7 +5,7 @@
 import { bakedZ, bayerAt, clamp, COS, dynamicAdd, ground, groundZ, hash, H, pix, plot, project, rgb, S, shadowMask, SHADOW_X, SHADOW_Y, SIN, sphere, W, zb } from '../engine.js';
 import { drawBody } from '../game/figures.js';
 import { ballOf, planEnd } from './ball.js';
-import { BALL_R, FRAY, pastGround, SPOTS, WALL } from './geometry.js';
+import { BALL_R, FRAY, pastGround, WALL } from './geometry.js';
 import { beginFrame, endFrame } from './scene.js';
 import { drawGuides } from './guides.js';
 import { marked, STRIKE } from './state.js';
@@ -142,7 +142,7 @@ const leaving = (plan, tb) => plan.frayed ? clamp((plan.tGone - GONE_LEAD - tb) 
    is there a fresh ball waits on the spot, and the last one, still rolling or not, fades out over FADE_OUT. On Play
    again the last session's last ball (S.leaving, session.js newSession) fades out the same way */
 export function ballsOf(S) {
-  const k = S.kick, { tb, phase } = clockOf(S), fresh = () => ({ b: { ...SPOTS[S.spot], z: BALL_R, rolled: 0, gone: false }, fade: 1, kick: null });
+  const k = S.kick, { tb, phase } = clockOf(S), fresh = () => ({ b: { x: S.spot.x, y: S.spot.y, z: BALL_R, rolled: 0, gone: false }, fade: 1, kick: null });
   if (S.walk && (!k || phase === 'done')) {
     const out = [], since = k?.cleared ? S.time - (k.clearedAt ?? -Infinity) : 0, left = S.leaving;
     if (!k && left && S.time - left.at < FADE_OUT) {
@@ -174,7 +174,7 @@ export function drawPlay(S) {
   }
   // between kicks, with a walker, he stands or steps at the top of his run-up; in a kick, he runs up and strikes
   if (S.walk && (!k || phase === 'done')) drawBody(walkerBody(S.walk, S.time), PALETTE, dynamicAdd);
-  else drawBody(k ? takerAt(k.launch.spot, k.aim, k.strike, s) : takerAt(SPOTS[S.spot], 0, 0, 0), PALETTE, dynamicAdd);
+  else drawBody(k ? takerAt(k.launch.spot, k.aim, k.strike, s) : takerAt(S.spot, 0, 0, 0), PALETTE, dynamicAdd);
   for (const ball of ballsOf(S)) placeBall(ball);
 }
 // drawn over the finished frame: the flash of a knock, and the guides for the player's turn

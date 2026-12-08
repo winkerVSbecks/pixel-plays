@@ -15,7 +15,7 @@ export const CALLOUT_AT = { x: 206, y: 241 };   // native px: the callout's top 
 
 export const START = {
   title: 'Veranda Freekicks',
-  origin: 'Front veranda, Delhi, 1990s. Ten freekicks at a goal chalked on the neighbours\' wall.',
+  origin: 'Front veranda, Delhi, 1990s. Ten freekicks, each from a new spot, at a goal chalked on the neighbours\' wall.',
   how: 'Three presses a kick: aim, power, strike. The top corners score most, and a ball bent in scores more.',
 };
 

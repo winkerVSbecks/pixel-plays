@@ -3,7 +3,7 @@
 // controls in main.js call it directly.
 //
 // The stage is read from the game state every time, never from a timer:
-//   'aim'     the marker slides along the wall (steer, setAim); a press locks it
+//   'aim'     the aim turns along the wall (steer, setAim), an arrow on the floor at the ball showing it; a press locks it
 //   'power'   the bar fills and empties (meters.js); a press locks the power
 //   'strike'  the marker sweeps across the ball; a press locks where the boot meets it, and the kick is on
 //   'kick'    the taker is settling or running up, or the ball is in the air or loose: no aim or meter. Once the
@@ -15,7 +15,7 @@
 //             the result card takes only its own Play again button
 // One press does one thing: the skip ends the kick and stops there, a press on the walk only hurries, and Play only
 // starts the session, so none of them is ever also an aim lock.
-import { SPOTS } from './geometry.js';
+import { inKickArea } from './geometry.js';
 import { AIM_SPEED, clampAim, powerAt, strikeAt } from './meters.js';
 import { startKick } from './state.js';
 import { clockOf } from './update.js';
@@ -108,17 +108,17 @@ export function setAim(S, y) {
   S.turn.aim = clampAim(y);
   return true;
 }
-// for scripts and stories only (the session sets the spots in play): another spot to kick from (aim stage only),
-// aiming at the middle again. The taker walks there. Returns whether it took
-export function setSpot(S, i) {
-  if (stageOf(S) !== 'aim' || !SPOTS[i]) return false;
-  S.spot = i;
+// for scripts and stories only (the session picks the spots in play): another spot to kick from, { x, y } inside
+// geometry.js's KICK_AREA (aim stage only), aiming at the middle again. The taker walks there. Returns whether it took
+export function setSpot(S, spot) {
+  if (stageOf(S) !== 'aim' || !spot || !Number.isFinite(spot.x) || !Number.isFinite(spot.y) || !inKickArea(spot)) return false;
+  S.spot = { x: spot.x, y: spot.y };
   S.turn.aim = 0;
   S.walking = true;
   return true;
 }
 
-/* move the turn on after the clock has gone on by dt: a held aim key slides the marker (S.steer: -1, 0 or 1, towards
+/* move the turn on after the clock has gone on by dt: a held aim key moves the aim along the wall (S.steer: -1, 0 or 1, towards
    -y or +y along the wall); a kick that has played out hands the taker to the walker; between kicks he steps to the
    top of the run-up for the aim; once he stands there after a kick the walk is over (the last ball is cleared away,
    a fresh one is on the spot); and a locked kick starts once he stands there */
@@ -128,7 +128,7 @@ export function playOn(S, dt) {
   if (S.kick && !S.kick.scored) scoreKick(S);
   if (S.kick && !S.kick.handed && clockOf(S).phase === 'done') handOver(S);
   if (kickOn(S) || !S.walk) return;
-  const spot = SPOTS[S.pending ? S.pending.spot : S.spot], stance = stanceAt(spot, S.pending ? S.pending.aim : S.turn.aim);
+  const spot = S.pending ? S.pending.spot : S.spot, stance = stanceAt(spot, S.pending ? S.pending.aim : S.turn.aim);
   walkTo(S.walk, stance, S.time);
   if (S.walking && settled(S.walk, stance)) {
     S.walking = false;

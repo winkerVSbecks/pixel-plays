@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import { AIM_RANGE, powerAt, strikeAt } from '../../src/freekicks/meters.js';
 import { back, meterOf, newTurn, playOn, press, setAim, setSpot, stageOf } from '../../src/freekicks/turn.js';
 import { clockOf } from '../../src/freekicks/update.js';
-import { SPOTS } from '../../src/freekicks/geometry.js';
+import { HOME, KICK_AREA } from '../../src/freekicks/geometry.js';
+import { HOUSE_CORNER, STREET_CORNER } from './spots.js';
 import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 const fresh = () => ({
-  time: 0, frozen: true, paused: false, spot: 0, kick: null, marks: [],
-  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0,
+  time: 0, frozen: true, paused: false, spot: HOME, kick: null, marks: [],
+  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(HOME, 0)), pending: null, steer: 0,
 });
 // move the game on by dt in 60 fps steps, as main.js's update does
 function run(S, dt) {
@@ -73,7 +74,7 @@ test('the walk back holds the old ball until he arrives, and a hurried walk is q
     run(S, 1 / 60);
     while (clockOf(S).phase !== 'loose') run(S, 1 / 60);
     press(S);
-    S.spot = 4; S.turn.aim = 0;
+    S.spot = HOUSE_CORNER; S.turn.aim = 0;
     if (hurry) assert.equal(press(S), 'hurry');
     let t = 0;
     while (stageOf(S) === 'walk' && t < 10) {
@@ -126,14 +127,17 @@ test('a held aim key slides the marker at AIM_SPEED, only while aiming, and stay
   assert.equal(S.turn.aim, a, 'locked');
 });
 
-test('setSpot (for scripts) changes the spot only while aiming, and he walks there', () => {
+test('setSpot (for scripts) changes the spot only while aiming, only to one in the kick area, and he walks there', () => {
   const S = fresh();
-  assert.ok(setSpot(S, 3));
-  assert.equal(S.spot, 3);
+  assert.ok(setSpot(S, STREET_CORNER));
+  assert.deepEqual(S.spot, STREET_CORNER);
   assert.equal(stageOf(S), 'walk');
   run(S, 5);
   assert.equal(stageOf(S), 'aim');
-  assert.equal(setSpot(S, 7), false);
+  for (const off of [{ x: KICK_AREA.x0 - .1, y: 0 }, { x: 4, y: KICK_AREA.y1 + .1 }, { x: 4, y: KICK_AREA.y0 - .1 }, { x: NaN, y: 0 }, 3, null]) {
+    assert.equal(setSpot(S, off), false, JSON.stringify(off));
+  }
+  assert.deepEqual(S.spot, STREET_CORNER);
   press(S);
-  assert.equal(setSpot(S, 1), false);
+  assert.equal(setSpot(S, HOUSE_CORNER), false);
 });

@@ -1,39 +1,62 @@
-// A session of Veranda Freekicks: ten kicks, two from each spot in SPOTS order (the nearest and most central first,
-// the widest last), a running total, a callout after each kick, and a result card with the best kept in the browser.
+// A session of Veranda Freekicks: ten kicks, each from its own spot picked at random in geometry.js's KICK_AREA when
+// the session starts (from the seeded sequence, rng.js, so a seeded session repeats exactly), a running total, a callout after each kick, and a result card with the best kept in the browser.
 // Pure (no DOM, no engine): it runs in Node. hud.js shows it; turn.js calls afterKick when a kick hands the taker back.
 //
 // S.session = { stage, kicks, callout, firsts, best, newBest }
 //   stage    'start' (the start card), 'play', or 'result' (the result card)
+//   spots    the ten spots, { x, y } on the floor, in the order they are kicked from
 //   kicks    each kick taken so far: { spot, points, goal, bonus, topBins, how, obstacle, said }
 //   callout  what the last kick did, for the callout: { n, points, goal, bonus, said, extra, at }, or null (at: the
 //            game time it was counted)
 //   firsts   the callouts' second lines already shown this session (each shows the first time only)
 //   best     the best total so far (from the browser), and newBest: the session just finished beat it
 //   endedAt  the game time the last kick handed the taker back (stage 'result')
-import { SPOTS, GOAL } from './geometry.js';
+import { GOAL, KICK_AREA } from './geometry.js';
+import { rng } from './rng.js';
 import { score } from './score.js';
 import { clockOf } from './update.js';
 import { newTurn } from './turn.js';
 
-export const KICKS = 10, PER_SPOT = KICKS / SPOTS.length;
+export const KICKS = 10;
 export const MAX_TOTAL = KICKS * 100;
-// the spot for kick i (0 to 9): two from each, in SPOTS order
-export const spotOf = i => Math.min(SPOTS.length - 1, Math.floor(i / PER_SPOT));
+
+/* n spots picked at random in KICK_AREA, each from the next numbers of random(): every spot at least NEXT_APART from
+   the one before it, so the taker always has a walk and the new spot shows, and at least APART from every earlier one
+   (more than a ball's width), so no two kicks in a session start from the same place. Each spot tries up to TRIES
+   points and keeps the first far enough off (or, failing that, the one furthest off: never needed in 3,000 seeded
+   sessions, session.test.js) */
+export const NEXT_APART = 1.5, APART = .9, TRIES = 400;
+export function pickSpots(n = KICKS, random = () => rng()) {
+  const { x0, x1, y0, y1 } = KICK_AREA, out = [];
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (let i = 0; i < n; i++) {
+    let best = null, bestFit = -Infinity;
+    for (let t = 0; t < TRIES; t++) {
+      const p = { x: x0 + (x1 - x0) * random(), y: y0 + (y1 - y0) * random() };
+      const last = out.at(-1), all = Math.min(Infinity, ...out.map(q => dist(p, q)));
+      const fit = Math.min(last ? dist(p, last) / NEXT_APART : Infinity, all / APART);
+      if (fit > bestFit) { best = p; bestFit = fit; }
+      if (fit >= 1) break;
+    }
+    out.push(best);
+  }
+  return out;
+}
 
 // a session before Play: the start card. best is the saved best (or 0)
 export const makeSession = (best = 0) => ({ stage: 'start', kicks: [], callout: null, firsts: [], best, newBest: false });
 
-/* start a new session on S: the wall's marks rubbed off, no ball in play, the turn back at aim on the first spot, and
-   the taker walking there from wherever he stands (a fresh ball waits on the spot) */
+/* start a new session on S: its ten spots picked, the wall's marks rubbed off, no ball in play, the turn back at aim
+   on the first spot, and the taker walking there from wherever he stands (a fresh ball waits on the spot) */
 export function newSession(S) {
   const best = S.session ? S.session.best : 0;
-  S.session = { ...makeSession(best), stage: 'play' };
+  S.session = { ...makeSession(best), stage: 'play', spots: pickSpots() };
   // the last session's last ball, still out where it stopped (draw.js ballsOf fades it out as the fresh one is placed)
   S.leaving = S.kick ? { kick: S.kick, at: S.time } : null;
   S.kick = null;
   S.marks.length = 0;
   S.pending = null;
-  S.spot = spotOf(0);
+  S.spot = S.session.spots[0];
   S.turn = newTurn(0);
   S.lastTurn = null;
   S.walking = true;
@@ -78,7 +101,7 @@ export function scoreKick(S) {
   k.scored = true;
   const sc = score(k.launch), c = calloutOf(k.launch, sc, ss.firsts);
   if (c.extra) ss.firsts.push(c.key);
-  const entry = { spot: typeof k.spot === 'number' ? k.spot : S.spot, points: sc.points, goal: sc.goal, bonus: sc.bonus,
+  const entry = { spot: { ...(k.spot ?? S.spot) }, points: sc.points, goal: sc.goal, bonus: sc.bonus,
     topBins: sc.topBins, how: k.launch.end.how, obstacle: k.launch.end.obstacle?.name ?? null, said: c.said };
   ss.kicks.push(entry);
   ss.callout = { n: ss.kicks.length, points: c.points, goal: c.goal, bonus: c.bonus, said: c.said, extra: c.extra, at: S.time };
@@ -86,8 +109,8 @@ export function scoreKick(S) {
 }
 
 /* the kick has handed the taker back (it played out or was skipped): count it if it wasn't yet, then either the
-   session is over (the result card; returns 'result') or the taker walks to the next kick's spot (returns 'walk').
-   A new spot starts aiming at the middle; the second kick from a spot keeps the aim */
+   session is over (the result card; returns 'result') or the taker walks to the next kick's spot (returns 'walk'),
+   where he starts aiming at the middle again */
 export function afterKick(S) {
   const ss = S.session;
   if (!ss || ss.stage !== 'play') return null;
@@ -100,8 +123,8 @@ export function afterKick(S) {
     if (ss.newBest) ss.best = total;
     return 'result';
   }
-  const next = spotOf(ss.kicks.length);
-  if (next !== S.spot) { S.spot = next; S.turn.aim = 0; }
+  S.spot = ss.spots[ss.kicks.length];
+  S.turn.aim = 0;
   return 'walk';
 }
 

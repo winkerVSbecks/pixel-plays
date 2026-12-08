@@ -9,7 +9,7 @@ import { BEND, heightFor, powerForHeight, SHANK } from './kick.js';
 // 300 in a first session. That leaves about 106 ms for the power's sweet zone and 62 ms for a strike into a bin
 export const POWER_SWEEP = .7;
 export const STRIKE_SWEEP = .52;
-// the aim marker, moved by a held key: units along the wall a second, and how far it can go (in from the wall's
+// the aim (the point on the wall the kick sets off towards), moved by a held key: units along the wall a second, and how far it can go (in from the wall's
 // ends, which are the house front and the front wall's corner)
 export const AIM_SPEED = 5.5;
 export const AIM_RANGE = { y0: WALL.y0 + .8, y1: WALL.y1 - .8 };

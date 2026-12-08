@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { promptOf, PROMPT_KICKS } from '../../src/freekicks/prompt.js';
 import { newTurn, press } from '../../src/freekicks/turn.js';
-import { SPOTS } from '../../src/freekicks/geometry.js';
+import { HOME } from '../../src/freekicks/geometry.js';
 import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
 
-const fresh = () => ({ time: 0, spot: 0, kick: null, marks: [], turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0 });
+const fresh = () => ({ time: 0, spot: HOME, kick: null, marks: [], turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(HOME, 0)), pending: null, steer: 0 });
 
 test('the prompt names the stage and what to do, in the words of the input in use', () => {
   const S = fresh();
@@ -38,7 +38,7 @@ test('the prompt stays gone from the third kick on, through the run-up, the flig
   const S = fresh(), line = promptLine();
   const seen = [];
   for (let n = 1; n <= 5; n++) {
-    S.kick = makeKick({ spot: 0, aim: 0, power: .4, strike: 0 }, S.time);
+    S.kick = makeKick({ spot: HOME, aim: 0, power: .4, strike: 0 }, S.time);
     const said = {};
     for (let i = 0; i < 60 * 8; i++) {
       const { phase } = clockOf(S), text = line(S, 'keys');

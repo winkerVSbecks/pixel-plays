@@ -1,7 +1,8 @@
 // Veranda Freekicks: the ball after its flight (ball.js). Rebounds, rolls and resting places, headless.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL_R, inYard, OBSTACLES, SPOTS, WALL, WALL_T } from '../../src/freekicks/geometry.js';
+import { BALL_R, inYard, OBSTACLES, WALL, WALL_T } from '../../src/freekicks/geometry.js';
+import { FEW, OLD_SPOTS, spotFrom, where as spotName } from './spots.js';
 const PARAPET = OBSTACLES.find(o => o.name === 'parapet');
 import { ballAt, launch } from '../../src/freekicks/kick.js';
 import { PROPS, SCREENS, SOLIDS, ballOf, planBall, planEnd } from '../../src/freekicks/ball.js';
@@ -10,7 +11,7 @@ import { pixelsSeen, seenShare } from '../../src/freekicks/view.js';
 const range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(v); return out; };
 // a spread of kicks from every spot: every way a kick can end
 function* kicks() {
-  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 3)) for (const power of [.1, .35, .5, .7, .95]) {
+  for (const spot of FEW) for (const aim of range(-6, 6, 3)) for (const power of [.1, .35, .5, .7, .95]) {
     for (const strike of [-.95, -.5, 0, .5, .95]) yield launch({ spot, aim, power, strike });
   }
 }
@@ -43,7 +44,7 @@ test('the path carries on from the flight without a jump', () => {
 });
 
 test('off the wall it comes back out into the veranda, and leaves a mark where it hit', () => {
-  const k = launch({ spot: 0, aim: 0, power: .4, strike: 0 }), plan = planBall(k);
+  const k = launch({ spot: OLD_SPOTS[0], aim: 0, power: .4, strike: 0 }), plan = planBall(k);
   assert.equal(k.end.how, 'wall');
   assert.ok(Math.abs(plan.mark.y - k.end.at.y) < 1e-6 && Math.abs(plan.mark.z - k.end.at.z) < 1e-6);
   assert.equal(plan.mark.t, k.t);
@@ -55,10 +56,10 @@ test('a blocked ball hits the scooter or the bike in view and stays in view, bou
   // low kicks from the widest spots along their lines to the near post, where the scooter and the bike stand: they
   // meet the end facing the taker, which the camera sees, never the far side
   const hit = new Set();
-  for (const [spot, aims] of [[4, range(-3, -2.1, .3)], [3, range(2.2, 3, .2)]]) for (const aim of aims) for (const power of [.05, .12, .17, .22, .27]) {
+  for (const [spot, aims] of [[OLD_SPOTS[4], range(-3, -2.1, .3)], [OLD_SPOTS[3], range(2.2, 3, .2)]]) for (const aim of aims) for (const power of [.05, .12, .17, .22, .27]) {
     const k = launch({ spot, aim, power, strike: 0 });
     if (k.end.how !== 'obstacle') continue;
-    const o = k.end.obstacle, plan = planBall(k), what = `${o.name} from spot ${spot}, aim ${aim}, power ${power}`;
+    const o = k.end.obstacle, plan = planBall(k), what = `${o.name} from spot ${spotName(spot)}, aim ${aim}, power ${power}`;
     hit.add(o.name);
     assert.ok(o.name === 'scooter' || o.name === 'bike');
     assert.equal(plan.events[0].kind, 'thump');
@@ -96,7 +97,7 @@ test('the obstacles the ball collides with after the flight include the physics 
 // every kick from the power where it starts clearing the wall up to full, from every spot: kick.js's verdict and the drawn
 // ball agree. Over (or wide) and it never comes back into the veranda; on the wall and it does
 function* acrossTheTop() {
-  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 1.5)) for (const strike of [-.5, 0, .5]) {
+  for (const spot of FEW) for (const aim of range(-6, 6, 1.5)) for (const strike of [-.5, 0, .5]) {
     for (let power = .76; power <= 1 + 1e-9; power += .0025) yield launch({ spot, aim, power, strike });
   }
 }
@@ -124,12 +125,12 @@ test('kick.js and the drawn ball agree on clearing the wall, right across its to
 // over the wall, the ball is drawn until it is out of sight: it never blinks out while the camera could see a pixel of it
 test('over the wall the ball is gone only once nothing of it can be seen, and stays out of sight', () => {
   let n = 0;
-  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-6, 6, 1)) for (const strike of [-.6, 0, .6]) {
+  for (const spot of FEW) for (const aim of range(-6, 6, 1)) for (const strike of [-.6, 0, .6]) {
     for (const power of range(.84, 1, .02)) {
       const k = launch({ spot, aim, power, strike });
       if (k.end.how !== 'over') continue;
       n++;
-      const plan = planBall(k), where = `spot ${spot}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}`;
+      const plan = planBall(k), where = `spot ${spotName(spot)}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}`;
       assert.ok(plan.tGone != null || plan.tRest != null, `${where}: never settles`);
       for (let tb = k.t; tb <= planEnd(plan) + .5; tb += 1 / 60) {
         const b = ballOf(plan, tb);
@@ -144,13 +145,13 @@ test('over the wall the ball is gone only once nothing of it can be seen, and st
 test('a resting ball is not hidden behind the scooter, the bike or the bucket', () => {
   for (const name of ['scooter', 'bike', 'bucket']) assert.ok(PROPS.some(o => o.name === name), name);
   let n = 0;
-  for (let spot = 0; spot < SPOTS.length; spot++) for (const aim of range(-9, 9, 1)) for (const strike of [-.9, -.5, 0, .5, .9]) {
+  for (const spot of FEW) for (const aim of range(-9, 9, 1)) for (const strike of [-.9, -.5, 0, .5, .9]) {
     for (const power of range(.1, .8, .05)) {
       const k = launch({ spot, aim, power, strike }), plan = planBall(k);
       if (plan.tRest == null) continue;
       n++;
       const b = ballOf(plan, plan.tRest);
-      assert.ok(seenShare(b, BALL_R, PROPS) >= 2 / 3, `spot ${spot}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}: rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) behind a prop`);
+      assert.ok(seenShare(b, BALL_R, PROPS) >= 2 / 3, `spot ${spotName(spot)}, aim ${aim}, power ${power.toFixed(2)}, strike ${strike}: rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) behind a prop`);
     }
   }
   assert.ok(n > 1000);
@@ -160,14 +161,14 @@ test('a resting ball is not hidden behind the scooter, the bike or the bucket', 
 // it used to rattle round there at the creeping pace until the simulation ran out (these kicks did): it rolls out
 test('a ball behind the scooter by the goal wall rolls out into view and stops, never rattling round out of sight', async () => {
   const TRAPPED = [
-    { spot: 4, aim: -4.279405725328251, power: .4932995152194053, strike: -.09739425266161561 },
-    { spot: 3, aim: -1.6464964647311717, power: .5249500435311347, strike: -.3009124528616667 },
-    { spot: 1, aim: -.0564064245438205, power: .4863233957439661, strike: -.6063054390251637 },
-    { spot: 4, aim: -3.151625154481735, power: .008802477037534118, strike: -.5714542218483984 },
-    { spot: 4, aim: -1.1800441405735906, power: .26579739223234355, strike: -.5845152004621923 },
-    { spot: 4, aim: -1.0529326225514524, power: .2708086387719959, strike: -.5193199850618839 },
-    { spot: 4, aim: -1.2084528439212594, power: .22327395039610565, strike: -.8005836005322635 },
-    { spot: 0, aim: -.6566988284816038, power: .46195385488681495, strike: -.623335880227387 },
+    { spot: OLD_SPOTS[4], aim: -4.279405725328251, power: .4932995152194053, strike: -.09739425266161561 },
+    { spot: OLD_SPOTS[3], aim: -1.6464964647311717, power: .5249500435311347, strike: -.3009124528616667 },
+    { spot: OLD_SPOTS[1], aim: -.0564064245438205, power: .4863233957439661, strike: -.6063054390251637 },
+    { spot: OLD_SPOTS[4], aim: -3.151625154481735, power: .008802477037534118, strike: -.5714542218483984 },
+    { spot: OLD_SPOTS[4], aim: -1.1800441405735906, power: .26579739223234355, strike: -.5845152004621923 },
+    { spot: OLD_SPOTS[4], aim: -1.0529326225514524, power: .2708086387719959, strike: -.5193199850618839 },
+    { spot: OLD_SPOTS[4], aim: -1.2084528439212594, power: .22327395039610565, strike: -.8005836005322635 },
+    { spot: OLD_SPOTS[0], aim: -.6566988284816038, power: .46195385488681495, strike: -.623335880227387 },
   ];
   for (const params of TRAPPED) {
     const plan = planBall(launch(params));
@@ -180,7 +181,7 @@ test('a ball behind the scooter by the goal wall rolls out into view and stops, 
   const { AIM_RANGE } = await import('../../src/freekicks/meters.js');
   const r = mulberry32(5);
   for (let i = 0; i < 1500; i++) {
-    const params = { spot: Math.floor(r() * SPOTS.length), aim: AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power: r(), strike: r() * 2 - 1 };
+    const params = { spot: spotFrom(r), aim: AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power: r(), strike: r() * 2 - 1 };
     const plan = planBall(launch(params));
     assert.ok(plan.tRest != null || plan.tGone != null, `#${i} ${JSON.stringify(params)} rolls on to the end`);
   }
@@ -195,12 +196,12 @@ test('over seeded random kicks, every resting ball is at least half in view', as
   for (const seed of [11, 12, 13]) {
     const r = mulberry32(seed);
     for (let i = 0; i < 400; i++) {
-      const spot = Math.floor(r() * SPOTS.length), aim = AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power = r(), strike = r() * 2 - 1;
+      const spot = spotFrom(r), aim = AIM_RANGE.y0 + r() * (AIM_RANGE.y1 - AIM_RANGE.y0), power = r(), strike = r() * 2 - 1;
       const plan = planBall(launch({ spot, aim, power, strike }));
       if (plan.tRest == null) continue;
       n++;
       const b = ballOf(plan, plan.tRest), seen = seenShare(b, BALL_R, SOLIDS);
-      assert.ok(seen >= .5, `seed ${seed} #${i}: spot ${spot}, aim ${aim.toFixed(2)}, power ${power.toFixed(2)}, strike ${strike.toFixed(2)} rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) with ${(seen * 100).toFixed(0)}% in view`);
+      assert.ok(seen >= .5, `seed ${seed} #${i}: spot ${spotName(spot)}, aim ${aim.toFixed(2)}, power ${power.toFixed(2)}, strike ${strike.toFixed(2)} rests at (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) with ${(seen * 100).toFixed(0)}% in view`);
     }
   }
   assert.ok(n > 600);

@@ -56,15 +56,21 @@ export const PLANTER = { d: .6 * K, wall: .12 * K, soil: .07 * K, plants: .3 * K
   OBSTACLES.push({ kind: 'box', name: 'planter', x0: -5 * K, x1: p.x0, y0: p.y1 - PLANTER.d, y1: p.y1, h: .5 * K });
 }
 
-// the five kick spots, two kicks from each: nearest and most central first, the widest last. The widest stay far
-// enough in from the front wall that it never hides a spot or the taker's feet
-export const SPOTS = [
-  { x: 2.5 * K, y: 0 },
-  { x: 3 * K, y: .7 * K },
-  { x: 3 * K, y: -.7 * K },
-  { x: 3.4 * K, y: 2.8 * K },
-  { x: 3.5 * K, y: -3.5 * K },
-];
+// where a kick is taken from: each of a session's kicks starts from its own spot, picked at random (session.js
+// pickSpots) anywhere on this patch of floor, x0..x1 from the goal wall's end of the veranda and y0..y1 across it.
+// It is about the box round the five fixed spots the game used to have, so a kick is 10.9 to 12.3 from the wall, as
+// before, and up to 24 degrees off the goal's middle. Its house side stops a little short of the old widest spot's
+// line: nearer the wall than that, a low kick at the near post could clip the end of the charpai. Everywhere in it the
+// ball, the taker and his run-up are in view and clear of everything (the front wall never hides his feet, and the
+// charpai, the bucket, the planter and the gate are out of the way of every kick that could score), both top bins can
+// be reached, and no kick with the power for a top bin ends on the scooter or the bike (the tests check all of this
+// over the whole patch)
+export const KICK_AREA = { x0: 2.5 * K, x1: 3.5 * K, y0: -3.35 * K, y1: 2.8 * K };
+// the spot the taker waits at before the first session: the patch's nearest, most central point
+export const HOME = { x: KICK_AREA.x0, y: 0 };
+export const inKickArea = p => p.x >= KICK_AREA.x0 - 1e-9 && p.x <= KICK_AREA.x1 + 1e-9 && p.y >= KICK_AREA.y0 - 1e-9 && p.y <= KICK_AREA.y1 + 1e-9;
+// no fixed spots any more: scene.js still scratches a ring on the floor for each spot listed here, so it is empty
+export const SPOTS = [];
 
 // where the ball can go once a kick has ended (freekicks/ball.js rolls it on), and where the scene draws them:
 // the near neighbours' wall along x = FRONT_X (the floor ends at its inner face), cut away NEAR.h high and NEAR.t

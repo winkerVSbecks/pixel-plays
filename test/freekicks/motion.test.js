@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.matchMedia ??= () => ({ matches: false });
-const { SPOTS } = await import('../../src/freekicks/geometry.js');
+const { HOME, KICK_AREA } = await import('../../src/freekicks/geometry.js');
+const { pickSpots } = await import('../../src/freekicks/session.js');
+const { mulberry32 } = await import('../../src/random.js');
+const { HOUSE_CORNER, randomSpots, STREET_CORNER, where } = await import('./spots.js');
 const { bodyOf, bodyPoints } = await import('../../src/freekicks/taker.js');
 const { newTurn, playOn, press, stageOf } = await import('../../src/freekicks/turn.js');
 const { clockOf } = await import('../../src/freekicks/update.js');
@@ -19,7 +22,7 @@ const limitOf = point => /hand|elbow|knee|ankle|toe/.test(point) ? MOVE_MAX.limb
 
 const fresh = spot => ({
   time: 0, frozen: true, paused: false, spot, kick: null, marks: [],
-  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[spot], 0)), pending: null, steer: 0,
+  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(spot, 0)), pending: null, steer: 0,
 });
 // plays the game on frame by frame, as main.js does (update, then playOn), and keeps the worst move of any point
 // from one frame to the next, against its limit
@@ -61,19 +64,20 @@ function aimAndKick(K) {
   return { S, w };
 }
 
+// from the kick area's widest corners, its home spot, its nearest street-side corner and a random spot in it
 const KICKS = [
-  { spot: 4, aim: 1, power: .55, strike: .6 },
-  { spot: 0, aim: 0, power: .45, strike: 0 },
-  { spot: 3, aim: -2, power: .7, strike: -.5 },
-  { spot: 1, aim: 2.5, power: .3, strike: .95 },
-  { spot: 2, aim: -1, power: .9, strike: .2 },
+  { spot: HOUSE_CORNER, aim: 1, power: .55, strike: .6 },
+  { spot: HOME, aim: 0, power: .45, strike: 0 },
+  { spot: STREET_CORNER, aim: -2, power: .7, strike: -.5 },
+  { spot: { x: KICK_AREA.x0, y: KICK_AREA.y1 }, aim: 2.5, power: .3, strike: .95 },
+  { spot: randomSpots(1, 3)[0], aim: -1, power: .9, strike: .2 },
 ];
 
 test('aiming, the run-up, the strike and the follow-through: no point of him jumps from one frame to the next', () => {
   for (const K of KICKS) {
     const { S, w } = aimAndKick(K);
     w.run(12, () => clockOf(S).phase === 'done');
-    w.check(`spot ${K.spot}`);
+    w.check(`spot ${where(K.spot)}`);
   }
 });
 
@@ -82,7 +86,7 @@ test('after a kick plays out, he walks back to the top of his run-up without a j
     const { S, w } = aimAndKick(K);
     w.run(12, () => clockOf(S).phase === 'done');
     w.run(5);
-    w.check(`spot ${K.spot}`);
+    w.check(`spot ${where(K.spot)}`);
   }
 });
 
@@ -93,18 +97,22 @@ test('a skip at any moment the ball is loose blends him out of his follow-throug
     w.run(4, () => looseFor(S) >= skip || clockOf(S).phase === 'done');
     if (clockOf(S).phase === 'loose') assert.equal(press(S), 'skip');
     w.run(5);
-    w.check(`spot ${K.spot}, skip ${skip} s after the ball got loose`);
+    w.check(`spot ${where(K.spot)}, skip ${skip} s after the ball got loose`);
   }
 });
 
 test('walking or running to the next spot, and hurried there by a press, he never jumps', () => {
-  for (const [from, to] of [[0, 1], [1, 2], [2, 3], [3, 4]]) for (const hurry of [false, true]) {
-    const { S, w } = aimAndKick({ ...KICKS[from], spot: from });
+  // between the kicks above, right across the area from corner to corner, and between a seeded session's spots
+  const session = pickSpots(5, mulberry32(11));
+  const walks = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 2]].map(([a, b]) => [KICKS[a], KICKS[b].spot])
+    .concat(session.slice(1).map((to, i) => [{ ...KICKS[1], spot: session[i] }, to]));
+  for (const [K, to] of walks) for (const hurry of [false, true]) {
+    const { S, w } = aimAndKick(K);
     w.run(.2);
     if (clockOf(S).phase === 'loose') press(S);
     S.spot = to; S.turn.aim = 0;
     if (hurry) { w.run(.3); assert.equal(press(S), stageOf(S) === 'walk' ? 'hurry' : null); }
     w.run(6);
-    w.check(`spot ${from} to ${to}${hurry ? ', hurried' : ''}`);
+    w.check(`spot ${where(K.spot)} to ${where(to)}${hurry ? ', hurried' : ''}`);
   }
 });

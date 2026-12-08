@@ -91,9 +91,10 @@ loadAnalytics();
 // on until the kick reaches a phase ('runup', 'flight', 'loose', 'done', or 'strike' / 'hit' for those moments)
 // or test(F, clock) is true, at most max seconds; state() says where the kick and the ball are; resetKick() clears
 // the ball and the marks and sets the taker waiting again.
-// The player's turn (turn.js), as the keys, mouse and touch drive it: aim(y) sets the aim marker at y along the wall
+// The player's turn (turn.js), as the keys, mouse and touch drive it: aim(y) aims at y along the wall
 // (in the aim stage); press() is the one button (returns 'aim' | 'power' | 'strike' | 'skip' or null); back() steps
-// back a stage (Escape); spot(i) changes the spot (for scripts: in play the session sets it); stage() says which stage the turn
+// back a stage (Escape); spot({ x, y }) changes the spot, inside geometry.js's KICK_AREA (for scripts: in play the
+// session picks them); stage() says which stage the turn
 // is at ('aim' | 'power' | 'strike' | 'kick'), with the meter's reading now and what is locked so far
 const TICK = 1 / 60;
 const reached = (want, c) => typeof want === 'function' ? want(F, c)
@@ -130,16 +131,17 @@ window.__freekicks = {
   state,
   aim(y) { const ok = setAim(F, y); draw(); return ok; },
   press() { const did = press(F); ended(); draw(); return did; },
-  // a new session now, on its first kick (as Play); session() is where it is: { stage, kick, total, best, newBest, kicks }
+  // a new session now, on its first kick (as Play); session() is where it is: { stage, kick, total, best, newBest, kicks, spots }
+  // (spots: the ten spots picked for it, in order)
   newSession() { newSession(F); ended(); draw(); return this.session(); },
   session() {
     const ss = F.session;
-    return ss && { stage: ss.stage, kick: kickNumber(F), total: totalOf(ss), best: ss.best, newBest: ss.newBest, callout: ss.callout, kicks: ss.kicks.map(k => ({ ...k })) };
+    return ss && { stage: ss.stage, kick: kickNumber(F), total: totalOf(ss), best: ss.best, newBest: ss.newBest, callout: ss.callout, kicks: ss.kicks.map(k => ({ ...k })), spots: (ss.spots ?? []).map(p => ({ ...p })) };
   },
   back() { const to = back(F); draw(); return to; },
-  spot(i) { const ok = setSpot(F, i); draw(); return ok; },
+  spot(p) { const ok = setSpot(F, p); draw(); return ok; },
   stage() {
     const T = F.turn;
-    return { stage: stageOf(F), meter: meterOf(F), aim: T.aim, power: T.power, strike: T.strike, spot: F.spot, pending: !!F.pending, last: F.lastTurn };
+    return { stage: stageOf(F), meter: meterOf(F), aim: T.aim, power: T.power, strike: T.strike, spot: { ...F.spot }, pending: !!F.pending, last: F.lastTurn };
   },
 };

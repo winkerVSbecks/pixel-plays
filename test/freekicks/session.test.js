@@ -1,20 +1,28 @@
-// Veranda Freekicks: a session of ten kicks, headless. The order of the spots, the total, the callouts, the result
-// and the best kept in the browser.
+// Veranda Freekicks: a session of ten kicks, headless. The random spots, the total, the callouts, the result and the
+// best kept in the browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SPOTS, GOAL } from '../../src/freekicks/geometry.js';
+import { BALL_R, GOAL, HOME, inKickArea } from '../../src/freekicks/geometry.js';
+import { reseed } from '../../src/freekicks/rng.js';
+import { mulberry32 } from '../../src/random.js';
+import { AREA, FEW, HOUSE_CORNER, STREET_CORNER } from './spots.js';
 import { POWER_SWEEP, STRIKE_SWEEP } from '../../src/freekicks/meters.js';
 import { IN_THE_WAY, launch, powerForHeight } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
 import { newTurn, playOn, press, stageOf } from '../../src/freekicks/turn.js';
 import { clockOf } from '../../src/freekicks/update.js';
 import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
-import { AGAIN_AFTER, againReady, BEST_KEY, BLOCKED, BLOCKERS, CALLOUT_HOLD, calloutOf, cardAt, cardUp, KICKS, kickNumber, loadBest, makeSession, saveBest, spotOf, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
+import { AGAIN_AFTER, againReady, BEST_KEY, BLOCKED, BLOCKERS, CALLOUT_HOLD, calloutOf, cardAt, cardUp, KICKS, kickNumber, KICKS as N, loadBest, makeSession, NEXT_APART, APART, pickSpots, saveBest, totalOf, verdictOf, VERDICTS } from '../../src/freekicks/session.js';
 
-const fresh = () => ({
-  time: 0, frozen: true, paused: false, spot: 0, kick: null, marks: [], session: makeSession(120),
-  turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0,
-});
+// a game before Play, its seeded sequence started from seed (the session's spots come from it)
+const fresh = (seed = 7) => {
+  reseed(seed);
+  return {
+    time: 0, frozen: true, paused: false, spot: HOME, kick: null, marks: [], session: makeSession(120),
+    turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(HOME, 0)), pending: null, steer: 0,
+  };
+};
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function run(S, dt) {
   for (let left = dt; left > 1e-9; left -= 1 / 60) { const d = Math.min(1 / 60, left); S.time += d; playOn(S, d); }
 }
@@ -32,8 +40,32 @@ function kickOnce(S, { aim = 0, power = .41, strike = 0, skip = false } = {}) {
   until(S, () => S.kick.handed);
 }
 
-test('ten kicks, two from each spot in SPOTS order, the nearest and most central first', () => {
-  assert.deepEqual(Array.from({ length: KICKS }, (_, i) => spotOf(i)), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+test('the spots: ten in the kick area, each well away from the one before and clear of every earlier one', () => {
+  // over many sessions, from a seeded source, every spot is in the area and the gaps hold
+  let nearest = Infinity, nearestNext = Infinity;
+  const xs = [], ys = [];
+  for (let seed = 1; seed <= 3000; seed++) {
+    const r = mulberry32(seed), spots = pickSpots(N, r);
+    assert.equal(spots.length, N);
+    spots.forEach((p, i) => {
+      assert.ok(inKickArea(p), `seed ${seed}: spot ${i} (${p.x}, ${p.y}) outside the area`);
+      xs.push(p.x); ys.push(p.y);
+      if (i) nearestNext = Math.min(nearestNext, dist(p, spots[i - 1]));
+      for (let j = 0; j < i; j++) nearest = Math.min(nearest, dist(p, spots[j]));
+    });
+  }
+  assert.ok(nearestNext >= NEXT_APART, `two in a row only ${nearestNext.toFixed(2)} apart`);
+  assert.ok(nearest >= APART && APART > 2 * BALL_R, `two in a session only ${nearest.toFixed(2)} apart`);
+  // and they spread over the whole area, not bunched in its middle
+  const spread = v => [Math.min(...v), Math.max(...v)].map(n => n.toFixed(1));
+  assert.deepEqual(spread(xs), ['3.6', '5.1']);
+  assert.deepEqual(spread(ys), ['-4.9', '4.1']);
+  // the same seed gives the same spots
+  assert.deepEqual(pickSpots(N, mulberry32(42)), pickSpots(N, mulberry32(42)));
+  assert.notDeepEqual(pickSpots(N, mulberry32(42)), pickSpots(N, mulberry32(43)));
+});
+
+test('ten kicks, each from the next of the session\'s ten spots; a seeded session repeats exactly', () => {
   const S = fresh();
   assert.equal(stageOf(S), 'start');
   assert.equal(press(S), 'play', 'a press on the start card is Play');
@@ -41,11 +73,24 @@ test('ten kicks, two from each spot in SPOTS order, the nearest and most central
   const spots = [];
   for (let i = 0; i < KICKS; i++) {
     assert.equal(kickNumber(S), i + 1);
+    assert.deepEqual(S.spot, S.session.spots[i], 'the taker goes to the next spot');
     kickOnce(S, { aim: (i % 3) - 1, power: .27 + .045 * i, skip: i % 2 === 1 });
     spots.push(S.kick.spot);
+    assert.deepEqual(S.session.kicks[i].spot, S.kick.spot);
   }
-  assert.deepEqual(spots, [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual(spots, S.session.spots, 'each kick from its own spot, in order');
+  assert.equal(new Set(spots.map(p => `${p.x},${p.y}`)).size, KICKS, 'ten different spots');
   assert.equal(stageOf(S), 'result');
+  // the same seed plays the same session: the same spots, kicks and points
+  const again = fresh();
+  press(again);
+  for (let i = 0; i < KICKS; i++) kickOnce(again, { aim: (i % 3) - 1, power: .27 + .045 * i, skip: i % 2 === 1 });
+  assert.deepEqual(again.session.spots, S.session.spots);
+  assert.deepEqual(again.session.kicks, S.session.kicks);
+  // and Play again picks ten new ones
+  const other = fresh(8);
+  press(other);
+  assert.notDeepEqual(other.session.spots, S.session.spots);
 });
 
 test('the total is the sum of the kicks, each scored as score.js scores its flight', () => {
@@ -85,10 +130,10 @@ test('the result: a new best is kept, a lower total keeps the old best; the resu
 test('a press on the walk to the next spot hurries him and never locks the aim; the number shown is the next kick', () => {
   const S = fresh();
   press(S);
-  kickOnce(S); kickOnce(S);
-  assert.equal(S.spot, 1, 'off to the second spot');
+  kickOnce(S, { aim: 1.5 });
+  assert.deepEqual(S.spot, S.session.spots[1], 'off to the second spot');
   assert.equal(stageOf(S), 'walk');
-  assert.equal(kickNumber(S), 3);
+  assert.equal(kickNumber(S), 2);
   const turn = { ...S.turn };
   assert.equal(press(S), 'hurry');
   assert.deepEqual(S.turn, turn);
@@ -100,25 +145,25 @@ test('a press on the walk to the next spot hurries him and never locks the aim; 
 test('the callouts say what each kick did; over the wall says where it went the first time only', () => {
   const firsts = [];
   const say = params => { const k = launch(params); const c = calloutOf(k, score(k), firsts); if (c.extra) firsts.push(c.key); return c; };
-  const over = say({ spot: 0, aim: 0, power: .95, strike: 0 });
+  const over = say({ spot: HOME, aim: 0, power: .95, strike: 0 });
   assert.equal(over.said, 'over the wall');
   assert.equal(over.extra, 'gone to the neighbours');
-  assert.equal(say({ spot: 0, aim: 0, power: .95, strike: 0 }).extra, '', 'the first time only');
-  assert.equal(say({ spot: 0, aim: 0, power: .05, strike: 0 }).said, 'short');
-  assert.equal(say({ spot: 0, aim: 0, power: .4, strike: 1 }).said, 'shanked');
+  assert.equal(say({ spot: HOME, aim: 0, power: .95, strike: 0 }).extra, '', 'the first time only');
+  assert.equal(say({ spot: HOME, aim: 0, power: .05, strike: 0 }).said, 'short');
+  assert.equal(say({ spot: HOME, aim: 0, power: .4, strike: 1 }).said, 'shanked');
   const bins = [];
   for (let a = -4; a <= 4; a += .1) for (const p of [.45, .5, .55]) {
-    const k = launch({ spot: 0, aim: a, power: p, strike: 0 });
+    const k = launch({ spot: HOME, aim: a, power: p, strike: 0 });
     if (score(k).topBins) bins.push(calloutOf(k, score(k)));
   }
   assert.ok(bins.length && bins.every(c => c.said === 'top bins' && c.points >= 70));
-  // the blockers: a low straight kick at the near post from each widest spot
-  const nearPost = s => SPOTS[s].y > 0 ? GOAL.right - .2 : GOAL.left + .2;
-  assert.equal(say({ spot: 3, aim: nearPost(3), power: powerForHeight(.5), strike: 0 }).said, 'off the bike');
-  assert.equal(say({ spot: 4, aim: nearPost(4), power: powerForHeight(.5), strike: 0 }).said, 'off the scooter');
+  // the blockers: a low straight kick at the near post from each of the area's widest corners
+  const nearPost = s => s.y > 0 ? GOAL.right - .2 : GOAL.left + .2;
+  assert.equal(say({ spot: STREET_CORNER, aim: nearPost(STREET_CORNER), power: powerForHeight(.5), strike: 0 }).said, 'off the bike');
+  assert.equal(say({ spot: HOUSE_CORNER, aim: nearPost(HOUSE_CORNER), power: powerForHeight(.5), strike: 0 }).said, 'off the scooter');
   // and the bucket by the porch, out of every kick at the goal but a low one bent away wide along the house front
   let bucket = null;
-  for (let spot = 0; spot < SPOTS.length && !bucket; spot++) for (let aim = -5.7; aim <= -3 && !bucket; aim += .25) for (const power of [0, .05, .1]) {
+  for (const spot of AREA) for (let aim = -6.5; aim <= -3 && !bucket; aim += .25) for (const power of [0, .05, .1]) {
     const k = launch({ spot, aim, power, strike: -.8 });
     if (k.end.obstacle?.name === 'bucket') { bucket = { spot, aim, power, strike: -.8 }; break; }
   }
@@ -138,7 +183,7 @@ test('a kick off any solid thing says what it hit: every one has its own words, 
   assert.equal(said(undefined), BLOCKED);
   // and real kicks: every unshanked kick that ends on something says that thing (the planter and a gatepost included)
   const hit = new Set();
-  for (let spot = 0; spot < SPOTS.length; spot++) for (let aim = -6.5; aim <= 6.5; aim += .5) for (let power = 0; power <= 1; power += .1) for (let strike = -.75; strike <= .75; strike += .25) {
+  for (const spot of FEW) for (let aim = -6.5; aim <= 6.5; aim += .5) for (let power = 0; power <= 1; power += .1) for (let strike = -.75; strike <= .75; strike += .25) {
     const k = launch({ spot, aim, power, strike });
     if (k.end.how !== 'obstacle' || k.shank) continue;
     hit.add(k.end.obstacle.name);

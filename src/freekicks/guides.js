@@ -1,21 +1,17 @@
 // The on-canvas guides for the player's turn (turn.js), drawn over the finished frame in screen pixels, in
 // cricket's signal style (yellow on an ink outline, so they read on any surface):
-//   aim     a marker on the boundary wall above the goal, and a dotted line on the floor from the ball to the foot of
-//           the wall below it
-//   power   a bar beside the taker that fills and empties, the goal's band on it pale and the top-bin band (the
-//           sweet zone) yellow; on the wall, a ring where this power would put the ball
+//   aim     a short arrow on the floor at the ball, turning as he steers; nothing on the wall, and nothing that shows
+//           where the ball will meet it
+//   power   a bar in the corner that fills and empties, the goal's band on it pale and the top-bin band (the sweet
+//           zone) yellow
 //   strike  a large ball with a marker sweeping across it: the straight middle, the curl zones either side with an
-//           arrow for the way each bends the ball, the shank zones at the edges; the ring on the wall moves with
-//           the bend
-import { bakedZ, clamp, ground, groundZ, H, INK, PAPER, pix, project, rgb, SIGNAL, STILL, W, zb } from '../engine.js';
-import { BALL_R, SPOTS, WALL } from './geometry.js';
-import { CURL_FROM, landingOf, POWER_MARKS, POWER_SWEET } from './meters.js';
+//           arrow for the way each bends the ball, the shank zones at the edges
+import { bakedZ, clamp, ground, groundZ, H, INK, PAPER, pix, project, rgb, SIGNAL, W } from '../engine.js';
+import { WALL } from './geometry.js';
+import { CURL_FROM, POWER_MARKS, POWER_SWEET } from './meters.js';
 import { SHANK } from './kick.js';
 import { meterOf, stageOf } from './turn.js';
-import { stanceAt } from './walker.js';
 
-// the aim marker's height on the wall: above the crossbar and the top bins, below the coping
-export const MARK_Z = 4.95;
 const PALE = rgb(255, 246, 196), RED = rgb(214, 74, 52), RED_PALE = rgb(246, 196, 184), GREY = rgb(214, 210, 200);
 const FILL = rgb(236, 128, 44), CURL = rgb(255, 230, 128);
 
@@ -24,59 +20,42 @@ const put = (x, y, c) => {
   if (x >= 0 && y >= 0 && x < W && y < H) pix[y * W + x] = c;
 };
 const rect = (x0, y0, w, h, c) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, c); };
-// a pixel on the floor only where the floor itself shows: nothing baked in front of it (the scooter, the bike, the bucket,
-// a wall) and nothing drawn over it this frame (the taker, the ball)
-function onFloor(x, y, c) {
+// a pixel over the floor where nothing baked stands in front of it (the scooter, a wall), whatever is drawn this frame
+function overFloor(x, y, c) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   const i = y * W + x;
-  if (ground[i] === 1 && bakedZ[i] === groundZ[i] && zb[i] === bakedZ[i]) pix[i] = c;
+  if (ground[i] === 1 && bakedZ[i] === groundZ[i]) pix[i] = c;
 }
 // a sprite from rows of characters: o ink, X signal, w paper, anything else see-through
 function sprite(rows, left, top, colors = { o: INK, X: SIGNAL, w: PAPER }) {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colors[ch] != null) put(left + x, top + y, colors[ch]); }));
 }
 
-/* ---------- aim ---------- */
-const MARKER = [
-  'wwwwwwwww',
-  'wooooooow',
-  'woXXXXXow',
-  'wwoXXXoww',
-  '.wwoXoww.',
-  '..wwoww..',
-  '...www...',
-];
-function aimGuide(S, aim, live) {
-  const spot = SPOTS[S.spot], m = project(WALL.x, aim, MARK_Z);
-  // the floor: dots from the ball to the foot of the wall, every 5 px on screen, each a 2x2 block (a yellow pixel with
-  // ink below and right of it: the ink holds on the sunlit cream, the yellow in the shade). Only where the floor itself
-  // shows: the scooter, the bike or the taker standing in the way hide the line behind them
-  const a = project(spot.x, spot.y, 0), b = project(WALL.x + .05, aim, 0);
-  const n = Math.floor(Math.hypot(b.sx - a.sx, b.sy - a.sy) / 5);
-  for (let i = 2; i <= n; i++) {
-    const u = i / n, x = Math.round(a.sx + (b.sx - a.sx) * u), y = Math.round(a.sy + (b.sy - a.sy) * u);
-    onFloor(x, y, live ? SIGNAL : PALE); onFloor(x + 1, y, INK); onFloor(x, y + 1, INK); onFloor(x + 1, y + 1, INK);
+/* ---------- aim ----------
+   A short arrow on the floor from the ball, pointing the way the kick sets off: it turns as he steers, and stops
+   ARROW_SHARE of the way to the wall's foot, so it never shows where the ball will meet the wall. A yellow shaft and
+   head held by an ink edge, wherever the floor is baked in view (overFloor): it lies over the taker where he stands
+   over it on screen (aiming well across, his body rises over the ball and the floor in front of it), but never over
+   the scooter, the bike or a wall. Bright while aiming, pale once the aim is locked */
+export const ARROW_SHARE = .2;
+const ARROW_FROM = 4, HEAD = 4;                     // px: the gap left round the ball, and the head's length
+// the arrow's pixels (screen x, y) for a kick from spot aimed at aim along the wall
+export function arrowPixels(spot, aim) {
+  const a = project(spot.x, spot.y, 0), b = project(WALL.x, aim, 0);
+  const dx = (b.sx - a.sx) * ARROW_SHARE, dy = (b.sy - a.sy) * ARROW_SHARE, len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len, out = new Map();
+  const add = (x, y) => { x = Math.round(x); y = Math.round(y); out.set(`${x},${y}`, [x, y]); };
+  for (let d = ARROW_FROM; d <= len; d += .5) add(a.sx + ux * d, a.sy + uy * d);
+  // the head: a filled triangle back from the tip, HEAD long and as wide
+  for (let t = 0; t <= HEAD; t += .5) for (let w = -t / 2; w <= t / 2; w += .5) add(a.sx + ux * (len - t) - uy * w, a.sy + uy * (len - t) + ux * w);
+  return [...out.values()];
+}
+function aimArrow(S, aim, live) {
+  const px = arrowPixels(S.spot, aim), on = new Set(px.map(([x, y]) => `${x},${y}`));
+  for (const [x, y] of px) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (!on.has(`${x + ox},${y + oy}`)) overFloor(x + ox, y + oy, INK);
   }
-  // up the wall: a faint dotted column from its foot to the marker, every 3 px
-  for (let y = b.sy - 2; y > m.sy + 3; y -= 3) put(b.sx, y, PALE);
-  const bob = live && !STILL ? Math.floor(S.time * 3) % 2 : 0;
-  sprite(MARKER, Math.round(m.sx) - 4, Math.round(m.sy) - 3 + bob);
-}
-// the ring on the wall where the ball would meet it, as kick.js works it out (power for height, the strike for the
-// bend), if nothing is in the way: a signal-yellow ring held by an ink edge outside it, open in the middle (with an
-// ink dot at the very centre) so a top bin's chalk shows through it
-const RING_PX = [], RING_INK = [];
-for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-  const d = Math.hypot(dx, dy);
-  if (d > 1.5 && d <= 2.3) RING_PX.push([dx, dy]);
-  else if (d > 2.3 && d <= 3.2) RING_INK.push([dx, dy]);
-}
-function landingRing(at) {
-  if (!at || at.z > WALL.h + BALL_R) return;
-  const p = project(WALL.x, at.y, at.z), cx = Math.round(p.sx), cy = Math.round(p.sy);
-  for (const [dx, dy] of RING_INK) put(cx + dx, cy + dy, INK);
-  for (const [dx, dy] of RING_PX) put(cx + dx, cy + dy, SIGNAL);
-  put(cx, cy, INK);
+  for (const [x, y] of px) overFloor(x, y, live ? SIGNAL : PALE);
 }
 
 /* ---------- power ---------- */
@@ -155,10 +134,7 @@ export function drawGuides(S) {
   if (!S.turn) return;
   const st = stageOf(S);
   if (st !== 'aim' && st !== 'power' && st !== 'strike') return;
-  const T = S.turn, v = meterOf(S);
-  // the ring under the aim marker, so the marker stays whole when a high ball's ring reaches it
-  if (st !== 'aim') landingRing(landingOf(T.aim, st === 'power' ? v : T.power, st === 'strike' ? v : 0));
-  aimGuide(S, T.aim, st === 'aim');
+  aimArrow(S, S.turn.aim, st === 'aim');
   if (st === 'aim') return;
   drawPanel(S);
 }

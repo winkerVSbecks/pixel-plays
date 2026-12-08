@@ -1,7 +1,7 @@
 // Veranda Freekicks: the callout's lines (hud.js calloutLines), headless.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SPOTS } from '../../src/freekicks/geometry.js';
+import { HOME } from '../../src/freekicks/geometry.js';
 import { calloutLines, switchCards } from '../../src/freekicks/hud.js';
 import { launch } from '../../src/freekicks/kick.js';
 import { score } from '../../src/freekicks/score.js';
@@ -13,7 +13,7 @@ import { stanceAt, walkerAt } from '../../src/freekicks/walker.js';
 function after(params) {
   const k = launch(params), sc = score(k), c = calloutOf(k, sc);
   const S = {
-    time: 1, spot: 0, marks: [], turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(SPOTS[0], 0)), pending: null, steer: 0,
+    time: 1, spot: HOME, marks: [], turn: newTurn(), lastTurn: null, walk: walkerAt(stanceAt(HOME, 0)), pending: null, steer: 0,
     kick: { t0: 0, spot: params.spot, launch: k, plan: { tRest: 99, tGone: null }, scored: true }, session: { ...makeSession(), stage: 'play' },
   };
   S.session.kicks.push({ points: sc.points });
@@ -25,7 +25,7 @@ const sum = lines => lines.filter(l => l.main).reduce((t, l) => t + (Number(l.te
 test('a bent goal shows its parts, the bend under the rest, and they add up to the kick\'s points', () => {
   let seen = 0;
   for (const strike of [-.6, -.4, .4, .6]) for (let aim = -8; aim <= 8; aim += .25) for (const power of [.3, .45, .5, .55]) {
-    const { sc, lines } = after({ spot: 0, aim, power, strike });
+    const { sc, lines } = after({ spot: HOME, aim, power, strike });
     if (!sc.onTarget || !sc.bonus) continue;
     seen++;
     assert.equal(lines[1].text, `+${sc.bonus} bend`);
@@ -36,25 +36,25 @@ test('a bent goal shows its parts, the bend under the rest, and they add up to t
 });
 
 test('a straight goal shows no bend line; a miss shows what it did', () => {
-  const { sc, lines } = after({ spot: 0, aim: 0, power: .4, strike: 0 });
+  const { sc, lines } = after({ spot: HOME, aim: 0, power: .4, strike: 0 });
   assert.ok(sc.onTarget && !sc.bonus);
   assert.deepEqual(lines.map(l => l.text), [`+${sc.points}`]);
-  assert.deepEqual(after({ spot: 0, aim: 0, power: .05, strike: 0 }).lines.map(l => l.text), ['short']);
+  assert.deepEqual(after({ spot: HOME, aim: 0, power: .05, strike: 0 }).lines.map(l => l.text), ['short']);
 });
 
 test('the walk shows the last kick\'s callout only: the next kick\'s number is in the scores', () => {
-  const { S } = after({ spot: 0, aim: 0, power: .4, strike: 0 });
+  const { S } = after({ spot: HOME, aim: 0, power: .4, strike: 0 });
   S.kick.handed = true; S.kick.over = true; S.walking = true;
   const lines = calloutLines(S);
   assert.ok(lines.every(l => !/kick \d+ of/.test(l.text)), JSON.stringify(lines));
 });
 
 test('a kick locked before the taker has settled at his run-up shows no callout: the last kick\'s is not brought back', () => {
-  const { S } = after({ spot: 0, aim: 0, power: .4, strike: 0 });
+  const { S } = after({ spot: HOME, aim: 0, power: .4, strike: 0 });
   assert.ok(calloutLines(S), 'the kick\'s own callout while the ball is loose');
   // the last kick played out and handed over; the next is aimed, powered and struck, waiting for him to settle
   S.kick.handed = true; S.kick.over = true;
-  S.pending = { spot: 0, aim: 0, power: .4, strike: 0 };
+  S.pending = { spot: HOME, aim: 0, power: .4, strike: 0 };
   assert.equal(calloutLines(S), null);
 });
 

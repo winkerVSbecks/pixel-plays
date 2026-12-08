@@ -1,7 +1,7 @@
 // A free kick's flight, worked out whole at the moment of the kick: no DOM and no engine, so it runs in Node.
 // launch() takes the three presses and returns the kick: its path (ballAt) and how it ended. The flight has no drag:
 // a steady pace towards the wall, gravity, and a steady sideways push from the spin that bends it.
-import { BALL_R, CANOPY_BOX, GATES, GRAVITY, K, OBSTACLES, POSTS, SPOTS, WALL, WALL_T } from './geometry.js';
+import { BALL_R, CANOPY_BOX, GATES, GRAVITY, HOME, K, OBSTACLES, POSTS, WALL, WALL_T } from './geometry.js';
 
 // Power sets pace and height. The height is the ball's centre where it meets the wall's plane, if nothing stops it:
 // from below the floor at no power (it lands short) to over the top of the wall at full power. Lengths scale with the
@@ -40,7 +40,7 @@ export const heightFor = power => lerp(LOW, WALL.h + HIGH_OVER, clamp(power, 0, 
 export const powerForHeight = h => clamp((h - LOW) / (WALL.h + HIGH_OVER - LOW), 0, 1);
 
 /* launch({ spot, aim, power, strike }):
-   spot: an index into SPOTS, or { x, y }. aim: where on the wall (its y) the ball sets off towards.
+   spot: where on the floor it is kicked from, { x, y } (geometry.js KICK_AREA). aim: where on the wall (its y) the ball sets off towards.
    power: 0 to 1. strike: -1 to 1.
    Returns { spot, aim, power, strike, shank, p0, v, side, t, end, bend }: the ball starts at p0 with velocity v, and
    side is its steady sideways acceleration (along y). t is when the flight ends; end says how:
@@ -51,8 +51,8 @@ export const powerForHeight = h => clamp((h - LOW) / (WALL.h + HIGH_OVER - LOW),
      { how: 'wide', at }       went past the end of the wall (gone)
      { how: 'wide', at, house: true }   wide into the family's house front, which it meets first (it bounces off)
    bend: how far the spin moved the ball sideways by then, in units (always >= 0). */
-export function launch({ spot = 0, aim = 0, power = .5, strike = 0 }) {
-  const s0 = typeof spot === 'number' ? SPOTS[spot] : spot;
+export function launch({ spot = HOME, aim = 0, power = .5, strike = 0 }) {
+  const s0 = spot;
   power = clamp(power, 0, 1); strike = clamp(strike, -1, 1);
   const off = Math.abs(strike), shank = off > SHANK;
   const p0 = { x: s0.x, y: s0.y, z: BALL_R };

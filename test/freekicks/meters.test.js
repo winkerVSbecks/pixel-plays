@@ -5,7 +5,7 @@ import {
   AIM_RANGE, aimFromColumn, landingOf, POWER_MARKS, POWER_SWEEP, POWER_SWEET, powerAt, STRIKE_SWEEP, strikeAt, sweep, zoneOf,
 } from '../../src/freekicks/meters.js';
 import { BEND, heightFor, launch, SHANK } from '../../src/freekicks/kick.js';
-import { BINS, GOAL, WALL } from '../../src/freekicks/geometry.js';
+import { BINS, GOAL, HOME, WALL } from '../../src/freekicks/geometry.js';
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 
@@ -36,15 +36,15 @@ test('the bar marks line up with kick.js: the sweet zone is the top-bin band, an
   assert.ok(near(heightFor(lo), BINS[0].z0, 1e-6) && near(heightFor(hi), GOAL.bar, 1e-6));
   assert.ok(POWER_MARKS.goal < lo && hi < POWER_MARKS.over && POWER_MARKS.over < 1);
   // a straight kick from the centre spot with power in the sweet zone meets the wall in the goal's top band
-  const k = launch({ spot: 0, aim: 0, power: (lo + hi) / 2, strike: 0 });
+  const k = launch({ spot: HOME, aim: 0, power: (lo + hi) / 2, strike: 0 });
   assert.equal(k.end.how, 'wall');
   assert.ok(k.end.at.z > BINS[0].z0 && k.end.at.z < GOAL.bar);
-  assert.equal(launch({ spot: 0, aim: 0, power: POWER_MARKS.over + .05, strike: 0 }).end.how, 'over');
+  assert.equal(launch({ spot: HOME, aim: 0, power: POWER_MARKS.over + .05, strike: 0 }).end.how, 'over');
 });
 
 test('the landing shown on the wall is where the kick meets it', () => {
   for (const [aim, power, strike] of [[0, .5, 0], [1.5, .45, .5], [-2, .52, -.6]]) {
-    const at = landingOf(aim, power, strike), k = launch({ spot: 0, aim, power, strike });
+    const at = landingOf(aim, power, strike), k = launch({ spot: HOME, aim, power, strike });
     assert.equal(k.end.how, 'wall');
     assert.ok(near(at.y, k.end.at.y, .02), `y ${at.y} vs ${k.end.at.y}`);
     assert.ok(near(at.z, k.end.at.z, .02), `z ${at.z} vs ${k.end.at.z}`);

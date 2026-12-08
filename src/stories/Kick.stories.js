@@ -1,12 +1,14 @@
 // A kick on the veranda, Veranda Freekicks (freekicks/taker.js, ball.js, draw.js): the taker runs up and strikes,
-// and the ball flies, bends and hits something. Each story is one scripted kick, drawn at the time set (seconds from
-// the start of the run-up; the boot meets the ball at 0.8 s), or played on a loop from there.
+// and the ball flies, bends and hits something. Each story is one scripted kick from a spot in the kick area
+// (geometry.js KICK_AREA), drawn at the time set (seconds from the start of the run-up; the boot meets the ball at
+// 0.8 s), or played on a loop from there.
 import { createTarget, ctx, H, image, useTarget, W } from '../engine.js';
 import { bake } from '../freekicks/scene.js';
 import { makeKick, STRIKE } from '../freekicks/state.js';
 import { planEnd } from '../freekicks/ball.js';
 import { drawFrame } from '../freekicks/draw.js';
 import { SETTLE } from '../freekicks/update.js';
+import { HOME, KICK_AREA } from '../freekicks/geometry.js';
 
 export default {
   title: 'Freekicks/Kick',
@@ -43,15 +45,18 @@ const render = (params, label) => ({ time, scale, play }) => {
 };
 const story = (name, params, time, label) => ({ name, args: { time, scale: 2, play: false }, render: render(params, label), parameters: { kick: params } });
 
-export const Straight = story('Straight', { spot: 0, aim: 0, power: .4, strike: 0 }, 1.2,
-  'The taker in a red shirt has struck the ball from the centre spot; it flies straight at the chalk goal on the boundary wall, its shadow on the floor below');
-export const BentIntoTopBin = story('Bent into a top bin', { spot: 1, aim: 1.25, power: .5, strike: -.6 }, 1.25,
+// the spots: straight in front of the goal (the area's nearest, most central point), a little to either side, and out
+// wide at the back of the area on each side
+const WIDE_HOUSE = { x: KICK_AREA.x1, y: KICK_AREA.y0 }, WIDE_STREET = { x: 4.93, y: KICK_AREA.y1 };
+export const Straight = story('Straight', { spot: HOME, aim: 0, power: .4, strike: 0 }, 1.2,
+  'The taker in a red shirt has struck the ball from straight in front of the goal; it flies straight at the chalk goal on the boundary wall, its shadow on the floor below');
+export const BentIntoTopBin = story('Bent into a top bin', { spot: { x: 4.35, y: 1.02 }, aim: 1.25, power: .5, strike: -.6 }, 1.25,
   'Struck on its left side from a spot on the street side, the ball curls across the goal towards the top bin on the house side');
-export const Shank = story('Shank', { spot: 2, aim: 0, power: .5, strike: .95 }, 1.05,
+export const Shank = story('Shank', { spot: { x: 4.35, y: -1.02 }, aim: 0, power: .5, strike: .95 }, 1.05,
   'Struck off the edge of the boot, the ball sprays low and wide towards the front wall, nowhere near the goal');
-export const OverTheWall = story('Over the wall', { spot: 0, aim: 0, power: .9, strike: 0 }, 1.3,
+export const OverTheWall = story('Over the wall', { spot: HOME, aim: 0, power: .9, strike: 0 }, 1.3,
   'Struck far too hard, the ball sails over the top of the boundary wall and drops into the neighbours\' yard behind it');
-export const OffTheScooter = story('Off the scooter', { spot: 4, aim: -2.7, power: .15, strike: 0 }, 1.35,
-  'Under-hit from the widest spot on the house side at the near post, the ball stays low and thumps into the scooter parked near the goal wall, a flash where it hit, and bounces back off it');
-export const OffTheBike = story('Off the bike', { spot: 3, aim: 2.7, power: .15, strike: 0 }, 1.35,
-  'Under-hit from the widest spot on the street side at the near post, the ball stays low and thumps into the child\'s tricycle left near the goal wall, and bounces back off it');
+export const OffTheScooter = story('Off the scooter', { spot: WIDE_HOUSE, aim: -2.7, power: .15, strike: 0 }, 1.35,
+  'Under-hit from out wide on the house side at the near post, the ball stays low and thumps into the scooter parked near the goal wall, a flash where it hit, and bounces back off it');
+export const OffTheBike = story('Off the bike', { spot: WIDE_STREET, aim: 2.7, power: .15, strike: 0 }, 1.35,
+  'Under-hit from out wide on the street side at the near post, the ball stays low and thumps into the child\'s tricycle left near the goal wall, and bounces back off it');
