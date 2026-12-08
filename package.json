@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "art": "node scripts/make-art.js",
+    "art": "node scripts/make-art.js && node scripts/make-freekicks-art.js",
     "tune": "node scripts/tune-targets.js",
     "test": "node --test \"test/**/*.test.js\""
   },

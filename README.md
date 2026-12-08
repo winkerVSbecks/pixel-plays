@@ -1,6 +1,6 @@
 # Pixel Plays
 
-Two small games, each one place shown as an isometric pixel diorama: **Gully Cricket**, street cricket between the houses or in the park, and **Veranda Freekicks**, ten freekicks at a goal chalked on a wall. They share one renderer: plain JavaScript modules with their own software rasteriser, bundled by Vite, with no runtime dependencies. The scenes use no sprites or image assets. The only images are the favicon, the touch icon and the link preview, all made by a script (`npm run art`). Both games use the favicon and the touch icon; the link preview is Gully Cricket's.
+Two small games, each one place shown as an isometric pixel diorama: **Gully Cricket**, street cricket between the houses or in the park, and **Veranda Freekicks**, ten freekicks at a goal chalked on a wall. They share one renderer: plain JavaScript modules with their own software rasteriser, bundled by Vite, with no runtime dependencies. The scenes use no sprites or image assets. The only images are each game's favicon, touch icon and link preview, all made by scripts (`npm run art`).
 
 Visual reference for the style: shawn.'s [Small plays](https://x.com/zzzzshawn/status/2111546123546661289); no assets or subjects were copied.
 
@@ -131,11 +131,11 @@ npm run tune             # bots play whole matches in both locations: the win-ra
 
 Netlify runs `npm run build` and serves `dist/` at https://play-gully-cricket.netlify.app/ (see `netlify.toml`). Old `/cricket/` links redirect to `/`. varun.ca serves the same deploy at https://varun.ca/gully-cricket/, which is the canonical address: the build uses relative asset paths (`vite build --base=./`), so it works at the root and under that prefix alike, and the canonical link and sharing tags in `index.html` point at varun.ca.
 
-The build has two pages (`vite.config.js` lists both): `dist/index.html`, Gully Cricket, and `dist/veranda-freekicks/index.html`, Veranda Freekicks, which share a chunk of common code. Veranda Freekicks is served from the `veranda-freekicks/` folder beside Gully Cricket's page, wherever that is, and needs no Netlify rule: each About popup links to the other game with a relative link (`./veranda-freekicks/` one way, `../` the other), and each page adds its own missing trailing slash, so the links and the assets work at the root and under a prefix. Its page has a title, description and sharing tags but no canonical address or link preview image of its own; it uses the same favicon and touch icon.
+The build has two pages (`vite.config.js` lists both): `dist/index.html`, Gully Cricket, and `dist/veranda-freekicks/index.html`, Veranda Freekicks, which share a chunk of common code. Veranda Freekicks is served from the `veranda-freekicks/` folder beside Gully Cricket's page, wherever that is, and needs no Netlify rule: each About popup links to the other game with a relative link (`./veranda-freekicks/` one way, `../` the other), and each page adds its own missing trailing slash, so the links and the assets work at the root and under a prefix. Its page has a title, description and sharing tags but no canonical address or link preview image of its own. Its favicon and touch icon are its own, in `public/veranda-freekicks/`, which the build copies into that folder beside the page.
 
 ## Files
 - `index.html` is Gully Cricket's page: the canvas, the HUD and the team picker's markup and styles. It loads `src/main.js`.
-- `veranda-freekicks/index.html` is Veranda Freekicks' page: the canvas, the scores and the styles for the callout and the cards. It loads `src/freekicks/main.js`, and takes the favicon, the touch icon and the music from the site's root, one folder up.
+- `veranda-freekicks/index.html` is Veranda Freekicks' page: the canvas, the scores and the styles for the callout and the cards. It loads `src/freekicks/main.js`, takes its own favicon and touch icon from its folder, and the music from the site's root, one folder up.
 - `vite.config.js` builds the two pages together.
 - `src/main.js` mounts the page chrome (`src/page.js`, using `src/shell.js`: the Controls, Rules and About popups and the music), starts the game, then loads analytics. Both games use `src/shell.js`, each with its own Controls, Rules and About.
 - `src/random.js` is the seeded mulberry32 sequence both games use, each through its own `rng` module.
@@ -153,7 +153,8 @@ The build has two pages (`vite.config.js` lists both): `dist/index.html`, Gully 
 - `public/cricket.mp3` is the background track for both games, copied into the build as it is.
 - `public/favicon.svg` is the favicon, a 16×16 pixel red cricket ball with a stitched seam, copied into the build as it is.
 - `public/apple-touch-icon.png` is the same ball as a home-screen icon, and `public/og.png` is the 1200×630 link preview image that the sharing tags in `index.html` point at. The preview is a frame rendered by the game's own engine (a moment staged with the Storybook scenario harness), scaled up by whole pixels, with the title lettered on.
-- `scripts/` makes those three images; `npm run art` regenerates them in Node, with no extra dependencies (`scripts/engine-node.js` stands in for the few browser things the engine touches). `scripts/tune-targets.js` (`npm run tune`) plays bot matches the same way, to tune the Park's targets.
+- `public/veranda-freekicks/favicon.svg` is Veranda Freekicks' favicon, a 16×16 pixel football in the game ball's white and dark patches, and `public/veranda-freekicks/apple-touch-icon.png` is the same ball as a home-screen icon. `scripts/make-freekicks-art.js` makes them; Vite copies the folder into `dist/veranda-freekicks/`.
+- `scripts/` makes those images; `npm run art` regenerates them in Node, with no extra dependencies (`scripts/engine-node.js` stands in for the few browser things the engine touches). `scripts/tune-targets.js` (`npm run tune`) plays bot matches the same way, to tune the Park's targets.
 
 ## Visual rules
 - One small place floating on pure white, with no UI chrome around it.
