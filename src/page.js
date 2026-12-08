@@ -1,13 +1,15 @@
 // the page chrome around the game: the Controls, Rules and About popups and the music
 import { mount } from './shell.js';
 import { location } from './game/location.js';
+import { onVarunCa } from './analytics.js';
 
 // the About popup, one paragraph per line: text, and [text, url] for a link
 const ABOUT = [
   ['Gully Cricket by ', ['Varun', 'https://varun.ca']],
   ['Based on the original concept by ', ['abhi', 'https://x.com/awwbhi2'], ' and games by ', ['AmirMushich', 'https://x.com/AmirMushich']],
-  // relative, so it works at the site's root and under a path prefix (the freekicks page sits in a folder beside this one)
-  ['Also try ', ['Veranda Freekicks', './veranda-freekicks/'], ', a second game drawn by the same code.'],
+  /* on varun.ca the freekicks page has its own address; elsewhere (localhost, the netlify.app address, deploy
+     previews) it sits in a folder beside this page, so a relative link works at the root and under a prefix */
+  ['Also try ', ['Veranda Freekicks', onVarunCa() ? 'https://varun.ca/veranda-freekicks/' : './veranda-freekicks/'], ', a second game drawn by the same code.'],
   [['Pixel Plays on GitHub', 'https://github.com/amirmushichge/pixel-plays']],
 ];
 
