@@ -23,8 +23,8 @@ const KEEPER = at('keeper', 11.2, -1.9);
 const FIELDS = {
   // one each: square on the net side, wide of the bowler on the hedge side, and long down the lawn
   ring: [{ ...KEEPER }, at(byHand('cover', 'midwicket'), 4.4, -2.4), at(byHand('mid-on', 'mid-off'), 1.6, 2.9), at(byHand('long-on', 'long-off'), -9.2, 1.9)],
-  // the net side: square, wide of the bowler and long
-  [byHand('off', 'leg')]: [{ ...KEEPER }, at(byHand('point', 'square leg'), 6.2, -2.45), at(byHand('mid-off', 'mid-on'), .5, -1.9), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
+  // the net side: on the line of the squarer aim and of the drive (see shots below), and long
+  [byHand('off', 'leg')]: [{ ...KEEPER }, at(byHand('cover', 'midwicket'), 3.6, -2.6), at(byHand('deep mid-off', 'deep mid-on'), -2.5, -2.6), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
   // the hedge side: wide of the bowler and deeper, and long on the net side
   [byHand('leg', 'off')]: [{ ...KEEPER }, at(byHand('midwicket', 'cover'), 2.3, 3.1), at(byHand('deep midwicket', 'deep cover'), -4, 2.6), at(byHand('long-off', 'long-on'), -9.5, -1.5)],
   // back down the long lawn: deep on either side, and long
@@ -81,4 +81,13 @@ export function rules(e, b) {
 // a ball that has stopped in a flower border before anyone gathered it
 export const rest = b => inBed(b.x, b.y) ? { runs: 2, out: false, how: 'flower bed', say: 'in the flower bed, 2' } : null;
 
-export const GARDEN_MATCH = { fields: { FIELDS, FIELD_NAMES: Object.keys(FIELDS), stand: onLawn }, target, rules, rest };
+/* ---------- shots ----------
+   The lawn is about 20 long and under 8 wide, so the usual compass sends most aims straight into a side hedge or the
+   net. Here the same 8 aims are squeezed into a narrow V round straight (../shots.js): the drives either side of
+   straight go 12 degrees off it and run most of the lawn's length before they reach a side, and the squarer aims 26
+   degrees, down the lawn at an angle rather than square into the net or the hedge; the aims behind come in a little,
+   to 125 degrees. A connecting drive (straight or either side) comes off the bat 12% harder, so a good one carries
+   further down the long lawn. Aims, in DIRS order: */
+const SHOTS = { fan: [12, 26, 125, 180, 125, 26, 12, 0], drive: 1.12 };
+
+export const GARDEN_MATCH = { fields: { FIELDS, FIELD_NAMES: Object.keys(FIELDS), stand: onLawn }, target, rules, rest, shots: SHOTS };

@@ -25,7 +25,9 @@ import { BACKYARD_MATCH } from './scenes/backyard-match.js';
        (the Garden's flower borders; read by fielding.js stepLive). The Garden's are in scenes/garden-match.js
      - watch(b, d), optional: called on every step of a hit ball before anything else can end it; an outcome ends it
        now, null plays on (the Backyard's Hills Hoist and automatic keeper; read by fielding.js stepLive). The
-       Backyard's are in scenes/backyard-match.js */
+       Backyard's are in scenes/backyard-match.js
+   - shots, optional: { fan, drive }, where the 8 aims send the ball and how much harder a drive comes off the bat (read
+     by shots.js; the Garden's narrow V is in scenes/garden-match.js). Without it the aims are constants.js's compass */
 export const LOCATIONS = {
   compound: {
     id: 'compound', name: 'Compound', scene: 'lane',
