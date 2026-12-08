@@ -36,8 +36,24 @@ export const onLawn = (x, y) => x > STAND.x0 && x < STAND.x1 && y > STAND.y0 && 
 
 /* ---------- targets ----------
    The range each level's chase target is drawn from in the Garden, tuned by simulation (scripts/tune-targets.js, `npm
-   run tune`) so the same bots win about as often here as in the Compound at each level. See the table below */
-const TARGETS = [[53, 88], [62, 97], [64, 99], [64, 99], [66, 101]];
+   run tune`) so the average bot wins about as often here as in the Compound at each level. They are far higher than
+   the Compound's: the side hedges are so close that a ground shot past the field is an easy 4, while lofting it risks
+   a side hedge (out), so the bots keep it down and score steadily. The loose bot does better here at 5 stars than in
+   the Compound for the same reason. Win %, 2000 matches each, at these ranges:
+     stars  bot      Compound  Garden
+     1      sharp      66.8     62.9
+     1      average    37.1     40.2
+     1      loose      19.5     17.2
+     2      sharp      51.1     44.3
+     2      average    20.7     21.9
+     2      loose       6.7      8.5
+     3, 4   sharp      22.6     17.3
+     3, 4   average     9.0      5.9
+     3, 4   loose       1.2      2.0
+     5      sharp      21.4     13.3
+     5      average     7.4      6.4
+     5      loose       1.0      8.6 */
+const TARGETS = [[82, 117], [90, 125], [100, 122], [100, 122], [95, 118]];
 export const target = level => TARGETS[level.stars - 1];
 
 /* ---------- house rules ----------
