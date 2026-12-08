@@ -20,7 +20,7 @@ export const NET_FROM = -8.6, NET_Y = SIDE + .25;               // the net runs 
 const END_H = 2.2, SIDE_H = 2.4, NEAR_H = 1.7, NET_H = 2.9;      // heights: the hedges and the net
 const DEEP = .9;                                                // a hedge's depth behind its face
 const HOUSE_END = 12.2;                                         // where the side hedges stop, at the patio
-const PATIO_X = 12.05;                                          // the lawn ends at the patio
+export const PATIO_X = 12.05;                                          // the lawn ends at the patio
 const MAT = { x0: 5, x1: 11.9, y0: -2.05, y1: 1.6 };            // the artificial-turf mat at the batter's end
 /* the flower borders, the ground areas in bounds.beds: one along each side hedge (the right-hand one under the net)
    and the two raised vegetable beds at the far end. inBed(x, y) tells whether a point is in one */
@@ -33,7 +33,7 @@ const RAISED = [
   { x0: END + .15, y0: .35, x1: END + 1.05, y1: 3.3, canes: false },
 ];
 const HUTCH = { x0: END + .15, y0: -3.45, x1: END + .85, y1: -2.5, h: 1.35 };
-const SIGN = { x: -8.2, y: NET_Y + .75, h: 1.85, r: .36 };
+export const SIGN = { x: -8.2, y: NET_Y + .75, h: 1.85, r: .36 };
 export const inBed = (x, y) => BEDS.some(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
 
 /* ---------- colours ---------- */
@@ -316,6 +316,7 @@ export const GARDEN = {
       { id: 'hedge', axis: 'y', at: NEAR, facing: -1, span: ALONG, top: () => NEAR_H },
     ],
     boundary: { x: Infinity, y: Infinity },   // no boundary line: there is no score in chill mode
+    matchBoundary: { x: PATIO_X, y: Infinity }, // in a match, the patio's edge behind the batter (see garden-match.js)
     edge: { x: EDGE_X, y: Infinity },          // past the patio behind the batter
     beds: BEDS,
   },

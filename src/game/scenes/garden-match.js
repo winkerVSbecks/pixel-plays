@@ -1,0 +1,64 @@
+// A scored match in the Garden: its field placings, its chase targets and its house rules (see ../location.js, which
+// hands them to the match). The garden itself is in ./garden.js.
+import { BACKSTOP, HAND } from '../constants.js';
+import { BEDS, END, inBed, NEAR, PATIO_X, SIGN } from './garden.js';
+
+/* ---------- field placings ----------
+   The same five fielders as the Compound (the bowler is the sixth), in garden versions of its four placings, one per
+   over in a shuffled order. The lawn is long and narrow: the side hedges are only about 2 (on the net side) and 4
+   (on the low hedge's side) from the batter, so a square hit reaches them in a moment and a fielder there can only cut
+   it off on its way. Lofted over a side hedge is out, so the field leaves the sides to the hedges more than the
+   Compound does and stands back down the long lawn, where a lofted straight hit that does not clear the end hedge
+   comes down. Spots are points on the lawn, off the flower borders, clear of the sign and the raised beds, and out of
+   the batter's view (match.js nudges any that is not). The spots stay put on the screen for either HAND, so their
+   names do not: byHand(right, left) names a spot for the batter in HAND, as in constants.js */
+const byHand = (right, left) => HAND === 'right' ? right : left;
+const at = (name, x, y) => ({ name, x, y });
+// the right of the lawn (the net side, -y) is the off side for a right-hander, the leg side for a left-hander
+const FINE = at('fine', 10.7, -2.3);
+const FIELDS = {
+  // round the bat: square and forward on the net side, fine, and wide of the bowler and deeper on the hedge side
+  ring: [at(byHand('point', 'square leg'), 6.2, -2.45), at(byHand('cover', 'midwicket'), 3.4, -2.3), { ...FINE }, at(byHand('mid-on', 'mid-off'), 1.6, 2.9), at(byHand('deep midwicket', 'deep cover'), -2.5, 2.4)],
+  // the net side packed, from fine to wide of the bowler, and one wide of him on the hedge side
+  [byHand('off', 'leg')]: [{ ...FINE }, at(byHand('point', 'square leg'), 6.4, -2.5), at(byHand('cover', 'midwicket'), 4, -2.3), at(byHand('mid-off', 'mid-on'), .5, -1.9), at(byHand('mid-on', 'mid-off'), 1.4, 2.7)],
+  // the hedge side packed from wide of the bowler back down the lawn (nearer the bat on that side a fielder would
+  // stand in front of the batter), a long stop behind the water butt, and one on the net side
+  [byHand('leg', 'off')]: [at('long stop', 9.85, -1.2), at(byHand('midwicket', 'cover'), 2.3, 3.1), at(byHand('mid-on', 'mid-off'), .3, 1.6), at(byHand('deep midwicket', 'deep cover'), -3, 2.8), at(byHand('cover', 'midwicket'), 4.4, -2.4)],
+  // back down the long lawn, in front of the end hedge, with fine and one either side halfway
+  deep: [at(byHand('long-off', 'long-on'), -9.5, -1.5), at(byHand('long-on', 'long-off'), -9.2, 1.9), at(byHand('deep cover', 'deep midwicket'), -1.5, -2.2), at(byHand('deep midwicket', 'deep cover'), -1.2, 2.6), { ...FINE }],
+};
+// where a fielder may stand: on the lawn inside the hedges, a stride off the flower borders, in front of the raised
+// beds and the hutch at the far end, short of the patio, and clear of the sign and the water butt
+const [LEFT_BED, RIGHT_BED] = [BEDS.find(b => b.id === 'left'), BEDS.find(b => b.id === 'right')];
+export const STAND = { x0: END + 1.6, x1: PATIO_X - .5, y0: RIGHT_BED.y1 + .35, y1: Math.min(NEAR, LEFT_BED.y0) - .35 };
+export const onLawn = (x, y) => x > STAND.x0 && x < STAND.x1 && y > STAND.y0 && y < STAND.y1
+  && Math.hypot(x - SIGN.x, y - SIGN.y) > .6 && Math.hypot(x - BACKSTOP.x, y - BACKSTOP.y) > BACKSTOP.r + .45;
+
+/* ---------- targets ----------
+   The range each level's chase target is drawn from in the Garden, tuned by simulation (scripts/tune-targets.js, `npm
+   run tune`) so the same bots win about as often here as in the Compound at each level. See the table below */
+const TARGETS = [[53, 88], [62, 97], [64, 99], [64, 99], [66, 101]];
+export const target = level => TARGETS[level.stars - 1];
+
+/* ---------- house rules ----------
+   How the garden scores the first thing a hit ball reaches (ball.js's event e), and a ball that comes to rest in a
+   flower border:
+   - the net or a side hedge ('wall', wall 'net' or 'hedge'): 4, after a bounce or on the full;
+   - the end hedge behind the bowler, or the raised beds and the hutch in front of it: 4;
+   - over the end hedge ('over', wall 'end'): 6 on the full, 4 if it had bounced first;
+   - over a side hedge or the net, into a neighbour's garden: the ball is lost, and the batter is out;
+   - past the patio's edge behind the batter ('chalk'): 4 after a bounce, 6 on the full, as the Compound's chalk;
+   - at rest in a flower border before a fielder gets to it (rest): 2;
+   - a ground shot is worth 4 at most, whatever it reaches (one that somehow climbed over a hedge counts as reaching it).
+   Each outcome carries its words for the status line (say) */
+export function rules(e, b) {
+  const capped = b.shotType === 'ground', full = !e.touched && !capped;
+  if (e.how === 'chalk') return full ? { runs: 6, out: false, how: 'patio', say: 'six, onto the patio' } : { runs: 4, out: false, how: 'patio', say: 'four, onto the patio' };
+  if (e.how === 'over' && e.wall === 'end') return full ? { runs: 6, out: false, how: 'over the end hedge', say: 'six, over the end hedge' } : { runs: 4, out: false, how: 'wall', say: 'four, over the end hedge' };
+  if (e.how === 'over' && !capped) return { runs: 0, out: true, how: 'over the hedge', say: e.wall === 'net' ? 'over the net, lost, out' : 'over the hedge, out' };
+  return { runs: 4, out: false, how: 'wall', say: e.wall === 'net' ? 'four, into the net' : e.wall === 'hedge' ? 'four, into the hedge' : 'four, at the end' };
+}
+// a ball that has stopped in a flower border before anyone gathered it
+export const rest = b => inBed(b.x, b.y) ? { runs: 2, out: false, how: 'flower bed', say: 'in the flower bed, 2' } : null;
+
+export const GARDEN_MATCH = { fields: { FIELDS, FIELD_NAMES: Object.keys(FIELDS), stand: onLawn }, target, rules, rest };

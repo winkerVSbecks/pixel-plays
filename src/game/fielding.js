@@ -114,6 +114,10 @@ export function stepLive(d) {
       if (caught) return finish(d, 'hit', { runs: 0, out: true, how: 'caught', by: f.name || 'bowler', dist });
       return finish(d, 'hit', { runs: runsFor(dist), out: false, how: 'fielded', by: f.name || 'bowler', dist, dropped });
     }
+    // a location may score a ball that has stopped before anyone gathered it (the garden's flower borders: see
+    // ./location.js rest)
+    const r = b.still && location().rest && location().rest(b);
+    if (r) return finish(d, 'hit', r);
     if (b.gone) return finish(d, 'hit', { runs: 0, out: false, how: 'lost' });
     // the planned gather did not happen: plan again from here, with no reaction delay
     if (b.t > d.chase.t + .25 || d.chase.t === Infinity && b.still) { d.chase = planChase(b, 0); d.tReact = b.t; }
@@ -194,9 +198,11 @@ export function passStumps(d) {
 /* settle the ball. outcome = { runs, out, how } where how is 'wall' or 'chalk' (4 or 6), 'fielded' (0 to 3, with
    by and dist), 'caught' (out, with by; by 'bowler' reads "caught and bowled"), 'over the wall' (out), 'bowled'
    (out), or 'beaten' (missed or left, into the drum, no run). The park adds 'road' and 'gardens' (6: over a railing
-   on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost) */
-export const LOST_OUT = ['over the wall', 'over the houses'];
-const OUTCOME_TEXT = o => o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
+   on the full, onto the road, or over the garden walls behind the batter) and 'over the houses' (out, lost). The
+   garden adds 'over the end hedge' and 'patio' (4 or 6), 'flower bed' (2) and 'over the hedge' (out, lost) */
+export const LOST_OUT = ['over the wall', 'over the houses', 'over the hedge'];
+// (an outcome may carry its own words, say: the garden's do)
+const OUTCOME_TEXT = o => o.say && !o.dropped ? o.say : o.dropped ? 'dropped! ' + (o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run') : o.how === 'caught' && o.by === 'bowler' ? 'caught and bowled' : o.how === 'bowled' || o.how === 'caught' ? o.how : LOST_OUT.includes(o.how) ? o.how + ', out' : o.how === 'road' ? 'six, onto the road' : o.how === 'gardens' ? 'six, into the gardens' : o.runs === 4 ? 'four' : o.runs === 6 ? 'six' : o.runs ? o.runs + (o.runs > 1 ? ' runs' : ' run') : 'no run';
 // chill mode's words for it: what happened, never a score; out is said as out (see ./mode.js)
 // (the places it went are said in the location's words: see ./location.js)
 const CHILL_TEXT = (o, w = location().chill) => o.dropped ? 'dropped!' : o.how === 'caught' ? 'caught and bowled, out' : o.how === 'bowled' ? 'bowled, out'

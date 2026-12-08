@@ -3,6 +3,7 @@
 // ./mode.js) and the location are independent: any mode can be played at any location.
 import { scene, setScene } from './scene.js';
 import { PARK_MATCH } from './scenes/park-match.js';
+import { GARDEN_MATCH } from './scenes/garden-match.js';
 
 /* each location is shown in a scene (../scene.js), and carries what differs from place to place:
    - id: its name ('compound' or 'park'): the key in LOCATIONS, what is saved and what analytics reports.
@@ -18,7 +19,9 @@ import { PARK_MATCH } from './scenes/park-match.js';
      - fields: { FIELDS, FIELD_NAMES } in constants.js's shape (read by match.js placings())
      - target(level): the [lo, hi] range the chase target is drawn from at a level (read by match.js newMatch)
      - rules(e, b): how the event that ends a hit ball scores, as an outcome { runs, out, how }, or null to play on
-       until it can be told (read by fielding.js stepLive) */
+       until it can be told (read by fielding.js stepLive). An outcome may carry its words for the status line (say)
+     - rest(b), optional: how a ball that has stopped before anyone gathered it scores, or null to field it as usual
+       (the Garden's flower borders; read by fielding.js stepLive). The Garden's are in scenes/garden-match.js */
 export const LOCATIONS = {
   compound: {
     id: 'compound', name: 'Compound', scene: 'lane',
@@ -36,7 +39,7 @@ export const LOCATIONS = {
     id: 'garden', name: 'Garden', scene: 'garden',
     about: 'Long back lawn',
     chill: { over: 'over the hedge, gone', off: 'off the hedge', offProp: 'off the veg patch', lost: 'away onto the patio' },
-    fields: null, target: null, rules: null,
+    ...GARDEN_MATCH,
   },
   backyard: {
     id: 'backyard', name: 'Backyard', scene: 'backyard',

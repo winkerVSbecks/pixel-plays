@@ -1,6 +1,6 @@
 // The loose ball after the hit: fixed-step physics against the ground, and the scene's walls and props.
 import { clamp } from '../engine.js';
-import { BALL_R, BOUNCE, BOUNCE_MIN, GRAVITY, PROP_BOUNCE, ROLL, SKID, VERGE_ROLL, WALL_BOUNCE } from './constants.js';
+import { BALL_R, BED_BOUNCE, BED_ROLL, BOUNCE, BOUNCE_MIN, GRAVITY, PROP_BOUNCE, ROLL, SKID, VERGE_ROLL, WALL_BOUNCE } from './constants.js';
 import { scene } from './scene.js';
 import { chill } from './mode.js';
 
@@ -14,6 +14,9 @@ function propsInPlay(props) {
 
 // the boundary on the open sides: a scene may mark one for a match only (the park's rope; chill mode plays without it)
 const boundaryInPlay = bounds => !chill() && bounds.matchBoundary || bounds.boundary;
+// whether the ball is over soft ground: a flower border (a scene's bounds.beds, the garden's), where a bounce dies and
+// a rolling ball soon stops
+const inBeds = (beds, b) => !!beds && beds.some(r => b.x >= r.x0 && b.x <= r.x1 && b.y >= r.y0 && b.y <= r.y1);
 // where the loose ball is resting or bouncing: the paving, or the top of a prop it is above
 function floorUnder(b, props) {
   let floor = 0;
@@ -85,16 +88,16 @@ export function stepBall(b, dt) {
   if (b.gone) return;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= GRAVITY * dt;
   const { bounds: { walls, edge } } = scene(), props = propsInPlay(scene().props), boundary = boundaryInPlay(scene().bounds);
-  const floor = floorUnder(b, props), past = b.x > boundary.x || b.y > boundary.y;
+  const floor = floorUnder(b, props), past = b.x > boundary.x || b.y > boundary.y, soft = !floor && inBeds(scene().bounds.beds, b);
   if (b.z < floor + BALL_R) {
     b.z = floor + BALL_R;
     if (b.vz < -BOUNCE_MIN) {
-      b.vz *= -BOUNCE; b.vx *= SKID; b.vy *= SKID;
+      b.vz *= -(soft ? BED_BOUNCE : BOUNCE); b.vx *= SKID * (soft ? BED_BOUNCE / BOUNCE : 1); b.vy *= SKID * (soft ? BED_BOUNCE / BOUNCE : 1);
       if (!b.touched) b.first = { x: b.x, y: b.y };
       b.touched = true; b.bounces++;
     } else {
       b.vz = 0; b.touched = true;
-      const sp = Math.hypot(b.vx, b.vy), next = Math.max(0, sp - (past ? VERGE_ROLL : ROLL) * dt);
+      const sp = Math.hypot(b.vx, b.vy), next = Math.max(0, sp - (past ? VERGE_ROLL : soft ? BED_ROLL : ROLL) * dt);
       if (sp > 0) { b.vx *= next / sp; b.vy *= next / sp; }
     }
   }

@@ -116,6 +116,7 @@ export function crossOf(d, dir) {
 export const PHYS_DT = 1 / 240;                           // the loose ball is stepped at a fixed rate, so a replay is exact
 export const BOUNCE = .45, SKID = .8, BOUNCE_MIN = 1.2;   // paving: vertical restitution, speed kept along the ground per bounce
 export const ROLL = 3.2, VERGE_ROLL = 14;                 // rolling slow-down on the paving, and in the weeds past the chalk
+export const BED_ROLL = 45, BED_BOUNCE = .3;              // in a flower border (a scene's bounds.beds): the soil and plants stop a ball
 export const WALL_BOUNCE = .4, PROP_BOUNCE = .45;
 export const LIVE_MAX = 8;                                // backstop: no ball stays live longer than this after the hit
 
